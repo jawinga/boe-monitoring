@@ -65,3 +65,50 @@ pytest tests/ -v
 ```
 
 The n8n cron triggers daily ingestion at 7:45 AM, after BOE publishes the day's sumario.
+
+## To-Do
+
+### Phase 1 — MVP
+
+**Database**
+- [ ] `db/connection.py` — PostgreSQL connection via asyncpg/psycopg
+- [ ] `db/models.py` — table definitions (SQLAlchemy or raw SQL)
+- [ ] `db/queries.py` — reusable query functions (insert regulatory item, fetch clients, upsert match)
+- [ ] `db/migrations/001_initial_schema.sql` — full schema (gestorias, clients, regulatory_items, matches + indexes)
+
+**Matching Engine**
+- [ ] `matching/coarse_filter.py` — sector / geographic / entity-type pre-filter against client portfolio
+- [ ] `matching/impact_analyzer.py` — fine-grained Claude call per candidate (material impact? action? deadline? priority?)
+- [ ] `matching/action_generator.py` — produce structured action items from impact analysis output
+- [ ] `matching/models.py` — Pydantic models for Match and ActionItem
+
+**Notifications**
+- [ ] `notifications/digest_builder.py` — compose daily email digest from today's matches grouped by gestoría
+- [ ] `notifications/email_sender.py` — dispatch via Resend (or similar transactional email)
+
+**Seed & Scripts**
+- [ ] `scripts/seed_test_clients.py` — insert 5–10 test gestoría clients across different sectors, CNAE codes, and entity types
+
+**Tests**
+- [ ] `tests/test_boe_client.py` — fetch sumario, parse items, handle non-publication days
+- [ ] `tests/test_extractor.py` — prompt construction, Claude response parsing, Pydantic validation
+- [ ] `tests/test_coarse_filter.py` — sector/geo/entity matching logic with fixture clients
+- [ ] `tests/test_impact_analyzer.py` — mock Claude response, validate action item output
+
+**Dashboard (Next.js)**
+- [ ] Client portfolio CRUD (`/clients`) — add, edit, delete gestoría clients with all profile fields
+- [ ] Regulatory items browser (`/regulatory`) — list and search today's and past items
+- [ ] Match viewer (`/matches`) — review action items, update status, filter by priority
+- [ ] API routes for dashboard data access
+
+### Phase 2
+
+- [ ] BORME integration (`ingestion/borme_client.py`) — CIF-based company filings
+- [ ] BOCM support — Madrid regional boletín
+- [ ] Consolidated legislation diffs — detect what changed in a given Ley
+
+### Phase 3
+
+- [ ] Gestoría software integrations (A3, Sage Despachos, DELSOL)
+- [ ] Match quality feedback loop — gestorías rate matches to tune prompts
+- [ ] WhatsApp alerts for high-priority items
