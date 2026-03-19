@@ -19,7 +19,7 @@ def _ensure_list(value: dict | list) -> list:
     if isinstance(value, list):
         return value
     return [value]
-
+    
 
 def fetch_sumario(date_str: str) -> BOESumario:
     """Fetch BOE daily summary for a date in YYYYMMDD format."""

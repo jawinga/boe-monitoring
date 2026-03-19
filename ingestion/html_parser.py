@@ -23,6 +23,8 @@ def parse_item_xml(xml_text: str) -> tuple[str, dict]:
     return clean_text, metadata
 
 
+
+
 def _extract_metadata(soup: BeautifulSoup) -> dict:
     meta = soup.find("metadatos")
     if not meta:

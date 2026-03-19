@@ -1,1 +1,25 @@
-node_modules/
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Environment variables
+.env
+.env.local
+
+# Next.js
+dashboard/.next/
+dashboard/out/
+dashboard/build/
+dashboard/node_modules/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
