@@ -43,6 +43,7 @@ CREATE TABLE clients (
 -- ============================================================
 CREATE TABLE regulatory_items (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    identificador TEXT UNIQUE,
     source TEXT NOT NULL,                       -- 'BOE', 'BORME', 'BOCM'
     publication_date DATE NOT NULL,
     section TEXT,                               -- 'I', 'II', 'III', 'IV', 'V'
