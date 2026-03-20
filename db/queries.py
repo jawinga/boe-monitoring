@@ -29,3 +29,17 @@ def upsert_regulatory_item(conn: Connection, item: RegulatoryItem) -> None:
     """
     with conn.cursor() as cur:
         cur.execute(sql, item.model_dump())
+
+
+def get_regulatory_items_by_date(conn: Connection, date: str) -> list[RegulatoryItem]:
+
+    sql = """
+
+            SELECT * FROM regulatory_items WHERE publication_date = %(date)s
+
+            """
+    with conn.cursor() as cur:
+        cur.execute(sql,  {"date": date})  
+        return cur.fetchall()                                                                                          
+
+
