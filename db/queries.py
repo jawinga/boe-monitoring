@@ -43,3 +43,26 @@ def get_regulatory_items_by_date(conn: Connection, date: str) -> list[Regulatory
         return cur.fetchall()                                                                                          
 
 
+def get_clients_by_gestoria(conn: Connection, gestoria_id) -> list:
+
+    sql = """
+
+            SELECT * FROM clients WHERE gestoria_id = %(gestoria_id)s
+
+            """
+
+    with conn.cursor() as cur:
+        cur.execute(sql, {"gestoria_id": gestoria_id})
+        return cur.fetchall()
+
+
+def get_candidate_clients(conn:Connection, item: RegulatoryItem) -> list:
+
+    sql = """
+
+            SELECT * FROM clients WHERE cnae_codes && %(affected_sectors)s OR provincia = ANY(%(geographic_scope)s)  OR entity_type = ANY(%(affected_entity_types)s)
+
+            """
+    with conn.cursor() as cur:
+        cur.execute(sql, {"affected_sectors": item.affected_sectors,  "geographic_scope": item.geographic_scope, "affected_entity_types":item.affected_entity_types})
+        return cur.fetchall()
