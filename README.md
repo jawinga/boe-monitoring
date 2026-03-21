@@ -71,10 +71,10 @@ The n8n cron triggers daily ingestion at 7:45 AM, after BOE publishes the day's 
 ### Phase 1 — MVP
 
 **Database**
-- [ ] `db/connection.py` — PostgreSQL connection via asyncpg/psycopg
+- [x] `db/connection.py` — PostgreSQL connection via asyncpg/psycopg
 - [ ] `db/models.py` — table definitions (SQLAlchemy or raw SQL)
 - [ ] `db/queries.py` — reusable query functions (insert regulatory item, fetch clients, upsert match)
-- [ ] `db/migrations/001_initial_schema.sql` — full schema (gestorias, clients, regulatory_items, matches + indexes)
+- [x] `db/migrations/001_initial_schema.sql` — full schema (gestorias, clients, regulatory_items, matches + indexes)
 
 **Matching Engine**
 - [ ] `matching/coarse_filter.py` — sector / geographic / entity-type pre-filter against client portfolio

@@ -71,6 +71,7 @@ CREATE TABLE matches (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     regulatory_item_id UUID NOT NULL REFERENCES regulatory_items(id),
     client_id UUID NOT NULL REFERENCES clients(id),
+    gestoria_id UUID NOT NULL REFERENCES gestorias(id),
     match_confidence REAL,                      -- 0.0 to 1.0
     impact_summary TEXT,                        -- plain Spanish, for the gestoría
     required_action TEXT,
@@ -80,7 +81,8 @@ CREATE TABLE matches (
     status TEXT DEFAULT 'pendiente',            -- 'pendiente', 'en_curso', 'completada', 'descartada'
     gestoria_feedback TEXT,                     -- reserved for Phase 3 quality tuning loop
     created_at TIMESTAMPTZ DEFAULT now(),
-    updated_at TIMESTAMPTZ DEFAULT now()
+    updated_at TIMESTAMPTZ DEFAULT now(),
+    CONSTRAINT uq_matches_item_client UNIQUE (regulatory_item_id, client_id)
 );
 
 -- ============================================================
@@ -90,6 +92,7 @@ CREATE INDEX idx_regulatory_items_date     ON regulatory_items(publication_date)
 CREATE INDEX idx_regulatory_items_source   ON regulatory_items(source);
 CREATE INDEX idx_clients_gestoria          ON clients(gestoria_id);
 CREATE INDEX idx_clients_cnae              ON clients USING GIN(cnae_codes);
+CREATE UNIQUE INDEX idx_matches_unique_pair ON matches(regulatory_item_id, client_id);
 CREATE INDEX idx_matches_status            ON matches(status);
 CREATE INDEX idx_matches_client            ON matches(client_id);
 CREATE INDEX idx_matches_regulatory        ON matches(regulatory_item_id);

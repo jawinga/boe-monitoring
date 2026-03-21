@@ -57,6 +57,8 @@ class ExtractionResult(BaseModel):
             return None
 
 
+
+
 # --- Full Regulatory Item (for DB storage) ---
 
 class RegulatoryItem(BaseModel):

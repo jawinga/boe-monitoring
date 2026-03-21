@@ -1,5 +1,6 @@
 """Reusable query functions."""
 from ingestion.models import RegulatoryItem
+from matching.models import Match
 from psycopg import Connection
 
 
@@ -65,4 +66,41 @@ def get_candidate_clients(conn:Connection, item: RegulatoryItem) -> list:
             """
     with conn.cursor() as cur:
         cur.execute(sql, {"affected_sectors": item.affected_sectors,  "geographic_scope": item.geographic_scope, "affected_entity_types":item.affected_entity_types})
+        return cur.fetchall()
+    
+
+def upsert_match(conn: Connection, match: Match) -> None:
+    sql = """
+        INSERT INTO matches (
+            regulatory_item_id, client_id, match_confidence,
+            impact_summary, required_action, deadline,
+            priority, assigned_to, status, gestoria_feedback
+        ) VALUES (
+            %(regulatory_item_id)s, %(client_id)s, %(match_confidence)s,
+            %(impact_summary)s, %(required_action)s, %(deadline)s,
+            %(priority)s, %(assigned_to)s, %(status)s, %(gestoria_feedback)s
+        )
+        ON CONFLICT (regulatory_item_id, client_id) DO UPDATE SET
+            match_confidence  = EXCLUDED.match_confidence,
+            impact_summary    = EXCLUDED.impact_summary,
+            required_action   = EXCLUDED.required_action,
+            deadline          = EXCLUDED.deadline,
+            priority          = EXCLUDED.priority,
+            assigned_to       = EXCLUDED.assigned_to,
+            status            = EXCLUDED.status,
+            updated_at        = now()
+    """
+    with conn.cursor() as cur:
+        cur.execute(sql, match.model_dump())
+
+def get_matches_by_gestoria(conn:Connection, gestoria_id) -> list[Match]:
+
+    sql = """
+
+        SELECT * FROM matches WHERE gestoria_id = %(gestoria_id)s
+
+        """
+    
+    with conn.cursor() as cur:
+        cur.execute(sql, {"gestoria_id":gestoria_id})
         return cur.fetchall()
