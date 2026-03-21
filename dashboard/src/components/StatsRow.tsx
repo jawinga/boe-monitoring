@@ -27,16 +27,16 @@ function buildCards(stats: DashboardStats): StatCard[] {
     {
       label: 'Acciones pendientes',
       value: stats.pendingActions,
-      trend: '2 vencen esta semana',
+      trend: `${stats.overdueCount} vencidas`,
       icon: '⚡',
-      accentColor: 'text-amber-500',
+      accentColor: stats.overdueCount > 0 ? 'text-red-600' : 'text-amber-500',
     },
     {
-      label: 'Clientes monitorizados',
-      value: stats.monitoredClients,
-      trend: '↑ 4 este mes',
-      icon: '👥',
-      accentColor: 'text-green-600',
+      label: 'Vencen esta semana',
+      value: stats.dueThisWeek,
+      trend: 'Requieren acción inmediata',
+      icon: '⏰',
+      accentColor: stats.dueThisWeek > 0 ? 'text-amber-500' : 'text-green-600',
     },
   ]
 }
@@ -57,7 +57,7 @@ export default function StatsRow({ stats }: { stats: DashboardStats }) {
             </p>
             <span className="text-lg">{card.icon}</span>
           </div>
-          <p className={`text-3xl font-bold text-slate-900`}>{card.value}</p>
+          <p className="text-3xl font-bold text-slate-900">{card.value}</p>
           <p className={`mt-1 text-xs font-medium ${card.accentColor}`}>{card.trend}</p>
         </div>
       ))}
