@@ -7,6 +7,7 @@ export interface RegulatoryItem {
   sectionLabel: string
   department: string
   title: string
+  aiSummary: string
   publicationDate: string
   effectiveDate: string | null
   deadline: string | null
@@ -31,14 +32,16 @@ export interface DashboardStats {
   boeItemsToday: number
   activeMatches: number
   pendingActions: number
-  monitoredClients: number
+  dueThisWeek: number
+  overdueCount: number
 }
 
 export const STATS: DashboardStats = {
   boeItemsToday: 47,
   activeMatches: 23,
   pendingActions: 12,
-  monitoredClients: 186,
+  dueThisWeek: 3,
+  overdueCount: 0,
 }
 
 export const REGULATORY_ITEMS: RegulatoryItem[] = [
@@ -49,6 +52,7 @@ export const REGULATORY_ITEMS: RegulatoryItem[] = [
     sectionLabel: 'Disposiciones generales',
     department: 'Ministerio de Hacienda',
     title: 'Real Decreto-ley de modificación del IRPF para autónomos en estimación directa simplificada',
+    aiSummary: 'Modifica los tramos de IRPF aplicables a autónomos en estimación directa simplificada. Afecta a retenciones y pagos fraccionados desde el 1 de abril.',
     publicationDate: '2026-03-21',
     effectiveDate: '2026-04-01',
     deadline: '2026-06-30',
@@ -62,6 +66,7 @@ export const REGULATORY_ITEMS: RegulatoryItem[] = [
     sectionLabel: 'Disposiciones generales',
     department: 'Ministerio de Trabajo',
     title: 'Resolución por la que se registra el convenio colectivo del sector de la hostelería de Cataluña para 2026-2028',
+    aiSummary: 'Nuevo convenio colectivo de hostelería en Cataluña. Actualiza tablas salariales y condiciones laborales para el periodo 2026-2028.',
     publicationDate: '2026-03-21',
     effectiveDate: '2026-01-01',
     deadline: '2026-04-15',
@@ -75,6 +80,7 @@ export const REGULATORY_ITEMS: RegulatoryItem[] = [
     sectionLabel: 'Disposiciones generales',
     department: 'Jefatura del Estado',
     title: 'Ley 7/2026 de reforma de la Ley General Tributaria: nuevas obligaciones de facturación electrónica para empresas y autónomos',
+    aiSummary: 'Obligación de facturación electrónica para todas las empresas y autónomos a partir del 1 de julio. Requiere adaptación de sistemas de facturación.',
     publicationDate: '2026-03-21',
     effectiveDate: '2026-07-01',
     deadline: '2026-07-01',
@@ -88,6 +94,7 @@ export const REGULATORY_ITEMS: RegulatoryItem[] = [
     sectionLabel: 'Autoridades y personal',
     department: 'Ministerio de Industria',
     title: 'Extracto de la convocatoria de ayudas para la digitalización de pymes del sector manufacturero (programa DIGITEX 2026)',
+    aiSummary: 'Convocatoria de ayudas para digitalización de pymes industriales. Plazo de solicitud hasta el 31 de mayo de 2026.',
     publicationDate: '2026-03-21',
     effectiveDate: null,
     deadline: '2026-05-31',
@@ -101,6 +108,7 @@ export const REGULATORY_ITEMS: RegulatoryItem[] = [
     sectionLabel: 'Otras disposiciones',
     department: 'Agencia Tributaria',
     title: 'Instrucción sobre la presentación telemática del modelo 303 (IVA trimestral) para el primer trimestre de 2026',
+    aiSummary: 'Instrucciones actualizadas para la presentación del modelo 303 de IVA trimestral. Plazo límite el 20 de abril.',
     publicationDate: '2026-03-21',
     effectiveDate: '2026-03-25',
     deadline: '2026-04-20',
@@ -114,6 +122,7 @@ export const REGULATORY_ITEMS: RegulatoryItem[] = [
     sectionLabel: 'Otras disposiciones',
     department: 'Seguridad Social',
     title: 'Circular sobre bases y tipos de cotización en contratos a tiempo parcial a partir del 1 de abril de 2026',
+    aiSummary: 'Nuevos tipos de cotización para contratos a tiempo parcial desde abril. Requiere recalcular bases de cotización de empleados afectados.',
     publicationDate: '2026-03-21',
     effectiveDate: '2026-04-01',
     deadline: '2026-03-31',
