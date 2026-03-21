@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+@theme {
+  --color-opeflux-indigo-950: #0f0a2e;
+  --color-opeflux-indigo-900: #1a1154;
+  --color-opeflux-indigo-800: #251a7a;
+  --color-opeflux-indigo-700: #3525a0;
+  --color-opeflux-indigo-600: #4a35c4;
+  --color-opeflux-indigo-500: #6452d6;
+  --color-opeflux-indigo-400: #8a7ee3;
+  --color-opeflux-indigo-100: #e8e6f8;
+  --color-opeflux-indigo-50: #f3f2fc;
+
+  --color-opeflux-amber-600: #d97706;
+  --color-opeflux-amber-500: #f59e0b;
+  --color-opeflux-amber-400: #fbbf24;
+  --color-opeflux-amber-100: #fef3c7;
+  --color-opeflux-amber-50: #fffbeb;
+
+  --color-opeflux-slate-900: #0f172a;
+  --color-opeflux-slate-700: #334155;
+  --color-opeflux-slate-500: #64748b;
+  --color-opeflux-slate-200: #e2e8f0;
+  --color-opeflux-slate-100: #f1f5f9;
+  --color-opeflux-slate-50: #f8fafc;
+
+  --color-opeflux-green-600: #16a34a;
+  --color-opeflux-green-100: #dcfce7;
+
+  --color-opeflux-red-600: #dc2626;
+  --color-opeflux-red-100: #fee2e2;
+}

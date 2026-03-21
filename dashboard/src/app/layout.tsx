@@ -1,16 +1,14 @@
-export const metadata = {
-  title: "BOE Monitoring Dashboard",
-  description: "Regulatory impact monitoring for gestorías",
-};
+import './globals.css'
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export const metadata = {
+  title: 'Opeflux — Monitor Normativo',
+  description: 'Monitorización de normativa BOE/BORME e impacto en cartera de clientes',
+}
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="es">
-      <body>{children}</body>
+      <body className="bg-slate-50 text-slate-900 antialiased">{children}</body>
     </html>
-  );
+  )
 }
