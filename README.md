@@ -79,7 +79,7 @@ The n8n cron triggers daily ingestion at 7:45 AM, after BOE publishes the day's 
 
 **Matching Engine**
 
-- [ ] `matching/coarse_filter.py` — sector / geographic / entity-type pre-filter against client portfolio
+- [ ] `matching /coarse_filter.py` — sector / geographic / entity-type pre-filter against client portfolio
 - [ ] `matching/impact_analyzer.py` — fine-grained Claude call per candidate (material impact? action? deadline? priority?)
 - [ ] `matching/action_generator.py` — produce structured action items from impact analysis output
 - [ ] `matching/models.py` — Pydantic models for Match and ActionItem

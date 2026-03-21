@@ -1,9 +1,9 @@
-import Navbar from '@/components/Navbar'
-import StatsRow from '@/components/StatsRow'
-import RegulatoryItemsTable from '@/components/RegulatoryItemsTable'
-import MatchesTable from '@/components/MatchesTable'
-import Footer from '@/components/Footer'
-import { STATS, REGULATORY_ITEMS, CLIENT_MATCHES } from '@/lib/mock-data'
+import Navbar from "@/components/Navbar";
+import StatsRow from "@/components/StatsRow";
+import RegulatoryItemsTable from "@/components/RegulatoryItemsTable";
+import MatchesTable from "@/components/MatchesTable";
+import Footer from "@/components/Footer";
+import { STATS, REGULATORY_ITEMS, CLIENT_MATCHES } from "@/lib/mock-data";
 
 export default function Home() {
   return (
@@ -15,7 +15,8 @@ export default function Home() {
         <header>
           <h1 className="text-2xl font-bold text-slate-900">Resumen del día</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Sábado, 21 de marzo de 2026 · BOE publicado · {STATS.boeItemsToday} disposiciones procesadas
+            Sábado, 21 de marzo de 2026 · BOE publicado · {STATS.boeItemsToday}{" "}
+            disposiciones procesadas
           </p>
         </header>
 
@@ -26,5 +27,5 @@ export default function Home() {
 
       <Footer />
     </main>
-  )
+  );
 }
