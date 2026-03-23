@@ -12,7 +12,7 @@ The system runs in three domains:
 
 3. **Notifications & Dashboard** — matched action items are delivered as a daily email digest. A Next.js dashboard lets gestorías manage their client portfolio and review matches.
 
-**Stack:** Python 3.12, Claude API (anthropic SDK), PostgreSQL 16, n8n (orchestration), Next.js 14 (dashboard), Resend (email).
+**Stack:** Python 3.12, Claude API (anthropic SDK), PostgreSQL 16, n8n (orchestration), Next.js (dashboard), Resend (email).
 
 ## Setup
 
@@ -66,28 +66,38 @@ pytest tests/ -v
 
 The n8n cron triggers daily ingestion at 7:45 AM, after BOE publishes the day's sumario.
 
-## To-Do
+## Build Status
 
 ### Phase 1 — MVP
 
 **Database**
 
-- [x] `db/connection.py` — PostgreSQL connection via asyncpg/psycopg
-- [x] `db/models.py` — table definitions (SQLAlchemy or raw SQL)
-- [x] `db/queries.py` — reusable query functions (insert regulatory item, fetch clients, upsert match)
+- [x] `db/connection.py` — PostgreSQL connection pool (psycopg)
+- [x] `db/models.py` — Pydantic models for Gestoria and Client
+- [x] `db/queries.py` — upsert regulatory item, get candidates (array overlap), upsert match, get matches by gestoría
 - [x] `db/migrations/001_initial_schema.sql` — full schema (gestorias, clients, regulatory_items, matches + indexes)
+
+**Ingestion Pipeline**
+
+- [x] `ingestion/models.py` — Pydantic models for BOE API responses and ExtractionResult
+- [x] `ingestion/boe_client.py` — fetches sumario JSON, filters sections I/II/III, fetches item XML
+- [x] `ingestion/html_parser.py` — extracts clean text and metadata from disposición XML
+- [x] `ingestion/extractor.py` — Claude extraction pipeline with file-based Spanish prompt
+- [x] `ingestion/daily_run.py` — full pipeline entry point with --date CLI flag and token tracking
+- [x] `lib/claude_client.py` — shared Claude wrapper with retry logic and cost tracking
+- [x] `prompts/extraction.txt` — Spanish system prompt for structured regulatory extraction
 
 **Matching Engine**
 
-- [ ] `matching /coarse_filter.py` — sector / geographic / entity-type pre-filter against client portfolio
+- [x] `matching/models.py` — Pydantic models: ImpactAnalysisResult, Match, ActionItem, MatchCandidate
+- [ ] `matching/coarse_filter.py` — sector / geographic / entity-type pre-filter against client portfolio
 - [ ] `matching/impact_analyzer.py` — fine-grained Claude call per candidate (material impact? action? deadline? priority?)
 - [ ] `matching/action_generator.py` — produce structured action items from impact analysis output
-- [ ] `matching/models.py` — Pydantic models for Match and ActionItem
 
 **Notifications**
 
 - [ ] `notifications/digest_builder.py` — compose daily email digest from today's matches grouped by gestoría
-- [ ] `notifications/email_sender.py` — dispatch via Resend (or similar transactional email)
+- [ ] `notifications/email_sender.py` — dispatch via Resend
 
 **Seed & Scripts**
 
@@ -102,10 +112,12 @@ The n8n cron triggers daily ingestion at 7:45 AM, after BOE publishes the day's 
 
 **Dashboard (Next.js)**
 
+- [x] Home page — urgency-first morning dashboard (overdue banner, stats row, team actions, regulatory highlights)
 - [ ] Client portfolio CRUD (`/clients`) — add, edit, delete gestoría clients with all profile fields
 - [ ] Regulatory items browser (`/regulatory`) — list and search today's and past items
 - [ ] Match viewer (`/matches`) — review action items, update status, filter by priority
 - [ ] API routes for dashboard data access
+- [ ] Connect dashboard to live database (replace mock data)
 
 ### Phase 2
 
