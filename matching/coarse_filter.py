@@ -4,32 +4,87 @@ from db.models import Client
 from matching.models import MatchCandidate
 from matching.cnae_lookup import get_all_labels
 
-def coarse_filter(regulatory_item:RegulatoryItem, clients: list[Client]) -> list[MatchCandidate]:
+_THRESHOLD = 0.3
 
-    matches = []
+
+def coarse_filter(
+    regulatory_item: RegulatoryItem, clients: list[Client]
+) -> list[MatchCandidate]:
+    """
+    Filter (regulatory_item, client) pairs by sector, geographic, and entity-type overlap.
+
+    Scoring:
+    - Sector (CNAE): +0.5
+    - Geographic: +0.3
+    - Entity type: +0.2
+
+    Candidates must score >= 0.3 to proceed to fine-grained analysis.
+    """
+    assert regulatory_item.id is not None, "RegulatoryItem must have a DB id before matching"
+    candidates: list[MatchCandidate] = []
 
     for client in clients:
-        
+        if client.id is None:
+            continue
+
         score = 0.0
+        reasons: list[str] = []
 
-
-        sector_match = False
-
+        # --- 1. Sector match (CNAE hierarchy) ---
         for code in client.cnae_codes:
-
             labels = get_all_labels(code)
-
             for sector in regulatory_item.affected_sectors:
+                matched_label = next(
+                    (lbl for lbl in labels if sector.lower() in lbl.lower()), None
+                )
+                if matched_label:
+                    score += 0.5
+                    reasons.append(
+                        f"Sector: CNAE {code} '{matched_label}' matches '{sector}'"
+                    )
+                    break  # one match per code is enough
+            if score >= 0.5:
+                break  # no need to check more codes once sector matched
 
-                if any(sector.lower() in label.lower() for label in labels):
+        # --- 2. Geographic match ---
+        geo_scope = regulatory_item.geographic_scope
+        if not geo_scope or "nacional" in [g.lower() for g in geo_scope]:
+            score += 0.3
+            reasons.append("Geographic: nacional")
+        else:
+            client_geos = {
+                v.lower()
+                for v in [client.provincia, client.comunidad]
+                if v
+            }
+            matched_geo = next(
+                (g for g in geo_scope if g.lower() in client_geos), None
+            )
+            if matched_geo:
+                score += 0.3
+                reasons.append(f"Geographic: {matched_geo}")
 
-                    sector_match = True
+        # --- 3. Entity type match ---
+        entity_types = regulatory_item.affected_entity_types
+        if not entity_types or "todas" in [e.lower() for e in entity_types]:
+            score += 0.2
+            reasons.append("Entity type: todas")
+        elif client.entity_type and client.entity_type.lower() in [
+            e.lower() for e in entity_types
+        ]:
+            score += 0.2
+            reasons.append(f"Entity type: {client.entity_type}")
 
-        if sector_match:
-            score += 0.5
+        # --- 4. Threshold ---
+        if score >= _THRESHOLD:
+            candidates.append(
+                MatchCandidate(
+                    regulatory_item_id=regulatory_item.id,
+                    client_id=client.id,
+                    coarse_score=round(min(score, 1.0), 2),
+                    overlap_reasons=reasons,
+                )
+            )
 
-        pass
-    
-
-    return matches       
+    return candidates       
     

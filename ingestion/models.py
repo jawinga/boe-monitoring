@@ -2,6 +2,7 @@
 
 from datetime import date
 from typing import Any
+from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -62,6 +63,7 @@ class ExtractionResult(BaseModel):
 # --- Full Regulatory Item (for DB storage) ---
 
 class RegulatoryItem(BaseModel):
+    id: UUID | None = None
     source: str = "BOE"
     publication_date: date
     section: str
