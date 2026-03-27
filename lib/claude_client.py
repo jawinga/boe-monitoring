@@ -13,6 +13,32 @@ MODEL = "claude-sonnet-4-6"
 MAX_RETRIES = 3
 RETRY_DELAY = 2.0  # seconds
 
+# --- Mock responses (used when MOCK_CLAUDE=1) ---
+
+_MOCK_USAGE: dict = {"input_tokens": 0, "output_tokens": 0, "model": "mock"}
+
+_MOCK_EXTRACTION: dict = {
+    "summary": "Disposición normativa de prueba que modifica la regulación del sector primario a nivel nacional.",
+    "affected_sectors": ["0111", "0311", "4711", "5610"],
+    "affected_entity_types": ["SL", "SA", "autonomo"],
+    "geographic_scope": ["nacional"],
+    "effective_date": None,
+    "modifies_law": None,
+    "deadline": None,
+    "relevance_tags": ["ayudas", "normativa-sectorial", "obligaciones-formales"],
+}
+
+_MOCK_IMPACT: dict = {
+    "is_affected": True,
+    "confidence": 0.82,
+    "specific_obligation": "El cliente debe revisar y adaptar sus procedimientos conforme a la nueva normativa.",
+    "required_action": "Revisar documentación y presentar declaración responsable antes del plazo indicado.",
+    "deadline": None,
+    "non_compliance_risk": "Posibles sanciones administrativas y pérdida de beneficios fiscales.",
+    "priority": "media",
+    "impact_summary": "Esta disposición afecta directamente a la actividad del cliente según su sector CNAE y ámbito geográfico.",
+}
+
 
 def call_claude(
     system: str,
@@ -72,7 +98,18 @@ def call_claude_json(
     """
     Call Claude expecting a JSON response. Returns (parsed_dict, usage_stats).
     Strips markdown code fences if present.
+
+    When MOCK_CLAUDE=1 env var is set, returns a hardcoded mock response
+    without calling the API.
     """
+    if os.environ.get("MOCK_CLAUDE") == "1":
+        # Detect call type by presence of the impact-analysis user-message header
+        if "--- DISPOSICIÓN NORMATIVA ---" in user:
+            logger.debug("mock_claude_impact")
+            return _MOCK_IMPACT, _MOCK_USAGE
+        logger.debug("mock_claude_extraction")
+        return _MOCK_EXTRACTION, _MOCK_USAGE
+
     text, usage = call_claude(system, user, max_tokens=max_tokens)
 
     # Strip ```json ... ``` fences if Claude wraps the output

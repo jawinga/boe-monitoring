@@ -1,0 +1,79 @@
+"""Top-level script: runs ingestion then matching for a given date.
+
+Usage:
+    # Live run (hits BOE API and Claude API):
+    python scripts/run_daily_pipeline.py --date 20260319
+
+    # Fully mocked (no external API calls):
+    MOCK_CLAUDE=1 python scripts/run_daily_pipeline.py --date 20260319 --mock
+"""
+
+import argparse
+import os
+import sys
+from datetime import datetime
+
+import structlog
+
+structlog.configure(
+    processors=[
+        structlog.processors.TimeStamper(fmt="iso"),
+        structlog.processors.add_log_level,
+        structlog.dev.ConsoleRenderer(),
+    ]
+)
+
+logger = structlog.get_logger(__name__)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="BOE full daily pipeline (ingest + match)")
+    parser.add_argument(
+        "--date",
+        default=datetime.today().strftime("%Y%m%d"),
+        help="Date in YYYYMMDD format (default: today)",
+    )
+    parser.add_argument(
+        "--mock",
+        action="store_true",
+        help="Use fixture BOE data instead of live API (combine with MOCK_CLAUDE=1 for fully offline run)",
+    )
+    args = parser.parse_args()
+
+    if args.mock and os.environ.get("MOCK_CLAUDE") != "1":
+        logger.warning(
+            "mock_boe_but_live_claude",
+            hint="Set MOCK_CLAUDE=1 to also skip Claude API calls",
+        )
+
+    logger.info("pipeline_start", date=args.date, mock=args.mock)
+
+    # --- Stage 1: Ingestion ---
+    logger.info("stage_start", stage="ingestion")
+    from ingestion.daily_run import run as ingest_run
+
+    ingest_results = ingest_run(args.date, mock=args.mock)
+    logger.info("stage_complete", stage="ingestion", items=len(ingest_results))
+
+    # --- Stage 2: Matching ---
+    logger.info("stage_start", stage="matching")
+    from matching.daily_match import run as match_run
+
+    match_stats = match_run(args.date)
+    logger.info("stage_complete", stage="matching", **match_stats)
+
+    # --- Summary ---
+    print(f"\n{'='*60}")
+    print(f"Pipeline complete for {args.date}")
+    print(f"  [Ingestion]  {len(ingest_results)} regulatory items processed")
+    print(
+        f"  [Matching]   {match_stats['candidates']} candidates → "
+        f"{match_stats['matches']} matches created"
+    )
+    if match_stats["failed"]:
+        print(f"  [Warnings]   {match_stats['failed']} candidates failed (see logs)")
+    print(f"{'='*60}\n")
+
+
+if __name__ == "__main__":
+    main()

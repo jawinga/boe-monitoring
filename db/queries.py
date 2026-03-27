@@ -2,6 +2,8 @@
 from ingestion.models import RegulatoryItem
 from matching.models import Match
 from psycopg import Connection
+from psycopg.rows import dict_row
+from db.models import Client, Gestoria
 
 
 def upsert_regulatory_item(conn: Connection, item: RegulatoryItem) -> None:
@@ -33,28 +35,28 @@ def upsert_regulatory_item(conn: Connection, item: RegulatoryItem) -> None:
 
 
 def get_regulatory_items_by_date(conn: Connection, date: str) -> list[RegulatoryItem]:
-
-    sql = """
-
-            SELECT * FROM regulatory_items WHERE publication_date = %(date)s
-
-            """
-    with conn.cursor() as cur:
-        cur.execute(sql,  {"date": date})  
-        return cur.fetchall()                                                                                          
+    sql = "SELECT * FROM regulatory_items WHERE publication_date = %(date)s"
+    _fields = set(RegulatoryItem.model_fields)
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(sql, {"date": date})
+        rows = cur.fetchall()
+    return [RegulatoryItem(**{k: v for k, v in row.items() if k in _fields}) for row in rows]
 
 
-def get_clients_by_gestoria(conn: Connection, gestoria_id) -> list:
-
-    sql = """
-
-            SELECT * FROM clients WHERE gestoria_id = %(gestoria_id)s
-
-            """
-
-    with conn.cursor() as cur:
+def get_clients_by_gestoria(conn: Connection, gestoria_id) -> list[Client]:
+    sql = "SELECT * FROM clients WHERE gestoria_id = %(gestoria_id)s"
+    with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(sql, {"gestoria_id": gestoria_id})
-        return cur.fetchall()
+        rows = cur.fetchall()
+    return [Client(**row) for row in rows]
+
+
+def get_all_gestorías(conn: Connection) -> list[Gestoria]:
+    sql = "SELECT * FROM gestorias ORDER BY name"
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(sql)
+        rows = cur.fetchall()
+    return [Gestoria(**row) for row in rows]
 
 
 def get_candidate_clients(conn:Connection, item: RegulatoryItem) -> list:
