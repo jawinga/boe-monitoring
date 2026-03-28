@@ -1,3 +1,5 @@
+import UserMenu from './UserMenu'
+
 const NAV_LINKS = [
   { label: "Resumen", href: "/", active: true },
   { label: "Normativa", href: "/regulatory", active: false },
@@ -29,7 +31,15 @@ function OpefluxLogo() {
   );
 }
 
-export default function Navbar() {
+interface NavbarProps {
+  user: {
+    email: string
+    fullName: string | null
+    role: 'admin' | 'member'
+  }
+}
+
+export default function Navbar({ user }: NavbarProps) {
   const today = new Date();
   const dateLabel = today.toLocaleDateString("es-ES", {
     weekday: "long",
@@ -62,18 +72,12 @@ export default function Navbar() {
           ))}
         </ul>
 
-        {/* Right slot: date + avatar */}
+        {/* Right slot: date + user menu */}
         <div className="flex items-center gap-4">
           <span className="hidden text-xs text-white/60 capitalize lg:block">
             {dateLabel}
           </span>
-          <div
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-amber-400 text-xs font-bold text-[#4a35c4]"
-            aria-label="Perfil de usuario: Gestoría Ejemplo"
-            role="img"
-          >
-            GE
-          </div>
+          <UserMenu email={user.email} fullName={user.fullName} role={user.role} />
         </div>
       </div>
     </nav>

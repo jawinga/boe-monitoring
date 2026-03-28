@@ -1,11 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getAuthUser } from '@/lib/auth'
 import { fetchMatches } from '@/lib/queries'
 
 export async function GET(request: NextRequest) {
+  const user = await getAuthUser()
+  if (!user) {
+    return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+  }
+
   const { searchParams } = request.nextUrl
-  const gestoriaId = searchParams.get('gestoria_id') ?? undefined
   const status = searchParams.get('status') ?? undefined
 
-  const matches = await fetchMatches(gestoriaId, status)
+  const matches = await fetchMatches(user.gestoriaId, status)
   return NextResponse.json(matches)
 }

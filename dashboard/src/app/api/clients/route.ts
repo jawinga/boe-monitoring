@@ -1,10 +1,13 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
+import { getAuthUser } from '@/lib/auth'
 import { fetchClients } from '@/lib/queries'
 
-export async function GET(request: NextRequest) {
-  const { searchParams } = request.nextUrl
-  const gestoriaId = searchParams.get('gestoria_id') ?? undefined
+export async function GET() {
+  const user = await getAuthUser()
+  if (!user) {
+    return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+  }
 
-  const clients = await fetchClients(gestoriaId)
+  const clients = await fetchClients(user.gestoriaId)
   return NextResponse.json(clients)
 }

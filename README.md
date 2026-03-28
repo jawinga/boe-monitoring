@@ -90,9 +90,9 @@ The n8n cron triggers daily ingestion at 7:45 AM, after BOE publishes the day's 
 **Matching Engine**
 
 - [x] `matching/models.py` — Pydantic models: ImpactAnalysisResult, Match, ActionItem, MatchCandidate
-- [ ] `matching/coarse_filter.py` — sector / geographic / entity-type pre-filter against client portfolio
-- [ ] `matching/impact_analyzer.py` — fine-grained Claude call per candidate (material impact? action? deadline? priority?)
-- [ ] `matching/action_generator.py` — produce structured action items from impact analysis output
+- [x] `matching/coarse_filter.py` — sector / geographic / entity-type pre-filter against client portfolio
+- [x] `matching/impact_analyzer.py` — fine-grained Claude call per candidate (material impact? action? deadline? priority?)
+- [x] `matching/action_generator.py` — produce structured action items from impact analysis output
 
 **Notifications**
 
@@ -113,11 +113,47 @@ The n8n cron triggers daily ingestion at 7:45 AM, after BOE publishes the day's 
 **Dashboard (Next.js)**
 
 - [x] Home page — urgency-first morning dashboard (overdue banner, stats row, team actions, regulatory highlights)
+- [x] API routes — `/api/regulatory`, `/api/matches`, `/api/stats`, `/api/clients`
+- [x] Live database connection — postgres.js client with SSL, mock-data fallback
+- [x] Security middleware — CSP headers, input validation (`validate.ts`), X-Frame-Options, no-cache on API
+- [x] Loading & error states — skeleton UI, error boundary with retry
+- [x] Accessibility — ARIA labels, empty states in Spanish, proper heading hierarchy
+- [ ] **Authentication & authorization** — gestoría sign-in, session management, row-level data isolation
 - [ ] Client portfolio CRUD (`/clients`) — add, edit, delete gestoría clients with all profile fields
 - [ ] Regulatory items browser (`/regulatory`) — list and search today's and past items
 - [ ] Match viewer (`/matches`) — review action items, update status, filter by priority
-- [ ] API routes for dashboard data access
-- [ ] Connect dashboard to live database (replace mock data)
+
+### Phase 1.5 — Authentication & Core Engine (next up)
+
+**Authentication (blocking for multi-tenant use)**
+
+- [ ] Supabase Auth integration — email/password sign-up and sign-in for gestorías
+- [ ] Session middleware — protect dashboard routes, redirect unauthenticated users to `/login`
+- [ ] Row-level security — scope all queries to the authenticated gestoría's `gestoria_id`
+- [ ] Sign-in page (`/login`) and registration page (`/register`)
+- [ ] User-gestoría association — link auth users to `gestorias` table
+
+**Matching Engine (core product value)**
+
+- [x] `matching/coarse_filter.py` — sector / geographic / entity-type pre-filter against client portfolio
+- [x] `matching/impact_analyzer.py` — fine-grained Claude call per candidate (material impact? action? deadline? priority?)
+- [x] `matching/action_generator.py` — produce structured action items from impact analysis output
+
+**Notifications**
+
+- [ ] `notifications/digest_builder.py` — compose daily email digest from today's matches grouped by gestoría
+- [ ] `notifications/email_sender.py` — dispatch via Resend
+
+**Seed & Scripts**
+
+- [x] `scripts/seed_test_clients.py` — insert 5–10 test gestoría clients across different sectors, CNAE codes, and entity types
+
+**Tests**
+
+- [x] `tests/test_boe_client.py` — fetch sumario, parse items, handle non-publication days
+- [x] `tests/test_extractor.py` — prompt construction, Claude response parsing, Pydantic validation
+- [x] `tests/test_coarse_filter.py` — sector/geo/entity matching logic with fixture clients
+- [x] `tests/test_impact_analyzer.py` — mock Claude response, validate action item output
 
 ### Phase 2
 

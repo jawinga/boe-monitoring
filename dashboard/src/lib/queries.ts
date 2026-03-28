@@ -97,7 +97,7 @@ export async function fetchRegulatoryItems(date?: string): Promise<RegulatoryIte
 // ---------------------------------------------------------------------------
 
 export async function fetchMatches(
-  gestoriaId?: string,
+  gestoriaId: string,
   status?: string
 ): Promise<ClientMatch[]> {
   if (!sql) return CLIENT_MATCHES
@@ -119,7 +119,7 @@ export async function fetchMatches(
       JOIN clients c ON c.id = m.client_id
       JOIN regulatory_items ri ON ri.id = m.regulatory_item_id
       WHERE
-        (${gestoriaId ?? null}::uuid IS NULL OR m.gestoria_id = ${gestoriaId ?? null}::uuid)
+        m.gestoria_id = ${gestoriaId}
         AND (${status ?? null}::text IS NULL OR m.status = ${status ?? null})
       ORDER BY
         CASE m.priority
@@ -155,7 +155,7 @@ export async function fetchMatches(
 // Dashboard Stats
 // ---------------------------------------------------------------------------
 
-export async function fetchStats(): Promise<DashboardStats> {
+export async function fetchStats(gestoriaId: string): Promise<DashboardStats> {
   if (!sql) return STATS
 
   try {
@@ -170,10 +170,10 @@ export async function fetchStats(): Promise<DashboardStats> {
 
     const [boeItems, activeMatches, pendingActions, dueThisWeek, overdue] = await Promise.all([
       sql`SELECT COUNT(*)::int AS count FROM regulatory_items WHERE publication_date = ${today}`,
-      sql`SELECT COUNT(*)::int AS count FROM matches WHERE status IN ('pendiente', 'en_curso')`,
-      sql`SELECT COUNT(*)::int AS count FROM matches WHERE status = 'pendiente'`,
-      sql`SELECT COUNT(*)::int AS count FROM matches WHERE status IN ('pendiente', 'en_curso') AND deadline BETWEEN ${today} AND ${endOfWeekStr}`,
-      sql`SELECT COUNT(*)::int AS count FROM matches WHERE status IN ('pendiente', 'en_curso') AND deadline < ${today}`,
+      sql`SELECT COUNT(*)::int AS count FROM matches WHERE gestoria_id = ${gestoriaId} AND status IN ('pendiente', 'en_curso')`,
+      sql`SELECT COUNT(*)::int AS count FROM matches WHERE gestoria_id = ${gestoriaId} AND status = 'pendiente'`,
+      sql`SELECT COUNT(*)::int AS count FROM matches WHERE gestoria_id = ${gestoriaId} AND status IN ('pendiente', 'en_curso') AND deadline BETWEEN ${today} AND ${endOfWeekStr}`,
+      sql`SELECT COUNT(*)::int AS count FROM matches WHERE gestoria_id = ${gestoriaId} AND status IN ('pendiente', 'en_curso') AND deadline < ${today}`,
     ])
 
     const result: DashboardStats = {
@@ -196,6 +196,29 @@ export async function fetchStats(): Promise<DashboardStats> {
 }
 
 // ---------------------------------------------------------------------------
+// Gestorías (for registration dropdown)
+// ---------------------------------------------------------------------------
+
+export interface GestoriaOption {
+  id: string
+  name: string
+}
+
+export async function fetchGestorias(): Promise<GestoriaOption[]> {
+  if (!sql) return []
+
+  try {
+    const rows = await sql`
+      SELECT id, name FROM gestorias ORDER BY name ASC
+    `
+    return rows.map((row) => ({ id: row.id, name: row.name }))
+  } catch (error) {
+    console.error('[queries] fetchGestorias failed:', error)
+    return []
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Clients
 // ---------------------------------------------------------------------------
 
@@ -213,7 +236,7 @@ export interface ClientProfile {
   numEmployees: number
 }
 
-export async function fetchClients(gestoriaId?: string): Promise<ClientProfile[]> {
+export async function fetchClients(gestoriaId: string): Promise<ClientProfile[]> {
   if (!sql) return []
 
   try {
@@ -231,7 +254,7 @@ export async function fetchClients(gestoriaId?: string): Promise<ClientProfile[]
         convenio_colectivo,
         num_employees
       FROM clients
-      WHERE (${gestoriaId ?? null}::uuid IS NULL OR gestoria_id = ${gestoriaId ?? null}::uuid)
+      WHERE gestoria_id = ${gestoriaId}
       ORDER BY name ASC
     `
 
