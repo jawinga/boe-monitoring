@@ -1,0 +1,255 @@
+import { sql } from './db'
+import {
+  STATS,
+  REGULATORY_ITEMS,
+  CLIENT_MATCHES,
+  type RegulatoryItem,
+  type ClientMatch,
+  type DashboardStats,
+} from './mock-data'
+
+// SECURITY NOTE: All queries use postgres.js tagged template literals which
+// are inherently parameterised (safe from SQL injection). Never use string
+// concatenation or template literals outside the sql`` tag for user input.
+//
+// SECURITY NOTE: Queries intentionally exclude `full_text` and
+// `raw_api_response` columns to avoid leaking large/internal data to the
+// frontend. If you need full text, create a dedicated server-only endpoint.
+
+// SECURITY TODO: Add rate limiting for API routes that call these functions.
+
+// ---------------------------------------------------------------------------
+// Section label mapping
+// ---------------------------------------------------------------------------
+const SECTION_LABELS: Record<string, string> = {
+  I: 'Disposiciones generales',
+  II: 'Autoridades y personal',
+  III: 'Otras disposiciones',
+  IV: 'Administraci\u00f3n de Justicia',
+  V: 'Anuncios',
+}
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+function derivePriority(section: string | null): 'alta' | 'media' | 'baja' | 'informativa' {
+  switch (section) {
+    case 'I': return 'alta'
+    case 'II': return 'media'
+    case 'III': return 'media'
+    default: return 'baja'
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Regulatory Items
+// ---------------------------------------------------------------------------
+
+export async function fetchRegulatoryItems(date?: string): Promise<RegulatoryItem[]> {
+  if (!sql) return REGULATORY_ITEMS
+
+  try {
+    const targetDate = date ?? new Date().toISOString().slice(0, 10)
+
+    const rows = await sql`
+      SELECT
+        id,
+        identificador,
+        source,
+        section,
+        department,
+        title,
+        ai_summary,
+        publication_date,
+        effective_date,
+        deadline,
+        affected_sectors
+      FROM regulatory_items
+      WHERE publication_date = ${targetDate}
+      ORDER BY section ASC, department ASC
+    `
+
+    if (rows.length === 0) return REGULATORY_ITEMS
+
+    return rows.map((row) => ({
+      id: row.id,
+      boeRef: row.identificador ?? '',
+      section: row.section ?? '',
+      sectionLabel: SECTION_LABELS[row.section ?? ''] ?? row.section ?? '',
+      department: row.department ?? '',
+      title: row.title,
+      aiSummary: row.ai_summary ?? '',
+      publicationDate: row.publication_date?.toISOString?.().slice(0, 10) ?? targetDate,
+      effectiveDate: row.effective_date?.toISOString?.().slice(0, 10) ?? null,
+      deadline: row.deadline?.toISOString?.().slice(0, 10) ?? null,
+      priority: derivePriority(row.section),
+      affectedSectors: row.affected_sectors ?? [],
+    }))
+  } catch (error) {
+    console.error('[queries] fetchRegulatoryItems failed, falling back to mock data:', error)
+    return REGULATORY_ITEMS
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Client Matches
+// ---------------------------------------------------------------------------
+
+export async function fetchMatches(
+  gestoriaId?: string,
+  status?: string
+): Promise<ClientMatch[]> {
+  if (!sql) return CLIENT_MATCHES
+
+  try {
+    const rows = await sql`
+      SELECT
+        m.id,
+        c.name   AS client_name,
+        c.cif    AS client_cif,
+        m.regulatory_item_id,
+        ri.title AS regulatory_title,
+        m.required_action,
+        m.deadline,
+        m.priority,
+        m.assigned_to,
+        m.status
+      FROM matches m
+      JOIN clients c ON c.id = m.client_id
+      JOIN regulatory_items ri ON ri.id = m.regulatory_item_id
+      WHERE
+        (${gestoriaId ?? null}::uuid IS NULL OR m.gestoria_id = ${gestoriaId ?? null}::uuid)
+        AND (${status ?? null}::text IS NULL OR m.status = ${status ?? null})
+      ORDER BY
+        CASE m.priority
+          WHEN 'alta' THEN 0
+          WHEN 'media' THEN 1
+          WHEN 'baja' THEN 2
+          ELSE 3
+        END,
+        m.deadline ASC NULLS LAST
+    `
+
+    if (rows.length === 0) return CLIENT_MATCHES
+
+    return rows.map((row) => ({
+      id: row.id,
+      clientName: row.client_name,
+      clientCIF: row.client_cif,
+      regulatoryItemId: row.regulatory_item_id,
+      regulatoryTitle: row.regulatory_title ?? '',
+      requiredAction: row.required_action ?? '',
+      deadline: row.deadline?.toISOString?.().slice(0, 10) ?? null,
+      priority: row.priority ?? 'informativa',
+      assignedTo: row.assigned_to ?? '',
+      status: row.status ?? 'pendiente',
+    }))
+  } catch (error) {
+    console.error('[queries] fetchMatches failed, falling back to mock data:', error)
+    return CLIENT_MATCHES
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Dashboard Stats
+// ---------------------------------------------------------------------------
+
+export async function fetchStats(): Promise<DashboardStats> {
+  if (!sql) return STATS
+
+  try {
+    const today = new Date().toISOString().slice(0, 10)
+
+    // Compute end-of-week (Sunday)
+    const now = new Date()
+    const dayOfWeek = now.getDay()
+    const endOfWeek = new Date(now)
+    endOfWeek.setDate(now.getDate() + (7 - dayOfWeek))
+    const endOfWeekStr = endOfWeek.toISOString().slice(0, 10)
+
+    const [boeItems, activeMatches, pendingActions, dueThisWeek, overdue] = await Promise.all([
+      sql`SELECT COUNT(*)::int AS count FROM regulatory_items WHERE publication_date = ${today}`,
+      sql`SELECT COUNT(*)::int AS count FROM matches WHERE status IN ('pendiente', 'en_curso')`,
+      sql`SELECT COUNT(*)::int AS count FROM matches WHERE status = 'pendiente'`,
+      sql`SELECT COUNT(*)::int AS count FROM matches WHERE status IN ('pendiente', 'en_curso') AND deadline BETWEEN ${today} AND ${endOfWeekStr}`,
+      sql`SELECT COUNT(*)::int AS count FROM matches WHERE status IN ('pendiente', 'en_curso') AND deadline < ${today}`,
+    ])
+
+    const result: DashboardStats = {
+      boeItemsToday: boeItems[0]?.count ?? 0,
+      activeMatches: activeMatches[0]?.count ?? 0,
+      pendingActions: pendingActions[0]?.count ?? 0,
+      dueThisWeek: dueThisWeek[0]?.count ?? 0,
+      overdueCount: overdue[0]?.count ?? 0,
+    }
+
+    // If all stats are 0, likely empty DB -- return mock for demo purposes
+    const total = result.boeItemsToday + result.activeMatches + result.pendingActions
+    if (total === 0) return STATS
+
+    return result
+  } catch (error) {
+    console.error('[queries] fetchStats failed, falling back to mock data:', error)
+    return STATS
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Clients
+// ---------------------------------------------------------------------------
+
+export interface ClientProfile {
+  id: string
+  gestoriaId: string
+  cif: string
+  name: string
+  cnaeCodes: string[]
+  taxRegime: string | null
+  entityType: string | null
+  provincia: string | null
+  comunidad: string | null
+  convenioColectivo: string | null
+  numEmployees: number
+}
+
+export async function fetchClients(gestoriaId?: string): Promise<ClientProfile[]> {
+  if (!sql) return []
+
+  try {
+    const rows = await sql`
+      SELECT
+        id,
+        gestoria_id,
+        cif,
+        name,
+        cnae_codes,
+        tax_regime,
+        entity_type,
+        provincia,
+        comunidad,
+        convenio_colectivo,
+        num_employees
+      FROM clients
+      WHERE (${gestoriaId ?? null}::uuid IS NULL OR gestoria_id = ${gestoriaId ?? null}::uuid)
+      ORDER BY name ASC
+    `
+
+    return rows.map((row) => ({
+      id: row.id,
+      gestoriaId: row.gestoria_id,
+      cif: row.cif,
+      name: row.name,
+      cnaeCodes: row.cnae_codes ?? [],
+      taxRegime: row.tax_regime,
+      entityType: row.entity_type,
+      provincia: row.provincia,
+      comunidad: row.comunidad,
+      convenioColectivo: row.convenio_colectivo,
+      numEmployees: row.num_employees ?? 0,
+    }))
+  } catch (error) {
+    console.error('[queries] fetchClients failed:', error)
+    return []
+  }
+}

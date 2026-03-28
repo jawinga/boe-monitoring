@@ -5,9 +5,10 @@ __pycache__/
 .venv/
 venv/
 
-# Environment variables
+# Environment variables — never commit secrets
 .env
-.env.local
+.env.*
+!.env.example
 
 # Next.js
 dashboard/.next/

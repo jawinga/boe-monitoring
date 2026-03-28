@@ -12,6 +12,9 @@ import os
 import uuid
 
 import psycopg
+from dotenv import load_dotenv
+
+load_dotenv()
 
 
 def seed() -> None:

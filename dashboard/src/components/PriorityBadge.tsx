@@ -9,7 +9,11 @@ const CLASSES: Record<Priority, string> = {
 
 export default function PriorityBadge({ priority }: { priority: Priority }) {
   return (
-    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${CLASSES[priority]}`}>
+    <span
+      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${CLASSES[priority]}`}
+      role="status"
+      aria-label={`Prioridad: ${priority}`}
+    >
       {priority}
     </span>
   )

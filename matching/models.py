@@ -51,6 +51,7 @@ class Match(BaseModel):
     id: UUID | None = None
     regulatory_item_id: UUID
     client_id: UUID
+    gestoria_id: UUID
     match_confidence: float = Field(ge=0.0, le=1.0)
     impact_summary: str = ""
     required_action: str | None = None

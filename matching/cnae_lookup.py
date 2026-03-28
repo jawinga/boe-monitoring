@@ -103,8 +103,17 @@ def get_parent_chain(code: str) -> list[str]:
     return chain
 
 
+def _normalize_code(code: str) -> str:
+    """Convert undotted CNAE codes to dotted format: 5610 → 56.10, 0111 → 01.11."""
+    if len(code) == 4 and code.isdigit():
+        return f"{code[:2]}.{code[2:]}"
+    return code
+
+
 def get_all_labels(code: str) -> list[str]:
     """Return all labels from a code up to its sección.
     E.g. '55.10' → ['Hoteles y alojamientos similares', 'Alojamientos',
-                     'Servicios de alojamiento', 'Hostelería']."""
-    return [label for c in get_parent_chain(code) if (label := get_label(c))]
+                     'Servicios de alojamiento', 'Hostelería'].
+    Accepts both dotted ('56.10') and undotted ('5610') formats."""
+    normalized = _normalize_code(code)
+    return [label for c in get_parent_chain(normalized) if (label := get_label(c))]

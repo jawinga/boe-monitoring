@@ -47,9 +47,11 @@ def coarse_filter(
                 break  # no need to check more codes once sector matched
 
         # --- 2. Geographic match ---
+        # Nacional is weak signal (95%+ of BOE items) → +0.1
+        # Regional match is strong signal → +0.3
         geo_scope = regulatory_item.geographic_scope
         if not geo_scope or "nacional" in [g.lower() for g in geo_scope]:
-            score += 0.3
+            score += 0.1
             reasons.append("Geographic: nacional")
         else:
             client_geos = {

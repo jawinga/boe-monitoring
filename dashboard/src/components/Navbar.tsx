@@ -30,7 +30,7 @@ function OpefluxLogo() {
 }
 
 export default function Navbar() {
-  const today = new Date("2026-03-21");
+  const today = new Date();
   const dateLabel = today.toLocaleDateString("es-ES", {
     weekday: "long",
     day: "numeric",
@@ -39,16 +39,17 @@ export default function Navbar() {
   });
 
   return (
-    <nav className="sticky top-0 z-50 bg-[#4a35c4] shadow-md">
+    <nav className="sticky top-0 z-50 bg-[#4a35c4] shadow-md" aria-label="Navegación principal">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-3">
         <OpefluxLogo />
 
         {/* Nav links */}
-        <ul className="hidden items-center gap-1 md:flex">
+        <ul className="hidden items-center gap-1 md:flex" role="list">
           {NAV_LINKS.map(({ label, href, active }) => (
             <li key={label}>
               <a
                 href={href}
+                aria-current={active ? "page" : undefined}
                 className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
                   active
                     ? "bg-white/15 text-white underline underline-offset-4"
@@ -66,7 +67,11 @@ export default function Navbar() {
           <span className="hidden text-xs text-white/60 capitalize lg:block">
             {dateLabel}
           </span>
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-amber-400 text-xs font-bold text-[#4a35c4]">
+          <div
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-amber-400 text-xs font-bold text-[#4a35c4]"
+            aria-label="Perfil de usuario: Gestoría Ejemplo"
+            role="img"
+          >
             GE
           </div>
         </div>

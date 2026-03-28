@@ -10,8 +10,9 @@ logger = structlog.get_logger(__name__)
 BOE_BASE_URL = "https://boe.es/datosabiertos/api"
 BOE_XML_URL = "https://www.boe.es/diario_boe/xml.php"
 
-# Sections relevant for gestorías: I (general), II A/B (authorities), III (other)
-RELEVANT_SECTIONS = {"1", "2A", "2B", "3"}
+# Sections relevant for gestorías: I (general), III (other)
+# 2A/2B (appointments, civil service exams) excluded — no client impact
+RELEVANT_SECTIONS = {"1", "3"}
 
 
 def _ensure_list(value: dict | list) -> list:

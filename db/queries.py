@@ -74,11 +74,11 @@ def get_candidate_clients(conn:Connection, item: RegulatoryItem) -> list:
 def upsert_match(conn: Connection, match: Match) -> None:
     sql = """
         INSERT INTO matches (
-            regulatory_item_id, client_id, match_confidence,
+            regulatory_item_id, client_id, gestoria_id, match_confidence,
             impact_summary, required_action, deadline,
             priority, assigned_to, status, gestoria_feedback
         ) VALUES (
-            %(regulatory_item_id)s, %(client_id)s, %(match_confidence)s,
+            %(regulatory_item_id)s, %(client_id)s, %(gestoria_id)s, %(match_confidence)s,
             %(impact_summary)s, %(required_action)s, %(deadline)s,
             %(priority)s, %(assigned_to)s, %(status)s, %(gestoria_feedback)s
         )

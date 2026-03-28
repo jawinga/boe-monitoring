@@ -14,6 +14,9 @@ import sys
 from datetime import datetime
 
 import structlog
+from dotenv import load_dotenv
+
+load_dotenv()
 
 structlog.configure(
     processors=[

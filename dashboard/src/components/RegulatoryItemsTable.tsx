@@ -31,46 +31,52 @@ export default function RegulatoryItemsTable({ items }: { items: RegulatoryItem[
         </span>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-left">
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Referencia</th>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Sec.</th>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Departamento</th>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Título</th>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Prioridad</th>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">F. efectiva</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {items.map((item) => (
-                <tr key={item.id} className="hover:bg-slate-50 transition-colors">
-                  <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-[#4a35c4]">
-                    {item.boeRef}
-                  </td>
-                  <td className="px-4 py-3">
-                    <SectionBadge section={item.section} />
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-slate-600">{item.department}</td>
-                  <td className="px-4 py-3 max-w-xs">
-                    <span className="line-clamp-2 text-slate-800" title={item.title}>
-                      {item.title}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <PriorityBadge priority={item.priority} />
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-slate-500">
-                    {formatDate(item.effectiveDate)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      {items.length === 0 ? (
+        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+          <p className="text-sm text-slate-500">No se han publicado disposiciones hoy.</p>
         </div>
-      </div>
+      ) : (
+        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50 text-left">
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Referencia</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Sec.</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Departamento</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Título</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Prioridad</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">F. efectiva</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {items.map((item) => (
+                  <tr key={item.id} className="hover:bg-slate-50 transition-colors">
+                    <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-[#4a35c4]">
+                      {item.boeRef}
+                    </td>
+                    <td className="px-4 py-3">
+                      <SectionBadge section={item.section} />
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-slate-600">{item.department}</td>
+                    <td className="px-4 py-3 max-w-xs">
+                      <span className="line-clamp-2 text-slate-800" title={item.title}>
+                        {item.title}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <PriorityBadge priority={item.priority} />
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-slate-500">
+                      {formatDate(item.effectiveDate)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </section>
   )
 }

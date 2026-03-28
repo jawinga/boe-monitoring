@@ -4,10 +4,16 @@ import UrgentBanner from "@/components/UrgentBanner";
 import TeamActions from "@/components/TeamActions";
 import RegulatoryHighlights from "@/components/RegulatoryHighlights";
 import Footer from "@/components/Footer";
-import { STATS, REGULATORY_ITEMS, CLIENT_MATCHES } from "@/lib/mock-data";
+import { fetchStats, fetchRegulatoryItems, fetchMatches } from "@/lib/queries";
 
-export default function Home() {
-  const today = new Date("2026-03-21");
+export default async function Home() {
+  const [stats, regulatoryItems, matches] = await Promise.all([
+    fetchStats(),
+    fetchRegulatoryItems(),
+    fetchMatches(),
+  ]);
+
+  const today = new Date();
   const dateLabel = today.toLocaleDateString("es-ES", {
     weekday: "long",
     day: "numeric",
@@ -22,23 +28,23 @@ export default function Home() {
       <div className="mx-auto max-w-7xl space-y-8 px-6 py-8">
         {/* Morning header */}
         <header>
-          <h1 className="text-2xl font-bold text-slate-900">Buenos días</h1>
+          <h1 className="text-2xl font-bold text-slate-900">{"Buenos d\u00edas"}</h1>
           <p className="mt-1 text-sm capitalize text-slate-500">
             {dateLabel}
           </p>
           <p className="mt-1 text-sm text-slate-500">
-            {STATS.boeItemsToday} disposiciones publicadas ·{" "}
-            {STATS.pendingActions} requieren acción ·{" "}
-            {STATS.dueThisWeek > 0
-              ? `${STATS.dueThisWeek} vencen esta semana`
+            {stats.boeItemsToday} disposiciones publicadas ·{" "}
+            {stats.pendingActions} requieren acci&oacute;n ·{" "}
+            {stats.dueThisWeek > 0
+              ? `${stats.dueThisWeek} vencen esta semana`
               : "Sin vencimientos esta semana"}
           </p>
         </header>
 
-        <UrgentBanner matches={CLIENT_MATCHES} />
-        <StatsRow stats={STATS} />
-        <TeamActions matches={CLIENT_MATCHES} />
-        <RegulatoryHighlights items={REGULATORY_ITEMS} />
+        <UrgentBanner matches={matches} />
+        <StatsRow stats={stats} />
+        <TeamActions matches={matches} />
+        <RegulatoryHighlights items={regulatoryItems} />
       </div>
 
       <Footer />

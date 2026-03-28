@@ -1,10 +1,14 @@
 import type { ClientMatch } from '@/lib/mock-data'
 import PriorityBadge from './PriorityBadge'
 
-const TODAY = new Date('2026-03-21')
+function getToday(): Date {
+  const now = new Date()
+  now.setHours(0, 0, 0, 0)
+  return now
+}
 
-function endOfWeek(): Date {
-  const d = new Date(TODAY)
+function endOfWeek(today: Date): Date {
+  const d = new Date(today)
   const dayOfWeek = d.getDay()
   // Sunday = end of week
   d.setDate(d.getDate() + (7 - dayOfWeek))
@@ -17,9 +21,10 @@ function formatDeadline(iso: string): string {
   return d.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' })
 }
 
-function daysUntil(iso: string): number {
+function daysUntil(iso: string, today: Date): number {
   const d = new Date(iso)
-  const diff = d.getTime() - TODAY.getTime()
+  d.setHours(0, 0, 0, 0)
+  const diff = d.getTime() - today.getTime()
   return Math.ceil(diff / (1000 * 60 * 60 * 24))
 }
 
@@ -30,15 +35,17 @@ interface UrgentItem {
 }
 
 export default function UrgentBanner({ matches }: { matches: ClientMatch[] }) {
-  const weekEnd = endOfWeek()
+  const today = getToday()
+  const weekEnd = endOfWeek(today)
 
   const urgentItems: UrgentItem[] = matches
     .filter((m) => m.deadline && m.status !== 'completada' && m.status !== 'descartada')
     .map((m) => {
       const deadlineDate = new Date(m.deadline!)
-      const isOverdue = deadlineDate < TODAY
+      deadlineDate.setHours(0, 0, 0, 0)
+      const isOverdue = deadlineDate < today
       const isDueThisWeek = !isOverdue && deadlineDate <= weekEnd
-      return { match: m, isOverdue, isDueThisWeek, daysLeft: daysUntil(m.deadline!) }
+      return { match: m, isOverdue, isDueThisWeek, daysLeft: daysUntil(m.deadline!, today) }
     })
     .filter((item) => item.isOverdue || item.isDueThisWeek)
     .sort((a, b) => a.daysLeft - b.daysLeft)
@@ -109,8 +116,10 @@ function UrgentItemRow({
       <span className="hidden flex-1 truncate text-sm text-slate-600 sm:inline">{match.requiredAction}</span>
       <span className={`ml-auto whitespace-nowrap text-xs ${deadlineClass}`}>
         {match.deadline && formatDeadline(match.deadline)}
-        {daysLeft !== undefined && daysLeft > 0 && (
-          <span className="ml-1 text-slate-400">({daysLeft}d)</span>
+        {daysLeft !== undefined && daysLeft >= 0 && (
+          <span className="ml-1 text-slate-400">
+            {daysLeft === 0 ? '(hoy)' : `(${daysLeft}d)`}
+          </span>
         )}
       </span>
     </div>

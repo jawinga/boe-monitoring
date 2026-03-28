@@ -1,7 +1,8 @@
 import type { ClientMatch } from '@/lib/mock-data'
 import PriorityBadge from './PriorityBadge'
 
-const TODAY = new Date('2026-03-21')
+const TODAY = new Date()
+TODAY.setHours(0, 0, 0, 0)
 
 const STATUS_CLASSES: Record<ClientMatch['status'], string> = {
   pendiente:  'bg-amber-100 text-amber-700',
@@ -68,6 +69,11 @@ export default function TeamActions({ matches }: { matches: ClientMatch[] }) {
         </span>
       </div>
 
+      {groups.length === 0 ? (
+        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+          <p className="text-sm text-slate-500">No hay acciones pendientes para el equipo.</p>
+        </div>
+      ) : (
       <div className="space-y-6">
         {groups.map((group) => (
           <div key={group.name}>
@@ -136,6 +142,7 @@ export default function TeamActions({ matches }: { matches: ClientMatch[] }) {
           </div>
         ))}
       </div>
+      )}
     </section>
   )
 }

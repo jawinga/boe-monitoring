@@ -42,6 +42,15 @@ export default function RegulatoryHighlights({ items }: { items: RegulatoryItem[
       </div>
 
       {/* Highlight cards */}
+      {items.length === 0 ? (
+        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+          <p className="text-sm text-slate-500">No hay disposiciones normativas disponibles.</p>
+        </div>
+      ) : highlights.length === 0 ? (
+        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+          <p className="text-sm text-slate-500">No hay disposiciones de alta o media prioridad hoy.</p>
+        </div>
+      ) : (
       <div className="grid gap-4 sm:grid-cols-2">
         {highlights.map((item) => (
           <div
@@ -98,12 +107,14 @@ export default function RegulatoryHighlights({ items }: { items: RegulatoryItem[
           </div>
         ))}
       </div>
+      )}
 
       {/* Expand toggle for remaining items */}
       {otherItems.length > 0 && (
         <div className="mt-4">
           <button
             onClick={() => setShowAll(!showAll)}
+            aria-expanded={showAll}
             className="w-full rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600 shadow-sm transition-colors hover:bg-slate-50"
           >
             {showAll
@@ -117,11 +128,11 @@ export default function RegulatoryHighlights({ items }: { items: RegulatoryItem[
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50 text-left">
-                      <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Referencia</th>
-                      <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Sec.</th>
-                      <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Departamento</th>
-                      <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Título</th>
-                      <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Prioridad</th>
+                      <th scope="col" className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Referencia</th>
+                      <th scope="col" className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Sec.</th>
+                      <th scope="col" className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Departamento</th>
+                      <th scope="col" className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Título</th>
+                      <th scope="col" className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Prioridad</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">

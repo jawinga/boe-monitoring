@@ -88,6 +88,7 @@ def generate_match(
     return Match(
         regulatory_item_id=candidate.regulatory_item_id,
         client_id=candidate.client_id,
+        gestoria_id=gestoria.id,
         match_confidence=final_confidence,
         impact_summary=analysis.impact_summary,
         required_action=analysis.required_action,

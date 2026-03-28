@@ -5,6 +5,9 @@ import json
 import os
 from datetime import datetime
 import structlog
+from dotenv import load_dotenv
+
+load_dotenv()
 from db.connection import get_pool
 from db.queries import upsert_regulatory_item
 from ingestion.boe_client import fetch_sumario, fetch_item_xml, _parse_items
