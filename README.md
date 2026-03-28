@@ -101,14 +101,14 @@ The n8n cron triggers daily ingestion at 7:45 AM, after BOE publishes the day's 
 
 **Seed & Scripts**
 
-- [ ] `scripts/seed_test_clients.py` — insert 5–10 test gestoría clients across different sectors, CNAE codes, and entity types
+- [x] `scripts/seed_test_clients.py` — insert 5–10 test gestoría clients across different sectors, CNAE codes, and entity types
 
 **Tests**
 
-- [ ] `tests/test_boe_client.py` — fetch sumario, parse items, handle non-publication days
-- [ ] `tests/test_extractor.py` — prompt construction, Claude response parsing, Pydantic validation
-- [ ] `tests/test_coarse_filter.py` — sector/geo/entity matching logic with fixture clients
-- [ ] `tests/test_impact_analyzer.py` — mock Claude response, validate action item output
+- [x] `tests/test_boe_client.py` — fetch sumario, parse items, handle non-publication days
+- [x] `tests/test_extractor.py` — prompt construction, Claude response parsing, Pydantic validation
+- [x] `tests/test_coarse_filter.py` — sector/geo/entity matching logic with fixture clients
+- [x] `tests/test_impact_analyzer.py` — mock Claude response, validate action item output
 
 **Dashboard (Next.js)**
 
@@ -118,7 +118,7 @@ The n8n cron triggers daily ingestion at 7:45 AM, after BOE publishes the day's 
 - [x] Security middleware — CSP headers, input validation (`validate.ts`), X-Frame-Options, no-cache on API
 - [x] Loading & error states — skeleton UI, error boundary with retry
 - [x] Accessibility — ARIA labels, empty states in Spanish, proper heading hierarchy
-- [ ] **Authentication & authorization** — gestoría sign-in, session management, row-level data isolation
+- [x] **Authentication & authorization** — gestoría sign-in, session management, row-level data isolation
 - [ ] Client portfolio CRUD (`/clients`) — add, edit, delete gestoría clients with all profile fields
 - [ ] Regulatory items browser (`/regulatory`) — list and search today's and past items
 - [ ] Match viewer (`/matches`) — review action items, update status, filter by priority
@@ -127,10 +127,10 @@ The n8n cron triggers daily ingestion at 7:45 AM, after BOE publishes the day's 
 
 **Authentication (blocking for multi-tenant use)**
 
-- [ ] Supabase Auth integration — email/password sign-up and sign-in for gestorías
-- [ ] Session middleware — protect dashboard routes, redirect unauthenticated users to `/login`
+- [x] Supabase Auth integration — email/password sign-up and sign-in for gestorías
+- [x] Session middleware — protect dashboard routes, redirect unauthenticated users to `/login`
 - [ ] Row-level security — scope all queries to the authenticated gestoría's `gestoria_id`
-- [ ] Sign-in page (`/login`) and registration page (`/register`)
+- [x] Sign-in page (`/login`) and registration page (`/register`)
 - [ ] User-gestoría association — link auth users to `gestorias` table
 
 **Matching Engine (core product value)**
