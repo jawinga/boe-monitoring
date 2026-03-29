@@ -32,6 +32,8 @@ Criterios de prioridad:
 - "baja": cambio menor que conviene conocer pero sin urgencia.
 - "informativa": no hay obligación directa, pero es información relevante para el cliente.
 
-Si el cliente NO está afectado, devuelve is_affected=false, confidence con tu nivel de certeza, priority="informativa" y un impact_summary explicando brevemente por qué no le afecta. Los demás campos pueden ser null.
+Si el cliente NO está afectado, devuelve is_affected=false, confidence con tu nivel de certeza, y un impact_summary breve explicando por qué no le afecta. Los demás campos deben ser null. NO uses priority="informativa" para clientes no afectados.
+
+Usa priority="informativa" SOLO cuando el cliente SÍ está tangencialmente afectado (is_affected=true) pero no tiene una obligación directa — por ejemplo, un cambio normativo en su sector que conviene conocer aunque no requiera acción inmediata.
 
 Usa null (no cadena vacía) para campos desconocidos o no aplicables.

@@ -108,8 +108,8 @@ def test_entity_type_todas_matches_any_entity():
         candidates = coarse_filter(item, [client])
 
     assert len(candidates) == 1
-    # geo(0.3) + entity(0.2) = 0.5
-    assert candidates[0].coarse_score == pytest.approx(0.5)
+    # nacional(0.1) + todas(0.2) = 0.3
+    assert candidates[0].coarse_score == pytest.approx(0.3)
 
 
 def test_entity_type_empty_list_treated_as_todas():
@@ -120,7 +120,8 @@ def test_entity_type_empty_list_treated_as_todas():
         candidates = coarse_filter(item, [client])
 
     assert len(candidates) == 1
-    assert candidates[0].coarse_score == pytest.approx(0.5)
+    # nacional(0.1) + todas(0.2) = 0.3
+    assert candidates[0].coarse_score == pytest.approx(0.3)
 
 
 def test_entity_type_specific_match_adds_score():
@@ -131,12 +132,12 @@ def test_entity_type_specific_match_adds_score():
     with patch("matching.coarse_filter.get_all_labels", return_value=[]):
         candidates = coarse_filter(item, [client_sl, client_sa])
 
-    sl_cand = next(c for c in candidates if c.client_id == client_sl.id)
-    sa_cand = next(c for c in candidates if c.client_id == client_sa.id)
-
-    # SL matches entity type, SA does not
-    assert sl_cand.coarse_score == pytest.approx(0.5)   # geo(0.3) + entity(0.2)
-    assert sa_cand.coarse_score == pytest.approx(0.3)   # geo(0.3) only
+    # SL matches entity type: nacional(0.1) + entity(0.2) = 0.3
+    # SA has no entity match: nacional(0.1) = 0.1 → below threshold, filtered out
+    assert len(candidates) == 1
+    sl_cand = candidates[0]
+    assert sl_cand.client_id == client_sl.id
+    assert sl_cand.coarse_score == pytest.approx(0.3)
 
 
 # ── Sector (CNAE) matching ────────────────────────────────────────────────────
@@ -157,7 +158,8 @@ def test_sector_match_adds_score():
 
 
 def test_sector_no_overlap_no_sector_score():
-    # Explicit entity type that doesn't match the client so only geo score applies
+    # Regulation targets specific sector (Hostelería) but client is software —
+    # sector mismatch is a hard negative, so client should be filtered out.
     item = _make_item(
         geographic_scope=[],
         affected_sectors=["Hostelería"],
@@ -168,10 +170,7 @@ def test_sector_no_overlap_no_sector_score():
     with patch("matching.coarse_filter.get_all_labels", return_value=["Programación informática"]):
         candidates = coarse_filter(item, [client])
 
-    # Only geographic score (0.3) — no sector match, no entity match
-    assert len(candidates) == 1
-    assert candidates[0].coarse_score == pytest.approx(0.3)
-    assert not any("Sector" in r for r in candidates[0].overlap_reasons)
+    assert len(candidates) == 0
 
 
 def test_full_match_all_criteria():
@@ -189,8 +188,8 @@ def test_full_match_all_criteria():
         candidates = coarse_filter(item, [client])
 
     assert len(candidates) == 1
-    # sector(0.5) + geo(0.3) + entity(0.2) = 1.0 but capped at 1.0
-    assert candidates[0].coarse_score == pytest.approx(1.0)
+    # sector(0.5) + nacional(0.1) + entity(0.2) = 0.8
+    assert candidates[0].coarse_score == pytest.approx(0.8)
 
 
 # ── Threshold filtering ───────────────────────────────────────────────────────
@@ -249,3 +248,35 @@ def test_multiple_clients_filtered_independently():
 
 
 import pytest
+
+
+# ── Sector mismatch hard negative ────────────────────────────────────────────
+
+def test_sector_specified_no_cnae_overlap_filtered_out():
+    """Regulation targets fishing sector — dental clinic should NOT match."""
+    item = _make_item(
+        geographic_scope=["nacional"],
+        affected_sectors=["pesca", "marítimo"],
+        affected_entity_types=["todas"],
+    )
+    client = _make_client(cnae_codes=["8623"], entity_type="SL")
+
+    with patch("matching.coarse_filter.get_all_labels", return_value=["Actividades odontológicas"]):
+        candidates = coarse_filter(item, [client])
+
+    assert len(candidates) == 0
+
+
+def test_no_sectors_nacional_todas_passes():
+    """Universal regulation (no specific sectors) should match all clients."""
+    item = _make_item(
+        geographic_scope=["nacional"],
+        affected_sectors=[],
+        affected_entity_types=["todas"],
+    )
+    client = _make_client(cnae_codes=["8623"], entity_type="SL")
+
+    with patch("matching.coarse_filter.get_all_labels", return_value=["Actividades odontológicas"]):
+        candidates = coarse_filter(item, [client])
+
+    assert len(candidates) == 1

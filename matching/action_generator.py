@@ -79,11 +79,11 @@ def generate_match(
         candidate.coarse_score, analysis.confidence
     )
 
-    if not analysis.is_affected and final_confidence < _MIN_CONFIDENCE:
+    if not analysis.is_affected:
         return None
 
     assigned_to = _resolve_assignee(gestoria, analysis.priority, client)
-    status = "pendiente" if analysis.is_affected else "descartada"
+    status = "pendiente"
 
     return Match(
         regulatory_item_id=candidate.regulatory_item_id,

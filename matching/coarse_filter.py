@@ -77,8 +77,16 @@ def coarse_filter(
             score += 0.2
             reasons.append(f"Entity type: {client.entity_type}")
 
-        # --- 4. Threshold ---
-        if score >= _THRESHOLD:
+        # --- 4. Sector mismatch hard negative ---
+        # If the regulation targets specific sectors but the client has no
+        # CNAE overlap, skip — regardless of geo/entity score.  Universal
+        # regulations (affected_sectors=[]) still pass through.
+        has_sector_mismatch = (
+            len(regulatory_item.affected_sectors) > 0 and score < 0.5
+        )
+
+        # --- 5. Threshold ---
+        if score >= _THRESHOLD and not has_sector_mismatch:
             candidates.append(
                 MatchCandidate(
                     regulatory_item_id=regulatory_item.id,
