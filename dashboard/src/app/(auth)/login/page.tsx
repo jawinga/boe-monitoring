@@ -33,26 +33,36 @@ export default function LoginPage() {
     <div className="w-full max-w-sm">
       {/* Logo */}
       <div className="mb-8 text-center">
-        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#4a35c4]">
-          <svg width="24" height="24" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+        <div
+          className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl"
+          style={{ backgroundColor: '#1E40AF' }}
+          aria-hidden="true"
+        >
+          <svg width="24" height="24" viewBox="0 0 18 18" fill="none">
             <circle cx="9" cy="9" r="7" stroke="white" strokeWidth="2" />
-            <circle cx="9" cy="9" r="3.5" fill="#fbbf24" />
+            <circle cx="9" cy="9" r="3.5" fill="white" fillOpacity="0.85" />
           </svg>
         </div>
-        <h1 className="text-2xl font-bold text-slate-900">
+        <h1 className="text-2xl font-bold" style={{ color: '#1a1a1a', lineHeight: 1.2 }}>
           <span>Ope</span>
-          <span className="text-[#4a35c4]">flux</span>
+          <span style={{ color: '#1E40AF' }}>flux</span>
         </h1>
-        <p className="mt-1 text-sm text-slate-500">Inicia sesión en tu cuenta</p>
+        <p className="mt-1.5 text-sm" style={{ color: '#6b7280' }}>Inicia sesión en tu cuenta</p>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
-          <div className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</div>
+          <div
+            className="rounded-lg p-3 text-sm"
+            style={{ backgroundColor: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca' }}
+            role="alert"
+          >
+            {error}
+          </div>
         )}
 
         <div>
-          <label htmlFor="email" className="block text-sm font-medium text-slate-700">
+          <label htmlFor="email" className="block text-sm font-medium mb-1" style={{ color: '#374151' }}>
             Email
           </label>
           <input
@@ -61,13 +71,21 @@ export default function LoginPage() {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-[#4a35c4] focus:outline-none focus:ring-1 focus:ring-[#4a35c4]"
+            className="block w-full rounded-lg px-3 py-2 text-sm transition-colors"
+            style={{
+              border: '1px solid #e5e5e5',
+              backgroundColor: '#ffffff',
+              color: '#1a1a1a',
+              outline: 'none',
+            }}
+            onFocus={(e) => { e.currentTarget.style.borderColor = '#1E40AF'; e.currentTarget.style.boxShadow = '0 0 0 3px rgba(30,64,175,0.1)' }}
+            onBlur={(e) => { e.currentTarget.style.borderColor = '#e5e5e5'; e.currentTarget.style.boxShadow = 'none' }}
             placeholder="tu@email.com"
           />
         </div>
 
         <div>
-          <label htmlFor="password" className="block text-sm font-medium text-slate-700">
+          <label htmlFor="password" className="block text-sm font-medium mb-1" style={{ color: '#374151' }}>
             Contraseña
           </label>
           <input
@@ -76,7 +94,15 @@ export default function LoginPage() {
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-[#4a35c4] focus:outline-none focus:ring-1 focus:ring-[#4a35c4]"
+            className="block w-full rounded-lg px-3 py-2 text-sm transition-colors"
+            style={{
+              border: '1px solid #e5e5e5',
+              backgroundColor: '#ffffff',
+              color: '#1a1a1a',
+              outline: 'none',
+            }}
+            onFocus={(e) => { e.currentTarget.style.borderColor = '#1E40AF'; e.currentTarget.style.boxShadow = '0 0 0 3px rgba(30,64,175,0.1)' }}
+            onBlur={(e) => { e.currentTarget.style.borderColor = '#e5e5e5'; e.currentTarget.style.boxShadow = 'none' }}
             placeholder="••••••••"
           />
         </div>
@@ -84,15 +110,18 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full rounded-md bg-[#4a35c4] px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-[#3d2ba3] focus:outline-none focus:ring-2 focus:ring-[#4a35c4] focus:ring-offset-2 disabled:opacity-50"
+          className="w-full rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          style={{ backgroundColor: '#1E40AF' }}
+          onMouseEnter={(e) => { if (!loading) e.currentTarget.style.backgroundColor = '#1e3a8a' }}
+          onMouseLeave={(e) => { if (!loading) e.currentTarget.style.backgroundColor = '#1E40AF' }}
         >
           {loading ? 'Iniciando sesión...' : 'Iniciar sesión'}
         </button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-slate-500">
+      <p className="mt-6 text-center text-sm" style={{ color: '#6b7280' }}>
         ¿No tienes cuenta?{' '}
-        <a href="/register" className="font-medium text-[#4a35c4] hover:underline">
+        <a href="/register" className="font-medium" style={{ color: '#1E40AF' }}>
           Regístrate
         </a>
       </p>

@@ -1,50 +1,52 @@
 import { redirect } from 'next/navigation'
-import Navbar from "@/components/Navbar";
-import StatsRow from "@/components/StatsRow";
-import UrgentBanner from "@/components/UrgentBanner";
-import TeamActions from "@/components/TeamActions";
-import RegulatoryHighlights from "@/components/RegulatoryHighlights";
-import Footer from "@/components/Footer";
-import { fetchStats, fetchRegulatoryItems, fetchMatches } from "@/lib/queries";
-import { getAuthUser } from "@/lib/auth";
+import Navbar from '@/components/Navbar'
+import StatsRow from '@/components/StatsRow'
+import UrgentBanner from '@/components/UrgentBanner'
+import TeamActions from '@/components/TeamActions'
+import RegulatoryHighlights from '@/components/RegulatoryHighlights'
+import Footer from '@/components/Footer'
+import { fetchStats, fetchRegulatoryItems, fetchMatches } from '@/lib/queries'
+import { getAuthUser } from '@/lib/auth'
 
 export default async function Home() {
-  const user = await getAuthUser();
-  if (!user) redirect('/login');
+  const user = await getAuthUser()
+  if (!user) redirect('/login')
 
   const [stats, regulatoryItems, matches] = await Promise.all([
     fetchStats(user.gestoriaId),
     fetchRegulatoryItems(),
     fetchMatches(user.gestoriaId),
-  ]);
+  ])
 
-  const today = new Date();
-  const dateLabel = today.toLocaleDateString("es-ES", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
+  const today = new Date()
+  const dateLabel = today.toLocaleDateString('es-ES', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  })
 
   return (
-    <main className="min-h-screen bg-slate-50">
+    <main className="min-h-screen" style={{ backgroundColor: '#fafafa' }}>
       <Navbar user={{ email: user.email, fullName: user.fullName, role: user.role }} />
 
-      <div className="mx-auto max-w-7xl space-y-8 px-6 py-8">
+      <div className="mx-auto max-w-[1100px] space-y-8 px-6 py-8">
         {/* Morning header */}
         <header>
-          <h1 className="text-2xl font-bold text-slate-900">
-            {"Buenos días"}{user.fullName ? `, ${user.fullName.split(' ')[0]}` : ''}
+          <h1 className="text-2xl font-bold" style={{ color: '#1a1a1a', lineHeight: 1.2 }}>
+            Buenos días{user.fullName ? `, ${user.fullName.split(' ')[0]}` : ''}
           </h1>
-          <p className="mt-1 text-sm capitalize text-slate-500">
+          <p className="mt-1.5 text-sm capitalize" style={{ color: '#9ca3af' }}>
             {dateLabel}
           </p>
-          <p className="mt-1 text-sm text-slate-500">
-            {stats.boeItemsToday} disposiciones publicadas ·{" "}
-            {stats.pendingActions} requieren acci&oacute;n ·{" "}
+          <p className="mt-0.5 text-sm" style={{ color: '#6b7280' }}>
+            {stats.boeItemsToday} disposiciones publicadas
+            {' · '}
+            {stats.pendingActions} requieren acción
+            {' · '}
             {stats.dueThisWeek > 0
               ? `${stats.dueThisWeek} vencen esta semana`
-              : "Sin vencimientos esta semana"}
+              : 'Sin vencimientos esta semana'}
           </p>
         </header>
 
@@ -56,5 +58,5 @@ export default async function Home() {
 
       <Footer />
     </main>
-  );
+  )
 }

@@ -70,7 +70,7 @@ export async function fetchRegulatoryItems(date?: string): Promise<RegulatoryIte
       ORDER BY section ASC, department ASC
     `
 
-    if (rows.length === 0) return REGULATORY_ITEMS
+    if (rows.length === 0) return []
 
     return rows.map((row) => ({
       id: row.id,
@@ -131,7 +131,7 @@ export async function fetchMatches(
         m.deadline ASC NULLS LAST
     `
 
-    if (rows.length === 0) return CLIENT_MATCHES
+    if (rows.length === 0) return []
 
     return rows.map((row) => ({
       id: row.id,
@@ -183,10 +183,6 @@ export async function fetchStats(gestoriaId: string): Promise<DashboardStats> {
       dueThisWeek: dueThisWeek[0]?.count ?? 0,
       overdueCount: overdue[0]?.count ?? 0,
     }
-
-    // If all stats are 0, likely empty DB -- return mock for demo purposes
-    const total = result.boeItemsToday + result.activeMatches + result.pendingActions
-    if (total === 0) return STATS
 
     return result
   } catch (error) {

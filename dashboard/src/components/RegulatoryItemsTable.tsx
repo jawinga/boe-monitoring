@@ -1,16 +1,19 @@
 import type { RegulatoryItem } from '@/lib/mock-data'
 import PriorityBadge from './PriorityBadge'
 
-const SECTION_CLASSES: Record<string, string> = {
-  I:   'bg-[#4a35c4] text-white',
-  II:  'bg-indigo-200 text-indigo-800',
-  III: 'bg-slate-200 text-slate-700',
+const SECTION_STYLES: Record<string, { bg: string; text: string }> = {
+  I:   { bg: '#1E40AF', text: '#ffffff' },
+  II:  { bg: '#dbeafe', text: '#1e40af' },
+  III: { bg: '#f5f5f4', text: '#6b7280' },
 }
 
 function SectionBadge({ section }: { section: string }) {
-  const cls = SECTION_CLASSES[section] ?? 'bg-slate-200 text-slate-700'
+  const s = SECTION_STYLES[section] ?? SECTION_STYLES['III']
   return (
-    <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-bold ${cls}`}>
+    <span
+      className="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-bold"
+      style={{ backgroundColor: s.bg, color: s.text }}
+    >
       {section}
     </span>
   )
@@ -25,49 +28,64 @@ export default function RegulatoryItemsTable({ items }: { items: RegulatoryItem[
   return (
     <section>
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-slate-900">Normativa publicada hoy</h2>
-        <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-500">
+        <h2 className="text-lg font-semibold" style={{ color: '#1a1a1a' }}>Normativa publicada hoy</h2>
+        <span
+          className="rounded-full px-3 py-1 text-xs font-medium"
+          style={{ backgroundColor: '#f5f5f4', color: '#6b7280' }}
+        >
           {items.length} items
         </span>
       </div>
 
       {items.length === 0 ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-          <p className="text-sm text-slate-500">No se han publicado disposiciones hoy.</p>
+        <div
+          className="rounded-xl p-8 text-center"
+          style={{ backgroundColor: '#ffffff', border: '1px solid #e5e5e5', boxShadow: '0 1px 3px 0 rgba(0,0,0,0.06)' }}
+        >
+          <p className="text-sm" style={{ color: '#6b7280' }}>No se han publicado disposiciones hoy.</p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div
+          className="overflow-hidden rounded-xl"
+          style={{ backgroundColor: '#ffffff', border: '1px solid #e5e5e5', boxShadow: '0 1px 3px 0 rgba(0,0,0,0.06)' }}
+        >
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-left">
-                  <th scope="col" className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Referencia</th>
-                  <th scope="col" className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Sec.</th>
-                  <th scope="col" className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Departamento</th>
-                  <th scope="col" className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Título</th>
-                  <th scope="col" className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Prioridad</th>
-                  <th scope="col" className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">F. efectiva</th>
+                <tr style={{ borderBottom: '1px solid #e5e5e5', backgroundColor: '#fafafa' }}>
+                  {['Referencia', 'Sec.', 'Departamento', 'Título', 'Prioridad', 'F. efectiva'].map((h) => (
+                    <th
+                      key={h}
+                      scope="col"
+                      className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide"
+                      style={{ color: '#9ca3af' }}
+                    >
+                      {h}
+                    </th>
+                  ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody>
                 {items.map((item) => (
-                  <tr key={item.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-[#4a35c4]">
+                  <tr
+                    key={item.id}
+                    className="transition-colors cursor-default"
+                    style={{ borderBottom: '1px solid #f5f5f4' }}
+                    onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#fafafa' }}
+                    onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent' }}
+                  >
+                    <td className="whitespace-nowrap px-4 py-3 font-mono text-xs" style={{ color: '#1E40AF' }}>
                       {item.boeRef}
                     </td>
-                    <td className="px-4 py-3">
-                      <SectionBadge section={item.section} />
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-slate-600">{item.department}</td>
+                    <td className="px-4 py-3"><SectionBadge section={item.section} /></td>
+                    <td className="whitespace-nowrap px-4 py-3 text-xs" style={{ color: '#6b7280' }}>{item.department}</td>
                     <td className="px-4 py-3 max-w-xs">
-                      <span className="line-clamp-2 text-slate-800" title={item.title}>
+                      <span className="line-clamp-2" style={{ color: '#1a1a1a' }} title={item.title}>
                         {item.title}
                       </span>
                     </td>
-                    <td className="px-4 py-3">
-                      <PriorityBadge priority={item.priority} />
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-slate-500">
+                    <td className="px-4 py-3"><PriorityBadge priority={item.priority} /></td>
+                    <td className="whitespace-nowrap px-4 py-3 text-xs" style={{ color: '#6b7280' }}>
                       {formatDate(item.effectiveDate)}
                     </td>
                   </tr>

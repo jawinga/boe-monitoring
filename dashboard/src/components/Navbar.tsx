@@ -1,34 +1,35 @@
+'use client'
+
+import { usePathname } from 'next/navigation'
+import Link from 'next/link'
 import UserMenu from './UserMenu'
 
 const NAV_LINKS = [
-  { label: "Resumen", href: "/", active: true },
-  { label: "Normativa", href: "/regulatory", active: false },
-  { label: "Coincidencias", href: "/matches", active: false },
-  { label: "Clientes", href: "/clients", active: false },
-];
+  { label: 'Resumen',       href: '/' },
+  { label: 'Normativa',     href: '/regulatory' },
+  { label: 'Coincidencias', href: '/matches' },
+  { label: 'Clientes',      href: '/clients' },
+]
 
 function OpefluxLogo() {
   return (
-    <div className="flex items-center gap-2">
-      {/* Stylised "O" mark */}
-      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15">
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 18 18"
-          fill="none"
-          aria-hidden="true"
-        >
+    <Link href="/" className="flex items-center gap-2 cursor-pointer" aria-label="Opeflux — inicio">
+      <div
+        className="flex h-8 w-8 items-center justify-center rounded-lg"
+        style={{ backgroundColor: '#1E40AF' }}
+        aria-hidden="true"
+      >
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
           <circle cx="9" cy="9" r="7" stroke="white" strokeWidth="2" />
-          <circle cx="9" cy="9" r="3.5" fill="#fbbf24" />
+          <circle cx="9" cy="9" r="3.5" fill="white" fillOpacity="0.85" />
         </svg>
       </div>
-      <span className="text-lg font-bold tracking-tight">
-        <span className="text-white">Ope</span>
-        <span className="text-amber-400">flux</span>
+      <span className="text-[17px] font-semibold tracking-tight">
+        <span style={{ color: '#1a1a1a' }}>Ope</span>
+        <span style={{ color: '#1E40AF' }}>flux</span>
       </span>
-    </div>
-  );
+    </Link>
+  )
 }
 
 interface NavbarProps {
@@ -40,46 +41,77 @@ interface NavbarProps {
 }
 
 export default function Navbar({ user }: NavbarProps) {
-  const today = new Date();
-  const dateLabel = today.toLocaleDateString("es-ES", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
+  const pathname = usePathname()
 
   return (
-    <nav className="sticky top-0 z-50 bg-[#4a35c4] shadow-md" aria-label="Navegación principal">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-3">
+    <nav
+      className="sticky top-0 z-50 bg-white"
+      style={{ borderBottom: '1px solid #e5e5e5' }}
+      aria-label="Navegación principal"
+    >
+      <div className="mx-auto flex max-w-[1100px] items-center justify-between px-6 py-3">
         <OpefluxLogo />
 
         {/* Nav links */}
         <ul className="hidden items-center gap-1 md:flex" role="list">
-          {NAV_LINKS.map(({ label, href, active }) => (
-            <li key={label}>
-              <a
-                href={href}
-                aria-current={active ? "page" : undefined}
-                className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
-                  active
-                    ? "bg-white/15 text-white underline underline-offset-4"
-                    : "text-white/70 hover:bg-white/10 hover:text-white"
-                }`}
-              >
-                {label}
-              </a>
-            </li>
-          ))}
+          {NAV_LINKS.map(({ label, href }) => {
+            const isActive = href === '/' ? pathname === '/' : pathname.startsWith(href)
+            return (
+              <li key={label}>
+                <Link
+                  href={href}
+                  aria-current={isActive ? 'page' : undefined}
+                  className="relative rounded-md px-3 py-1.5 text-sm font-medium transition-colors cursor-pointer"
+                  style={{
+                    color: isActive ? '#1E40AF' : '#6b7280',
+                    backgroundColor: isActive ? '#dbeafe' : 'transparent',
+                  }}
+                  onMouseEnter={(e) => {
+                    if (!isActive) {
+                      e.currentTarget.style.backgroundColor = '#f5f5f4'
+                      e.currentTarget.style.color = '#1a1a1a'
+                    }
+                  }}
+                  onMouseLeave={(e) => {
+                    if (!isActive) {
+                      e.currentTarget.style.backgroundColor = 'transparent'
+                      e.currentTarget.style.color = '#6b7280'
+                    }
+                  }}
+                >
+                  {label}
+                </Link>
+              </li>
+            )
+          })}
         </ul>
 
-        {/* Right slot: date + user menu */}
-        <div className="flex items-center gap-4">
-          <span className="hidden text-xs text-white/60 capitalize lg:block">
-            {dateLabel}
-          </span>
-          <UserMenu email={user.email} fullName={user.fullName} role={user.role} />
-        </div>
+        <UserMenu email={user.email} fullName={user.fullName} role={user.role} />
+      </div>
+
+      {/* Mobile nav */}
+      <div
+        className="flex items-center gap-1 overflow-x-auto px-4 pb-2 md:hidden"
+        style={{ borderTop: '1px solid #e5e5e5' }}
+      >
+        {NAV_LINKS.map(({ label, href }) => {
+          const isActive = href === '/' ? pathname === '/' : pathname.startsWith(href)
+          return (
+            <Link
+              key={label}
+              href={href}
+              aria-current={isActive ? 'page' : undefined}
+              className="whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors cursor-pointer"
+              style={{
+                color: isActive ? '#1E40AF' : '#6b7280',
+                backgroundColor: isActive ? '#dbeafe' : 'transparent',
+              }}
+            >
+              {label}
+            </Link>
+          )
+        })}
       </div>
     </nav>
-  );
+  )
 }

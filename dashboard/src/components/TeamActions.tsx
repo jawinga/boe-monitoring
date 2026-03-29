@@ -4,11 +4,11 @@ import PriorityBadge from './PriorityBadge'
 const TODAY = new Date()
 TODAY.setHours(0, 0, 0, 0)
 
-const STATUS_CLASSES: Record<ClientMatch['status'], string> = {
-  pendiente:  'bg-amber-100 text-amber-700',
-  en_curso:   'bg-indigo-100 text-indigo-700',
-  completada: 'bg-green-100 text-green-700',
-  descartada: 'bg-slate-100 text-slate-500',
+const STATUS_STYLES: Record<ClientMatch['status'], { bg: string; text: string }> = {
+  pendiente:  { bg: '#fef3c7', text: '#92400e' },
+  en_curso:   { bg: '#dbeafe', text: '#1e40af' },
+  completada: { bg: '#d1fae5', text: '#065f46' },
+  descartada: { bg: '#f5f5f4', text: '#6b7280' },
 }
 
 const STATUS_LABELS: Record<ClientMatch['status'], string> = {
@@ -46,7 +46,6 @@ function groupByTeamMember(matches: ClientMatch[]): TeamGroup[] {
     .map(([name, items]) => ({
       name,
       matches: items.sort((a, b) => {
-        // Sort: overdue first, then by deadline ascending, then no-deadline last
         const aDate = a.deadline ? new Date(a.deadline).getTime() : Infinity
         const bDate = b.deadline ? new Date(b.deadline).getTime() : Infinity
         return aDate - bDate
@@ -56,6 +55,10 @@ function groupByTeamMember(matches: ClientMatch[]): TeamGroup[] {
     .sort((a, b) => b.pendingCount - a.pendingCount)
 }
 
+function getInitials(name: string): string {
+  return name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()
+}
+
 export default function TeamActions({ matches }: { matches: ClientMatch[] }) {
   const activeMatches = matches.filter((m) => m.status !== 'completada' && m.status !== 'descartada')
   const groups = groupByTeamMember(activeMatches)
@@ -63,85 +66,106 @@ export default function TeamActions({ matches }: { matches: ClientMatch[] }) {
   return (
     <section>
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-slate-900">Acciones por equipo</h2>
-        <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-500">
+        <h2 className="text-lg font-semibold" style={{ color: '#1a1a1a' }}>Acciones por equipo</h2>
+        <span
+          className="rounded-full px-3 py-1 text-xs font-medium"
+          style={{ backgroundColor: '#f5f5f4', color: '#6b7280' }}
+        >
           {activeMatches.length} activas
         </span>
       </div>
 
       {groups.length === 0 ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-          <p className="text-sm text-slate-500">No hay acciones pendientes para el equipo.</p>
+        <div
+          className="rounded-xl p-8 text-center"
+          style={{ backgroundColor: '#ffffff', border: '1px solid #e5e5e5', boxShadow: '0 1px 3px 0 rgba(0,0,0,0.06)' }}
+        >
+          <p className="text-sm" style={{ color: '#6b7280' }}>No hay acciones pendientes para el equipo.</p>
         </div>
       ) : (
-      <div className="space-y-6">
-        {groups.map((group) => (
-          <div key={group.name}>
-            {/* Team member header */}
-            <div className="mb-3 flex items-center gap-3">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#4a35c4] text-xs font-bold text-white">
-                {group.name.split(' ').map((w) => w[0]).join('').slice(0, 2)}
+        <div className="space-y-6">
+          {groups.map((group) => (
+            <div key={group.name}>
+              {/* Team member header */}
+              <div className="mb-3 flex items-center gap-3">
+                <div
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold text-white select-none"
+                  style={{ backgroundColor: '#1E40AF' }}
+                  aria-hidden="true"
+                >
+                  {getInitials(group.name)}
+                </div>
+                <div>
+                  <span className="text-sm font-semibold" style={{ color: '#1a1a1a' }}>{group.name}</span>
+                  <span className="ml-2 text-xs" style={{ color: '#9ca3af' }}>
+                    {group.pendingCount} {group.pendingCount === 1 ? 'pendiente' : 'pendientes'}
+                  </span>
+                </div>
               </div>
-              <div>
-                <span className="text-sm font-semibold text-slate-900">{group.name}</span>
-                <span className="ml-2 text-xs text-slate-500">
-                  {group.pendingCount} {group.pendingCount === 1 ? 'pendiente' : 'pendientes'}
-                </span>
-              </div>
-            </div>
 
-            {/* Action cards */}
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {group.matches.map((match) => {
-                const overdue = isOverdue(match.deadline)
-                return (
-                  <div
-                    key={match.id}
-                    className={`rounded-xl border bg-white p-4 shadow-sm transition-colors ${
-                      overdue ? 'border-red-200' : 'border-slate-200'
-                    }`}
-                  >
-                    {/* Card header: client + status */}
-                    <div className="mb-2 flex items-start justify-between gap-2">
-                      <div>
-                        <p className="text-sm font-semibold text-slate-900">{match.clientName}</p>
-                        <p className="text-xs text-[#4a35c4] font-medium">{match.regulatoryTitle}</p>
+              {/* Action cards */}
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {group.matches.map((match) => {
+                  const overdue = isOverdue(match.deadline)
+                  const statusStyle = STATUS_STYLES[match.status]
+                  return (
+                    <div
+                      key={match.id}
+                      className="rounded-xl p-4 transition-shadow duration-200 hover:shadow-md cursor-default"
+                      style={{
+                        backgroundColor: '#ffffff',
+                        border: `1px solid ${overdue ? '#fecaca' : '#e5e5e5'}`,
+                        boxShadow: '0 1px 3px 0 rgba(0,0,0,0.06)',
+                      }}
+                    >
+                      {/* Card header: client + priority */}
+                      <div className="mb-2 flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold truncate" style={{ color: '#1a1a1a' }}>
+                            {match.clientName}
+                          </p>
+                          <p className="text-xs font-medium truncate mt-0.5" style={{ color: '#1E40AF' }}>
+                            {match.regulatoryTitle}
+                          </p>
+                        </div>
+                        <PriorityBadge priority={match.priority} />
                       </div>
-                      <PriorityBadge priority={match.priority} />
-                    </div>
 
-                    {/* Action description */}
-                    <p className="mb-3 line-clamp-2 text-xs text-slate-600" title={match.requiredAction}>
-                      {match.requiredAction}
-                    </p>
+                      {/* Action */}
+                      <p className="mb-3 text-xs leading-relaxed line-clamp-2" style={{ color: '#6b7280' }} title={match.requiredAction}>
+                        {match.requiredAction}
+                      </p>
 
-                    {/* Footer: deadline + status */}
-                    <div className="flex items-center justify-between">
-                      {match.deadline ? (
+                      {/* Footer: deadline + status */}
+                      <div className="flex items-center justify-between gap-2">
+                        {match.deadline ? (
+                          <span className="text-xs font-medium" style={{ color: overdue ? '#ef4444' : '#6b7280' }}>
+                            {overdue && (
+                              <svg className="inline mr-1 -mt-0.5" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10" />
+                                <line x1="12" y1="8" x2="12" y2="12" />
+                                <line x1="12" y1="16" x2="12.01" y2="16" />
+                              </svg>
+                            )}
+                            {formatDeadline(match.deadline)}
+                          </span>
+                        ) : (
+                          <span className="text-xs" style={{ color: '#9ca3af' }}>Sin fecha</span>
+                        )}
                         <span
-                          className={`text-xs font-medium ${
-                            overdue ? 'text-red-600' : 'text-slate-500'
-                          }`}
+                          className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap"
+                          style={{ backgroundColor: statusStyle.bg, color: statusStyle.text }}
                         >
-                          {overdue && <span className="mr-1">!</span>}
-                          {formatDeadline(match.deadline)}
+                          {STATUS_LABELS[match.status]}
                         </span>
-                      ) : (
-                        <span className="text-xs text-slate-400">Sin fecha</span>
-                      )}
-                      <span
-                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS_CLASSES[match.status]}`}
-                      >
-                        {STATUS_LABELS[match.status]}
-                      </span>
+                      </div>
                     </div>
-                  </div>
-                )
-              })}
+                  )
+                })}
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
       )}
     </section>
   )

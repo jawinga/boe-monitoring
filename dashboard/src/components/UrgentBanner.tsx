@@ -10,7 +10,6 @@ function getToday(): Date {
 function endOfWeek(today: Date): Date {
   const d = new Date(today)
   const dayOfWeek = d.getDay()
-  // Sunday = end of week
   d.setDate(d.getDate() + (7 - dayOfWeek))
   d.setHours(23, 59, 59, 999)
   return d
@@ -24,8 +23,7 @@ function formatDeadline(iso: string): string {
 function daysUntil(iso: string, today: Date): number {
   const d = new Date(iso)
   d.setHours(0, 0, 0, 0)
-  const diff = d.getTime() - today.getTime()
-  return Math.ceil(diff / (1000 * 60 * 60 * 24))
+  return Math.ceil((d.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
 }
 
 interface UrgentItem {
@@ -58,12 +56,18 @@ export default function UrgentBanner({ matches }: { matches: ClientMatch[] }) {
   return (
     <div className="space-y-3">
       {overdueItems.length > 0 && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4 shadow-sm">
+        <div
+          className="rounded-xl p-4"
+          style={{ backgroundColor: '#fef2f2', border: '1px solid #fecaca' }}
+        >
           <div className="mb-3 flex items-center gap-2">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-red-600 text-xs font-bold text-white">
+            <span
+              className="flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold text-white"
+              style={{ backgroundColor: '#ef4444' }}
+            >
               {overdueItems.length}
             </span>
-            <h3 className="text-sm font-bold text-red-800">
+            <h3 className="text-sm font-semibold" style={{ color: '#991b1b' }}>
               {overdueItems.length === 1 ? 'Acción vencida' : 'Acciones vencidas'}
             </h3>
           </div>
@@ -76,12 +80,18 @@ export default function UrgentBanner({ matches }: { matches: ClientMatch[] }) {
       )}
 
       {dueThisWeekItems.length > 0 && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 shadow-sm">
+        <div
+          className="rounded-xl p-4"
+          style={{ backgroundColor: '#fffbeb', border: '1px solid #fde68a' }}
+        >
           <div className="mb-3 flex items-center gap-2">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-500 text-xs font-bold text-white">
+            <span
+              className="flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold text-white"
+              style={{ backgroundColor: '#f59e0b' }}
+            >
               {dueThisWeekItems.length}
             </span>
-            <h3 className="text-sm font-bold text-amber-800">
+            <h3 className="text-sm font-semibold" style={{ color: '#92400e' }}>
               {dueThisWeekItems.length === 1 ? 'Vence esta semana' : 'Vencen esta semana'}
             </h3>
           </div>
@@ -105,19 +115,23 @@ function UrgentItemRow({
   variant: 'overdue' | 'warning'
   daysLeft?: number
 }) {
-  const bgClass = variant === 'overdue' ? 'bg-white/60' : 'bg-white/60'
-  const deadlineClass = variant === 'overdue' ? 'text-red-700 font-bold' : 'text-amber-700 font-semibold'
+  const deadlineColor = variant === 'overdue' ? '#dc2626' : '#d97706'
 
   return (
-    <div className={`flex items-center gap-3 rounded-lg ${bgClass} px-3 py-2`}>
+    <div
+      className="flex items-center gap-3 rounded-lg px-3 py-2"
+      style={{ backgroundColor: 'rgba(255,255,255,0.65)' }}
+    >
       <PriorityBadge priority={match.priority} />
-      <span className="font-medium text-slate-900 text-sm">{match.clientName}</span>
-      <span className="hidden text-slate-400 sm:inline">·</span>
-      <span className="hidden flex-1 truncate text-sm text-slate-600 sm:inline">{match.requiredAction}</span>
-      <span className={`ml-auto whitespace-nowrap text-xs ${deadlineClass}`}>
+      <span className="text-sm font-medium" style={{ color: '#1a1a1a' }}>{match.clientName}</span>
+      <span className="hidden sm:inline" style={{ color: '#e5e5e5' }}>·</span>
+      <span className="hidden flex-1 truncate text-sm sm:inline" style={{ color: '#6b7280' }}>
+        {match.requiredAction}
+      </span>
+      <span className="ml-auto whitespace-nowrap text-xs font-semibold" style={{ color: deadlineColor }}>
         {match.deadline && formatDeadline(match.deadline)}
         {daysLeft !== undefined && daysLeft >= 0 && (
-          <span className="ml-1 text-slate-400">
+          <span className="ml-1 font-normal" style={{ color: '#9ca3af' }}>
             {daysLeft === 0 ? '(hoy)' : `(${daysLeft}d)`}
           </span>
         )}

@@ -1,32 +1,140 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
+/* ==========================================================================
+   Design tokens — BOE Monitor
+   Claude/Notion-inspired: warm off-white, clean, minimal
+   ========================================================================== */
+
 @theme {
-  --color-opeflux-indigo-950: #0f0a2e;
-  --color-opeflux-indigo-900: #1a1154;
-  --color-opeflux-indigo-800: #251a7a;
-  --color-opeflux-indigo-700: #3525a0;
-  --color-opeflux-indigo-600: #4a35c4;
-  --color-opeflux-indigo-500: #6452d6;
-  --color-opeflux-indigo-400: #8a7ee3;
-  --color-opeflux-indigo-100: #e8e6f8;
-  --color-opeflux-indigo-50: #f3f2fc;
+  /* Backgrounds */
+  --color-bg-primary:      #fafafa;
+  --color-bg-secondary:    #f5f5f4;
+  --color-bg-elevated:     #ffffff;
 
-  --color-opeflux-amber-600: #d97706;
-  --color-opeflux-amber-500: #f59e0b;
-  --color-opeflux-amber-400: #fbbf24;
-  --color-opeflux-amber-100: #fef3c7;
-  --color-opeflux-amber-50: #fffbeb;
+  /* Text */
+  --color-text-primary:    #1a1a1a;
+  --color-text-secondary:  #6b7280;
+  --color-text-muted:      #9ca3af;
 
-  --color-opeflux-slate-900: #0f172a;
-  --color-opeflux-slate-700: #334155;
-  --color-opeflux-slate-500: #64748b;
-  --color-opeflux-slate-200: #e2e8f0;
-  --color-opeflux-slate-100: #f1f5f9;
-  --color-opeflux-slate-50: #f8fafc;
+  /* Accents */
+  --color-accent:          #1E40AF;
+  --color-accent-hover:    #1e3a8a;
+  --color-accent-light:    #dbeafe;
+  --color-accent-purple:   #8b5cf6;
+  --color-accent-green:    #10b981;
+  --color-accent-amber:    #f59e0b;
+  --color-accent-red:      #ef4444;
 
-  --color-opeflux-green-600: #16a34a;
-  --color-opeflux-green-100: #dcfce7;
+  /* Borders */
+  --color-border:          #e5e5e5;
+  --color-border-focus:    #1E40AF;
 
-  --color-opeflux-red-600: #dc2626;
-  --color-opeflux-red-100: #fee2e2;
+  /* Legacy brand palette (kept for backwards compat with tailwind classes) */
+  --color-opeflux-blue-700:   #1e3a8a;
+  --color-opeflux-blue-600:   #1E40AF;
+  --color-opeflux-blue-500:   #3b82f6;
+  --color-opeflux-blue-100:   #dbeafe;
+  --color-opeflux-blue-50:    #eff6ff;
+
+  --color-opeflux-purple-500: #8b5cf6;
+  --color-opeflux-purple-100: #ede9fe;
+
+  --color-opeflux-green-600:  #10b981;
+  --color-opeflux-green-100:  #d1fae5;
+
+  --color-opeflux-amber-500:  #f59e0b;
+  --color-opeflux-amber-100:  #fef3c7;
+
+  --color-opeflux-red-600:    #ef4444;
+  --color-opeflux-red-100:    #fee2e2;
+
+  --color-opeflux-slate-900:  #1a1a1a;
+  --color-opeflux-slate-700:  #374151;
+  --color-opeflux-slate-500:  #6b7280;
+  --color-opeflux-slate-200:  #e5e5e5;
+  --color-opeflux-slate-100:  #f5f5f4;
+  --color-opeflux-slate-50:   #fafafa;
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  font-size: 17px;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    Oxygen, Ubuntu, sans-serif;
+  font-size: 1rem;        /* 17px */
+  line-height: 1.7;
+  color: #1a1a1a;
+  background-color: #fafafa;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  line-height: 1.2;
+  font-weight: 600;
+  color: #1a1a1a;
+}
+
+a {
+  color: #1E40AF;
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+/* ==========================================================================
+   Focus management
+   ========================================================================== */
+
+:focus-visible {
+  outline: 2px solid #1E40AF;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ==========================================================================
+   Scrollbar (subtle Notion-style)
+   ========================================================================== */
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #e5e5e5;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #d1d5db;
+}
+
+/* ==========================================================================
+   Reduced motion
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
