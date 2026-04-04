@@ -272,3 +272,131 @@ export async function fetchClients(gestoriaId: string): Promise<ClientProfile[]>
     return []
   }
 }
+
+// ---------------------------------------------------------------------------
+// Client Mutations
+// ---------------------------------------------------------------------------
+
+export interface ClientInput {
+  cif: string
+  name: string
+  cnaeCodes: string[]
+  taxRegime: string | null
+  entityType: string | null
+  provincia: string | null
+  comunidad: string | null
+  convenioColectivo: string | null
+  numEmployees: number
+}
+
+export async function createClient(
+  gestoriaId: string,
+  input: ClientInput,
+): Promise<ClientProfile | null> {
+  if (!sql) return null
+
+  const rows = await sql`
+    INSERT INTO clients (
+      gestoria_id, cif, name, cnae_codes, tax_regime, entity_type,
+      provincia, comunidad, convenio_colectivo, num_employees
+    ) VALUES (
+      ${gestoriaId}, ${input.cif}, ${input.name}, ${input.cnaeCodes},
+      ${input.taxRegime}, ${input.entityType}, ${input.provincia},
+      ${input.comunidad}, ${input.convenioColectivo}, ${input.numEmployees}
+    )
+    RETURNING id, gestoria_id, cif, name, cnae_codes, tax_regime, entity_type,
+              provincia, comunidad, convenio_colectivo, num_employees
+  `
+
+  if (rows.length === 0) return null
+  const row = rows[0]
+  return {
+    id: row.id,
+    gestoriaId: row.gestoria_id,
+    cif: row.cif,
+    name: row.name,
+    cnaeCodes: row.cnae_codes ?? [],
+    taxRegime: row.tax_regime,
+    entityType: row.entity_type,
+    provincia: row.provincia,
+    comunidad: row.comunidad,
+    convenioColectivo: row.convenio_colectivo,
+    numEmployees: row.num_employees ?? 0,
+  }
+}
+
+export async function updateClient(
+  clientId: string,
+  gestoriaId: string,
+  input: ClientInput,
+): Promise<ClientProfile | null> {
+  if (!sql) return null
+
+  const rows = await sql`
+    UPDATE clients SET
+      cif = ${input.cif},
+      name = ${input.name},
+      cnae_codes = ${input.cnaeCodes},
+      tax_regime = ${input.taxRegime},
+      entity_type = ${input.entityType},
+      provincia = ${input.provincia},
+      comunidad = ${input.comunidad},
+      convenio_colectivo = ${input.convenioColectivo},
+      num_employees = ${input.numEmployees},
+      updated_at = now()
+    WHERE id = ${clientId} AND gestoria_id = ${gestoriaId}
+    RETURNING id, gestoria_id, cif, name, cnae_codes, tax_regime, entity_type,
+              provincia, comunidad, convenio_colectivo, num_employees
+  `
+
+  if (rows.length === 0) return null
+  const row = rows[0]
+  return {
+    id: row.id,
+    gestoriaId: row.gestoria_id,
+    cif: row.cif,
+    name: row.name,
+    cnaeCodes: row.cnae_codes ?? [],
+    taxRegime: row.tax_regime,
+    entityType: row.entity_type,
+    provincia: row.provincia,
+    comunidad: row.comunidad,
+    convenioColectivo: row.convenio_colectivo,
+    numEmployees: row.num_employees ?? 0,
+  }
+}
+
+export async function deleteClient(
+  clientId: string,
+  gestoriaId: string,
+): Promise<boolean> {
+  if (!sql) return false
+
+  const rows = await sql`
+    DELETE FROM clients
+    WHERE id = ${clientId} AND gestoria_id = ${gestoriaId}
+    RETURNING id
+  `
+  return rows.length > 0
+}
+
+// ---------------------------------------------------------------------------
+// Match Status Update
+// ---------------------------------------------------------------------------
+
+export async function updateMatchStatus(
+  matchId: string,
+  gestoriaId: string,
+  status: 'pendiente' | 'en_curso' | 'completada' | 'descartada',
+): Promise<boolean> {
+  if (!sql) return false
+
+  const rows = await sql`
+    UPDATE matches SET
+      status = ${status},
+      updated_at = now()
+    WHERE id = ${matchId} AND gestoria_id = ${gestoriaId}
+    RETURNING id
+  `
+  return rows.length > 0
+}
