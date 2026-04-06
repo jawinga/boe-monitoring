@@ -75,12 +75,12 @@ export default function TeamActions({ matches }: { matches: ClientMatch[] }) {
       ) : (
         <div className="grid gap-px bg-border-heavy border border-border-heavy sm:grid-cols-2 lg:grid-cols-2">
           {groups.map((group) => (
-            <div key={group.name} className="bg-bg-primary flex flex-col">
+            <div key={group.name || 'unassigned'} className="bg-bg-primary flex flex-col">
               {/* Team member header */}
               <div className="p-4 border-b border-border-heavy bg-bg-elevated flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <div className="w-2 h-6 bg-text-primary"></div>
-                  <span className="font-sans text-lg font-bold text-text-primary">{group.name}</span>
+                  <span className="font-sans text-lg font-bold text-text-primary">{group.name || 'Sin Asignar'}</span>
                 </div>
                 <span className="font-mono text-xs font-bold px-1.5 py-0.5 border border-border-light text-text-secondary">
                   {group.pendingCount}
@@ -123,6 +123,16 @@ export default function TeamActions({ matches }: { matches: ClientMatch[] }) {
               </div>
             </div>
           ))}
+          {/* Fill empty grid cell to prevent background from showing through as a black rectangle */}
+          {groups.length % 2 !== 0 && (
+            <div className="hidden sm:flex bg-bg-primary items-center justify-center p-8 opacity-20">
+               <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="square">
+                 <line x1="12" y1="5" x2="12" y2="19"></line>
+                 <line x1="5" y1="12" x2="19" y2="12"></line>
+                 <circle cx="12" cy="12" r="9"></circle>
+               </svg>
+            </div>
+          )}
         </div>
       )}
     </section>

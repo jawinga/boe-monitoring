@@ -4,6 +4,9 @@ import argparse
 from datetime import datetime
 
 import structlog
+from dotenv import load_dotenv
+
+load_dotenv()
 
 from db.connection import get_pool
 from db.queries import (

@@ -22,7 +22,7 @@ class ImpactAnalysisResult(BaseModel):
     required_action: str | None = None
     deadline: date | None = None
     non_compliance_risk: str | None = None
-    priority: Priority = "informativa"
+    priority: Priority | None = None
     impact_summary: str = ""
 
     @field_validator("confidence", mode="before")
@@ -56,7 +56,7 @@ class Match(BaseModel):
     impact_summary: str = ""
     required_action: str | None = None
     deadline: date | None = None
-    priority: Priority = "informativa"
+    priority: Priority | None = None
     assigned_to: str | None = None
     status: MatchStatus = "pendiente"
     gestoria_feedback: str | None = None
@@ -77,7 +77,7 @@ class ActionItem(BaseModel):
     impact_summary: str
     required_action: str
     deadline: date | None = None
-    priority: Priority
+    priority: Priority | None = None
     assigned_to: str | None = None
 
 

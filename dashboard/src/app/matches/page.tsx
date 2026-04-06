@@ -59,7 +59,7 @@ function StatusSelect({
   return (
     <div className="relative">
       <button
-        onClick={() => setOpen(!open)}
+        onClick={(e) => { e.stopPropagation(); setOpen(!open) }}
         className={`font-mono text-[9px] uppercase font-bold tracking-widest px-2 py-0.5 border flex items-center gap-1 cursor-pointer transition-colors ${dropdownStyle}`}
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -72,7 +72,7 @@ function StatusSelect({
 
       {open && (
         <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          <div className="fixed inset-0 z-40" onClick={(e) => { e.stopPropagation(); setOpen(false) }} />
           <div
             className="absolute right-0 top-full z-50 mt-1 w-32 border-2 border-border-heavy bg-bg-elevated shadow-[4px_4px_0_0_rgba(10,10,10,1)] divide-y divide-border-light"
             role="listbox"
@@ -85,7 +85,8 @@ function StatusSelect({
                   key={status}
                   role="option"
                   aria-selected={isActive}
-                  onClick={() => {
+                  onClick={(e) => {
+                    e.stopPropagation()
                     if (!isActive) onStatusChange(matchId, status)
                     setOpen(false)
                   }}
@@ -107,14 +108,19 @@ function StatusSelect({
 function MatchCard({
   match,
   onStatusChange,
+  onClick,
 }: {
   match: ClientMatch
   onStatusChange: (matchId: string, newStatus: ClientMatch['status']) => void
+  onClick: () => void
 }) {
   const overdue = isOverdue(match.deadline) && match.status !== 'completada' && match.status !== 'descartada'
 
   return (
-    <div className={`border-[2px] bg-bg-elevated flex flex-col justify-between transition-transform hover:-translate-y-1 ${overdue ? 'border-accent-danger shadow-[6px_6px_0_0_rgba(153,27,27,1)]' : 'border-border-heavy shadow-[6px_6px_0_0_rgba(10,10,10,1)]'}`}>
+    <div 
+      onClick={onClick}
+      className={`cursor-pointer border-[2px] bg-bg-elevated flex flex-col justify-between transition-transform hover:-translate-y-1 ${overdue ? 'border-accent-danger shadow-[6px_6px_0_0_rgba(153,27,27,1)]' : 'border-border-heavy shadow-[6px_6px_0_0_rgba(10,10,10,1)]'}`}
+    >
       <div className="p-5">
         <div className="mb-4 flex items-start justify-between gap-4">
           <div className="min-w-0">
@@ -144,13 +150,110 @@ function MatchCard({
             <span className={overdue ? 'text-bg-elevated opacity-80 mb-1' : 'text-text-muted mb-1'}>PLAZO</span>
             <span className={overdue ? '' : 'text-text-primary'}>{formatDate(match.deadline)}</span>
          </div>
-         <div className="p-2 flex justify-center items-center">
+         <div className="p-2 flex justify-center items-center" onClick={(e) => e.stopPropagation()}>
             <StatusSelect
               matchId={match.id}
               currentStatus={match.status}
               onStatusChange={onStatusChange}
             />
          </div>
+      </div>
+    </div>
+  )
+}
+
+// ─── Match Modal ──────────────────────────────────────────────────────────────
+
+function MatchModal({
+  match,
+  onClose,
+  onStatusChange,
+}: {
+  match: ClientMatch
+  onClose: () => void
+  onStatusChange: (matchId: string, newStatus: ClientMatch['status']) => void
+}) {
+  useEffect(() => {
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = 'auto' }
+  }, [])
+
+  if (!match) return null
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
+      <div className="absolute inset-0 bg-bg-primary/80 backdrop-blur-sm" onClick={onClose} />
+      
+      <div className="relative w-full max-w-3xl border-[3px] border-border-heavy bg-bg-elevated shadow-[12px_12px_0_0_rgba(10,10,10,1)] flex flex-col max-h-[90vh]">
+        {/* Header */}
+        <div className="flex items-center justify-between border-b-[3px] border-border-heavy p-6 bg-bg-primary">
+          <div className="flex gap-4 items-center">
+            <h2 className="font-serif text-3xl font-bold uppercase tracking-tight">{match.clientName}</h2>
+            <PriorityBadge priority={match.priority} />
+          </div>
+          <button 
+            onClick={onClose}
+            className="p-2 border-2 border-transparent hover:border-text-primary transition-colors cursor-pointer"
+          >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        {/* Content */}
+        <div className="p-8 overflow-y-auto flex-1 custom-scrollbar">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
+            <div>
+               <p className="font-mono text-[10px] uppercase tracking-widest text-text-secondary font-bold mb-2 border-b border-border-light pb-2">Datos del Cliente</p>
+               <p className="font-sans text-lg text-text-primary mb-1 font-bold">{match.clientName}</p>
+               <p className="font-mono text-sm text-text-muted">CIF: {match.clientCIF}</p>
+            </div>
+            
+            <div>
+               <p className="font-mono text-[10px] uppercase tracking-widest text-text-secondary font-bold mb-2 border-b border-border-light pb-2">Gestión</p>
+               <div className="grid grid-cols-2 gap-4">
+                 <div>
+                   <p className="font-mono text-xs text-text-muted mb-1">Responsable</p>
+                   <p className="font-sans font-bold">{match.assignedTo}</p>
+                 </div>
+                 <div>
+                   <p className="font-mono text-xs text-text-muted mb-1">Plazo Límite</p>
+                   <p className="font-sans font-bold">{formatDate(match.deadline)}</p>
+                 </div>
+               </div>
+            </div>
+          </div>
+
+          <div className="mb-8">
+             <p className="font-mono text-[10px] uppercase tracking-widest text-text-secondary font-bold mb-4 border-b border-border-light pb-2">Normativa Aplicable</p>
+             <div className="bg-bg-primary border-l-4 border-text-primary p-4">
+                <p className="font-sans text-lg font-bold mb-2 uppercase">{match.regulatoryTitle}</p>
+                <div className="flex gap-2">
+                  <span className="font-mono text-[10px] uppercase bg-bg-elevated border border-border-light px-2 py-1 font-bold tracking-widest">ID NORMA: {match.regulatoryItemId}</span>
+                </div>
+             </div>
+          </div>
+
+          <div>
+             <p className="font-mono text-[10px] uppercase tracking-widest text-text-secondary font-bold mb-4 border-b border-border-light pb-2">Acción Requerida</p>
+             <p className="font-sans text-base leading-relaxed text-text-primary whitespace-pre-wrap">
+               {match.requiredAction}
+             </p>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="border-t-[3px] border-border-heavy bg-bg-primary p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+           <div className="flex items-center gap-4 w-full sm:w-auto">
+             <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-text-secondary">Estado Actual:</span>
+             <StatusSelect matchId={match.id} currentStatus={match.status} onStatusChange={(id, st) => {
+               onStatusChange(id, st);
+               // Wait we could close if we want, but better keep it open maybe
+             }} />
+           </div>
+        </div>
       </div>
     </div>
   )
@@ -165,6 +268,7 @@ export default function MatchesPage() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>('all')
   const [search, setSearch] = useState('')
+  const [selectedMatch, setSelectedMatch] = useState<ClientMatch | null>(null)
 
   const loadMatches = useCallback(async () => {
     try {
@@ -329,13 +433,21 @@ export default function MatchesPage() {
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {filtered.map((match) => (
-              <MatchCard key={match.id} match={match} onStatusChange={handleStatusChange} />
+              <MatchCard key={match.id} match={match} onStatusChange={handleStatusChange} onClick={() => setSelectedMatch(match)} />
             ))}
           </div>
         )}
       </div>
 
       <Footer />
+
+      {selectedMatch && (
+        <MatchModal
+          match={selectedMatch}
+          onClose={() => setSelectedMatch(null)}
+          onStatusChange={handleStatusChange}
+        />
+      )}
     </main>
   )
 }
