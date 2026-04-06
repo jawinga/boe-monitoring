@@ -280,3 +280,136 @@ def test_no_sectors_nacional_todas_passes():
         candidates = coarse_filter(item, [client])
 
     assert len(candidates) == 1
+
+
+# ── Geographic normalization ─────────────────────────────────────────────────
+
+def test_geographic_comunidad_de_madrid_normalizes_to_madrid():
+    """BOE's 'Comunidad de Madrid' should match a client with comunidad='Madrid'."""
+    item = _make_item(geographic_scope=["Comunidad de Madrid"])
+    client = _make_client(provincia="Madrid", comunidad="Madrid")
+
+    with patch("matching.coarse_filter.get_all_labels", return_value=[]):
+        candidates = coarse_filter(item, [client])
+
+    assert len(candidates) == 1
+    assert any("Geographic" in r for r in candidates[0].overlap_reasons)
+
+
+def test_geographic_comunidad_autonoma_prefix_normalizes():
+    """BOE's 'Comunidad Autónoma de Andalucía' should match comunidad='Andalucía'."""
+    item = _make_item(geographic_scope=["Comunidad Autónoma de Andalucía"])
+    client = _make_client(provincia="Sevilla", comunidad="Andalucía")
+
+    with patch("matching.coarse_filter.get_all_labels", return_value=[]):
+        candidates = coarse_filter(item, [client])
+
+    assert len(candidates) == 1
+
+
+def test_geographic_principado_de_asturias_normalizes():
+    item = _make_item(geographic_scope=["Principado de Asturias"])
+    client = _make_client(provincia="Oviedo", comunidad="Asturias")
+
+    with patch("matching.coarse_filter.get_all_labels", return_value=[]):
+        candidates = coarse_filter(item, [client])
+
+    assert len(candidates) == 1
+
+
+def test_geographic_normalization_preserves_original_in_reasons():
+    """The reason string should show the original BOE name, not the normalized form."""
+    item = _make_item(geographic_scope=["Comunidad de Madrid"])
+    client = _make_client(provincia="Madrid", comunidad="Madrid")
+
+    with patch("matching.coarse_filter.get_all_labels", return_value=[]):
+        candidates = coarse_filter(item, [client])
+
+    assert any("Comunidad de Madrid" in r for r in candidates[0].overlap_reasons)
+
+
+# ── Convenio colectivo matching ──────────────────────────────────────────────
+
+def test_convenio_match_adds_score():
+    """Regulation referencing 'hostelería' convenio should match client with that convenio."""
+    item = _make_item(
+        geographic_scope=["nacional"],
+        convenios_colectivos=["hostelería"],
+    )
+    client = _make_client(convenio_colectivo="Hostelería")
+
+    with patch("matching.coarse_filter.get_all_labels", return_value=[]):
+        candidates = coarse_filter(item, [client])
+
+    assert len(candidates) == 1
+    # nacional(0.1) + entity(0.2) + convenio(0.5) = 0.8
+    assert candidates[0].coarse_score >= 0.5
+    assert any("Convenio" in r for r in candidates[0].overlap_reasons)
+
+
+def test_convenio_no_match_when_different():
+    """Client with different convenio should not get convenio score."""
+    item = _make_item(
+        geographic_scope=["nacional"],
+        affected_sectors=["hostelería"],
+        convenios_colectivos=["hostelería"],
+    )
+    client = _make_client(convenio_colectivo="Comercio del metal")
+
+    with patch("matching.coarse_filter.get_all_labels", return_value=["Programación informática"]):
+        candidates = coarse_filter(item, [client])
+
+    # Has sector mismatch (hostelería vs programación) and no convenio match
+    assert len(candidates) == 0
+
+
+def test_convenio_partial_match():
+    """Partial string matching: 'oficinas' in 'Oficinas y despachos de Madrid'."""
+    item = _make_item(
+        geographic_scope=["nacional"],
+        convenios_colectivos=["oficinas y despachos"],
+    )
+    client = _make_client(convenio_colectivo="Oficinas y despachos de Madrid")
+
+    with patch("matching.coarse_filter.get_all_labels", return_value=[]):
+        candidates = coarse_filter(item, [client])
+
+    assert len(candidates) == 1
+    assert any("Convenio" in r for r in candidates[0].overlap_reasons)
+
+
+def test_convenio_bypasses_sector_mismatch_hard_negative():
+    """A convenio match (0.5) should bypass the sector mismatch hard negative."""
+    item = _make_item(
+        geographic_scope=["nacional"],
+        affected_sectors=["construcción"],
+        convenios_colectivos=["comercio del metal"],
+    )
+    client = _make_client(
+        cnae_codes=["4711"],
+        convenio_colectivo="Comercio del metal",
+    )
+
+    with patch("matching.coarse_filter.get_all_labels", return_value=["Comercio al por menor"]):
+        candidates = coarse_filter(item, [client])
+
+    # No sector match (construcción vs comercio), but convenio matches → score >= 0.5
+    # so sector mismatch hard negative doesn't apply
+    assert len(candidates) == 1
+
+
+def test_no_convenio_on_client_skips_convenio_check():
+    """Client without convenio_colectivo should not crash or get convenio score."""
+    item = _make_item(
+        geographic_scope=["nacional"],
+        convenios_colectivos=["hostelería"],
+        affected_entity_types=["todas"],
+    )
+    client = _make_client(convenio_colectivo=None)
+
+    with patch("matching.coarse_filter.get_all_labels", return_value=[]):
+        candidates = coarse_filter(item, [client])
+
+    # nacional(0.1) + todas(0.2) = 0.3 → passes threshold
+    assert len(candidates) == 1
+    assert not any("Convenio" in r for r in candidates[0].overlap_reasons)

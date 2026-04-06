@@ -43,6 +43,7 @@ class ExtractionResult(BaseModel):
     modifies_law: str | None = None
     deadline: date | None = None
     relevance_tags: list[str] = Field(default_factory=list)
+    convenios_colectivos: list[str] = Field(default_factory=list)
 
     @field_validator("effective_date", "deadline", mode="before")
     @classmethod
@@ -81,4 +82,5 @@ class RegulatoryItem(BaseModel):
     effective_date: date | None = None
     modifies_law: str | None = None
     deadline: date | None = None
+    convenios_colectivos: list[str] = Field(default_factory=list)
     extraction_model: str = ""

@@ -6,22 +6,83 @@ from matching.cnae_lookup import get_all_labels
 
 _THRESHOLD = 0.3
 
+# ── Geographic normalization ────────────────────────────────────
+# Maps common BOE variants to a canonical lowercase form so that
+# "Comunidad de Madrid" from the BOE matches a client with comunidad="Madrid".
+
+_GEO_ALIASES: dict[str, str] = {
+    # Comunidades autónomas
+    "comunidad de madrid": "madrid",
+    "comunidad autónoma de madrid": "madrid",
+    "comunitat valenciana": "comunidad valenciana",
+    "comunitat valenciana / comunidad valenciana": "comunidad valenciana",
+    "comunidad autónoma de andalucía": "andalucía",
+    "comunidad autónoma de cataluña": "cataluña",
+    "comunidad autónoma de galicia": "galicia",
+    "comunidad autónoma del país vasco": "país vasco",
+    "comunidad autónoma de aragón": "aragón",
+    "comunidad autónoma de castilla y león": "castilla y león",
+    "comunidad autónoma de castilla-la mancha": "castilla-la mancha",
+    "comunidad autónoma de canarias": "canarias",
+    "comunidad autónoma de extremadura": "extremadura",
+    "comunidad autónoma de las illes balears": "illes balears",
+    "comunidad autónoma de las islas baleares": "illes balears",
+    "illes balears": "illes balears",
+    "islas baleares": "illes balears",
+    "comunidad autónoma de la región de murcia": "murcia",
+    "región de murcia": "murcia",
+    "comunidad foral de navarra": "navarra",
+    "comunidad autónoma de navarra": "navarra",
+    "comunidad autónoma de la rioja": "la rioja",
+    "comunidad autónoma del principado de asturias": "asturias",
+    "principado de asturias": "asturias",
+    "comunidad autónoma de cantabria": "cantabria",
+    "ciudad autónoma de ceuta": "ceuta",
+    "ciudad autónoma de melilla": "melilla",
+    # Provinces with common prefixes
+    "provincia de barcelona": "barcelona",
+    "provincia de madrid": "madrid",
+    "provincia de valencia": "valencia",
+    "provincia de sevilla": "sevilla",
+    "provincia de málaga": "málaga",
+    "provincia de alicante": "alicante",
+}
+
+
+def _normalize_geo(name: str) -> str:
+    """Return canonical lowercase form of a geographic name."""
+    lower = name.lower().strip()
+    return _GEO_ALIASES.get(lower, lower)
+
 
 def coarse_filter(
     regulatory_item: RegulatoryItem, clients: list[Client]
 ) -> list[MatchCandidate]:
     """
-    Filter (regulatory_item, client) pairs by sector, geographic, and entity-type overlap.
+    Filter (regulatory_item, client) pairs by sector, geographic, entity-type,
+    and convenio colectivo overlap.
 
     Scoring:
     - Sector (CNAE): +0.5
-    - Geographic: +0.3
+    - Geographic: +0.3 (regional) / +0.1 (nacional)
     - Entity type: +0.2
+    - Convenio colectivo: +0.5
 
     Candidates must score >= 0.3 to proceed to fine-grained analysis.
     """
     assert regulatory_item.id is not None, "RegulatoryItem must have a DB id before matching"
     candidates: list[MatchCandidate] = []
+
+    # Pre-normalize geographic scope once (keep originals for reason strings)
+    reg_geos = regulatory_item.geographic_scope
+    reg_geos_normalized = [_normalize_geo(g) for g in reg_geos]
+    is_nacional = (
+        not reg_geos_normalized
+        or "nacional" in reg_geos_normalized
+    )
+
+    # Pre-lowercase convenios once
+    reg_convenios = [c.lower() for c in regulatory_item.convenios_colectivos]
 
     for client in clients:
         if client.id is None:
@@ -47,24 +108,21 @@ def coarse_filter(
                 break  # no need to check more codes once sector matched
 
         # --- 2. Geographic match ---
-        # Nacional is weak signal (95%+ of BOE items) → +0.1
-        # Regional match is strong signal → +0.3
-        geo_scope = regulatory_item.geographic_scope
-        if not geo_scope or "nacional" in [g.lower() for g in geo_scope]:
+        if is_nacional:
             score += 0.1
             reasons.append("Geographic: nacional")
         else:
             client_geos = {
-                v.lower()
+                _normalize_geo(v)
                 for v in [client.provincia, client.comunidad]
                 if v
             }
-            matched_geo = next(
-                (g for g in geo_scope if g.lower() in client_geos), None
+            matched_idx = next(
+                (i for i, g in enumerate(reg_geos_normalized) if g in client_geos), None
             )
-            if matched_geo:
+            if matched_idx is not None:
                 score += 0.3
-                reasons.append(f"Geographic: {matched_geo}")
+                reasons.append(f"Geographic: {reg_geos[matched_idx]}")
 
         # --- 3. Entity type match ---
         entity_types = regulatory_item.affected_entity_types
@@ -77,15 +135,27 @@ def coarse_filter(
             score += 0.2
             reasons.append(f"Entity type: {client.entity_type}")
 
-        # --- 4. Sector mismatch hard negative ---
+        # --- 4. Convenio colectivo match ---
+        if reg_convenios and client.convenio_colectivo:
+            client_convenio = client.convenio_colectivo.lower()
+            matched_convenio = next(
+                (c for c in reg_convenios if c in client_convenio or client_convenio in c),
+                None,
+            )
+            if matched_convenio:
+                score += 0.5
+                reasons.append(f"Convenio: '{client.convenio_colectivo}' matches '{matched_convenio}'")
+
+        # --- 5. Sector mismatch hard negative ---
         # If the regulation targets specific sectors but the client has no
-        # CNAE overlap, skip — regardless of geo/entity score.  Universal
-        # regulations (affected_sectors=[]) still pass through.
+        # CNAE overlap AND no convenio overlap, skip.  Universal regulations
+        # (affected_sectors=[]) still pass through.
         has_sector_mismatch = (
-            len(regulatory_item.affected_sectors) > 0 and score < 0.5
+            len(regulatory_item.affected_sectors) > 0
+            and score < 0.5
         )
 
-        # --- 5. Threshold ---
+        # --- 6. Threshold ---
         if score >= _THRESHOLD and not has_sector_mismatch:
             candidates.append(
                 MatchCandidate(
@@ -96,5 +166,5 @@ def coarse_filter(
                 )
             )
 
-    return candidates       
+    return candidates
     

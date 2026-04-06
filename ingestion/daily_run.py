@@ -102,6 +102,7 @@ def run(date_str: str, mock: bool = False) -> list[RegulatoryItem]:
                     effective_date=extraction.effective_date,
                     modifies_law=extraction.modifies_law,
                     deadline=extraction.deadline,
+                    convenios_colectivos=extraction.convenios_colectivos,
                     extraction_model=usage.get("model", ""),
                 )
                 results.append(reg_item)

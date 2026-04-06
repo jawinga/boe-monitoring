@@ -12,12 +12,14 @@ def upsert_regulatory_item(conn: Connection, item: RegulatoryItem) -> None:
             identificador, source, publication_date, section, department,
             title, full_text_url, full_text, ai_summary,
             affected_sectors, affected_entity_types, geographic_scope,
-            effective_date, modifies_law, deadline, extraction_model
+            effective_date, modifies_law, deadline, convenios_colectivos,
+            extraction_model
         ) VALUES (
             %(identificador)s, %(source)s, %(publication_date)s, %(section)s, %(department)s,
             %(title)s, %(full_text_url)s, %(full_text)s, %(ai_summary)s,
             %(affected_sectors)s, %(affected_entity_types)s, %(geographic_scope)s,
-            %(effective_date)s, %(modifies_law)s, %(deadline)s, %(extraction_model)s
+            %(effective_date)s, %(modifies_law)s, %(deadline)s, %(convenios_colectivos)s,
+            %(extraction_model)s
         )
         ON CONFLICT (identificador) DO UPDATE SET
             ai_summary            = EXCLUDED.ai_summary,
@@ -27,6 +29,7 @@ def upsert_regulatory_item(conn: Connection, item: RegulatoryItem) -> None:
             effective_date        = EXCLUDED.effective_date,
             modifies_law          = EXCLUDED.modifies_law,
             deadline              = EXCLUDED.deadline,
+            convenios_colectivos  = EXCLUDED.convenios_colectivos,
             full_text             = EXCLUDED.full_text,
             extraction_model      = EXCLUDED.extraction_model
     """
@@ -59,16 +62,21 @@ def get_all_gestorías(conn: Connection) -> list[Gestoria]:
     return [Gestoria(**row) for row in rows]
 
 
-def get_candidate_clients(conn:Connection, item: RegulatoryItem) -> list:
-
+def get_candidate_clients(conn: Connection, item: RegulatoryItem) -> list[Client]:
     sql = """
-
-            SELECT * FROM clients WHERE cnae_codes && %(affected_sectors)s OR provincia = ANY(%(geographic_scope)s)  OR entity_type = ANY(%(affected_entity_types)s)
-
-            """
-    with conn.cursor() as cur:
-        cur.execute(sql, {"affected_sectors": item.affected_sectors,  "geographic_scope": item.geographic_scope, "affected_entity_types":item.affected_entity_types})
-        return cur.fetchall()
+        SELECT * FROM clients
+        WHERE cnae_codes && %(affected_sectors)s
+           OR provincia = ANY(%(geographic_scope)s)
+           OR entity_type = ANY(%(affected_entity_types)s)
+    """
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(sql, {
+            "affected_sectors": item.affected_sectors,
+            "geographic_scope": item.geographic_scope,
+            "affected_entity_types": item.affected_entity_types,
+        })
+        rows = cur.fetchall()
+    return [Client(**row) for row in rows]
     
 
 def upsert_match(conn: Connection, match: Match) -> None:
@@ -95,14 +103,10 @@ def upsert_match(conn: Connection, match: Match) -> None:
     with conn.cursor() as cur:
         cur.execute(sql, match.model_dump())
 
-def get_matches_by_gestoria(conn:Connection, gestoria_id) -> list[Match]:
-
-    sql = """
-
-        SELECT * FROM matches WHERE gestoria_id = %(gestoria_id)s
-
-        """
-    
-    with conn.cursor() as cur:
-        cur.execute(sql, {"gestoria_id":gestoria_id})
-        return cur.fetchall()
+def get_matches_by_gestoria(conn: Connection, gestoria_id) -> list[Match]:
+    _fields = set(Match.model_fields)
+    sql = "SELECT * FROM matches WHERE gestoria_id = %(gestoria_id)s"
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(sql, {"gestoria_id": gestoria_id})
+        rows = cur.fetchall()
+    return [Match(**{k: v for k, v in row.items() if k in _fields}) for row in rows]

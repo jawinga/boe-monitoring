@@ -322,16 +322,16 @@ RESEND_API_KEY=re_...
 ### Phase 1 — MVP (current)
 
 - [x] Project structure and CLAUDE.md
-- [ ] BOE API client (`ingestion/boe_client.py`)
-- [ ] HTML parser for disposición text
-- [ ] Claude extraction pipeline
-- [ ] PostgreSQL schema + migrations
-- [ ] Coarse matching filter
-- [ ] Fine-grained impact analysis
+- [x] BOE API client (`ingestion/boe_client.py`)
+- [x] HTML parser for disposición text
+- [x] Claude extraction pipeline
+- [x] PostgreSQL schema + migrations
+- [x] Coarse matching filter
+- [x] Fine-grained impact analysis
 - [ ] Email digest builder
-- [ ] Daily cron orchestration (n8n or standalone)
-- [ ] Seed data: 5-10 test client profiles across different sectors
-- [ ] Next.js dashboard: client CRUD + match viewer
+- [x] Daily cron orchestration (n8n or standalone)
+- [x] Seed data: 5-10 test client profiles across different sectors
+- [x] Next.js dashboard: client CRUD + match viewer
 
 ### Phase 2 (weeks 4-6)
 
