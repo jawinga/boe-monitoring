@@ -1,60 +1,40 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
 @import "tailwindcss";
 
 /* ==========================================================================
    Design tokens — BOE Monitor
-   Claude/Notion-inspired: warm off-white, clean, minimal
+   Design System: Editorial / Luxury Utilitarian
    ========================================================================== */
 
 @theme {
-  /* Backgrounds */
-  --color-bg-primary:      #fafafa;
-  --color-bg-secondary:    #f5f5f4;
-  --color-bg-elevated:     #ffffff;
+  /* Surfaces */
+  --color-bg-primary:      #F4F4F0; /* Alabaster Off-White */
+  --color-bg-secondary:    #EBEBE6; /* Slightly darker */
+  --color-bg-elevated:     #FFFFFF; /* Pure White */
+  --color-bg-dark:         #0A0A0A; /* Pure Blackish */
 
   /* Text */
-  --color-text-primary:    #1a1a1a;
-  --color-text-secondary:  #6b7280;
-  --color-text-muted:      #9ca3af;
+  --color-text-primary:    #0A0A0A; /* Ink */
+  --color-text-secondary:  #555555; /* Muted Ink */
+  --color-text-muted:      #8A8A8A; /* Light grey */
+  --color-text-inverse:    #FFFFFF; /* White */
 
   /* Accents */
-  --color-accent:          #1E40AF;
-  --color-accent-hover:    #1e3a8a;
-  --color-accent-light:    #dbeafe;
-  --color-accent-purple:   #8b5cf6;
-  --color-accent-green:    #10b981;
-  --color-accent-amber:    #f59e0b;
-  --color-accent-red:      #ef4444;
+  --color-accent-danger:   #800020; /* Deep Burgundy */
+  --color-accent-danger-bg:#FDF2F2;
+  --color-accent-success:  #014421; /* Forest Green */
+  --color-accent-success-bg:#F0FAF4;
+  --color-accent-warning:  #B8860B; /* Dark Goldenrod */
+  --color-accent-warning-bg:#FFFBF0;
 
   /* Borders */
-  --color-border:          #e5e5e5;
-  --color-border-focus:    #1E40AF;
+  --color-border-heavy:    #0A0A0A; /* Solid Black */
+  --color-border-light:    #CCCCCC; /* Subtle line */
 
-  /* Legacy brand palette (kept for backwards compat with tailwind classes) */
-  --color-opeflux-blue-700:   #1e3a8a;
-  --color-opeflux-blue-600:   #1E40AF;
-  --color-opeflux-blue-500:   #3b82f6;
-  --color-opeflux-blue-100:   #dbeafe;
-  --color-opeflux-blue-50:    #eff6ff;
-
-  --color-opeflux-purple-500: #8b5cf6;
-  --color-opeflux-purple-100: #ede9fe;
-
-  --color-opeflux-green-600:  #10b981;
-  --color-opeflux-green-100:  #d1fae5;
-
-  --color-opeflux-amber-500:  #f59e0b;
-  --color-opeflux-amber-100:  #fef3c7;
-
-  --color-opeflux-red-600:    #ef4444;
-  --color-opeflux-red-100:    #fee2e2;
-
-  --color-opeflux-slate-900:  #1a1a1a;
-  --color-opeflux-slate-700:  #374151;
-  --color-opeflux-slate-500:  #6b7280;
-  --color-opeflux-slate-200:  #e5e5e5;
-  --color-opeflux-slate-100:  #f5f5f4;
-  --color-opeflux-slate-50:   #fafafa;
+  /* Typography */
+  --font-sans: 'DM Sans', sans-serif;
+  --font-serif: 'Cormorant Garamond', serif;
+  --font-mono: 'Space Mono', monospace;
 }
 
 /* ==========================================================================
@@ -67,33 +47,36 @@
 
 html {
   -webkit-text-size-adjust: 100%;
-  font-size: 17px;
+  font-size: 16px;
 }
 
 body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-    Oxygen, Ubuntu, sans-serif;
-  font-size: 1rem;        /* 17px */
-  line-height: 1.7;
-  color: #1a1a1a;
-  background-color: #fafafa;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--color-text-primary);
+  background-color: var(--color-bg-primary);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 h1, h2, h3, h4, h5, h6 {
-  line-height: 1.2;
+  font-family: var(--font-serif);
+  line-height: 1.1;
   font-weight: 600;
-  color: #1a1a1a;
+  color: var(--color-text-primary);
+  letter-spacing: -0.02em;
 }
 
 a {
-  color: #1E40AF;
+  color: var(--color-text-primary);
   text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: border-bottom-color 0.2s ease;
 }
 
 a:hover {
-  text-decoration: underline;
+  border-bottom-color: var(--color-text-primary);
 }
 
 /* ==========================================================================
@@ -101,31 +84,31 @@ a:hover {
    ========================================================================== */
 
 :focus-visible {
-  outline: 2px solid #1E40AF;
+  outline: 2px solid var(--color-text-primary);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: 0;
 }
 
 /* ==========================================================================
-   Scrollbar (subtle Notion-style)
+   Scrollbar (Editorial-style)
    ========================================================================== */
 
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: var(--color-bg-primary);
+  border-left: 1px solid var(--color-border-heavy);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #e5e5e5;
-  border-radius: 9999px;
+  background: var(--color-text-primary);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #d1d5db;
+  background: var(--color-text-secondary);
 }
 
 /* ==========================================================================
@@ -138,3 +121,4 @@ a:hover {
     transition-duration: 0.01ms !important;
   }
 }
+

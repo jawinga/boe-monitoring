@@ -1,19 +1,19 @@
 export default function Footer() {
   return (
-    <footer
-      className="mt-16 py-6"
-      style={{ borderTop: '1px solid #e5e5e5', backgroundColor: '#ffffff' }}
-    >
-      <div
-        className="mx-auto flex max-w-[1100px] flex-col items-center justify-between gap-2 px-6 text-sm md:flex-row"
-        style={{ color: '#9ca3af' }}
-      >
-        <span>
-          <span className="font-semibold" style={{ color: '#1a1a1a' }}>Ope</span>
-          <span className="font-semibold" style={{ color: '#1E40AF' }}>flux</span>
-          <span className="ml-1">— Monitor Normativo para Gestorías</span>
-        </span>
-        <span>© 2026 Opeflux · BOE/BORME Monitoring</span>
+    <footer className="mt-24 border-t border-border-heavy bg-bg-elevated py-8">
+      <div className="mx-auto flex max-w-[1200px] flex-col items-center justify-between gap-4 px-6 md:flex-row">
+        <div className="text-center md:text-left">
+          <span className="font-serif text-xl font-bold tracking-tight text-text-primary uppercase flex items-center leading-none">
+            OPE<span className="text-text-secondary font-normal italic">FLUX</span>
+          </span>
+          <p className="font-mono text-[10px] uppercase tracking-widest text-text-secondary mt-2">
+            Monitor Normativo para Gestorías
+          </p>
+        </div>
+        <div className="font-mono text-xs uppercase text-text-secondary text-right">
+          <p>© {new Date().getFullYear()} Opeflux</p>
+          <p className="mt-1">Edición Digital</p>
+        </div>
       </div>
     </footer>
   )

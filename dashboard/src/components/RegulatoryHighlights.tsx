@@ -4,27 +4,9 @@ import { useState } from 'react'
 import type { RegulatoryItem, Priority } from '@/lib/mock-data'
 import PriorityBadge from './PriorityBadge'
 
-const SECTION_STYLES: Record<string, { bg: string; text: string }> = {
-  I:   { bg: '#1E40AF', text: '#ffffff' },
-  II:  { bg: '#dbeafe', text: '#1e40af' },
-  III: { bg: '#f5f5f4', text: '#6b7280' },
-}
-
-function SectionBadge({ section }: { section: string }) {
-  const s = SECTION_STYLES[section] ?? SECTION_STYLES['III']
-  return (
-    <span
-      className="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-bold"
-      style={{ backgroundColor: s.bg, color: s.text }}
-    >
-      {section}
-    </span>
-  )
-}
-
 function formatDate(iso: string | null): string {
   if (!iso) return ''
-  return new Date(iso).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })
+  return new Date(iso).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' })
 }
 
 const HIGHLIGHT_PRIORITIES: Priority[] = ['alta', 'media']
@@ -37,168 +19,108 @@ export default function RegulatoryHighlights({ items }: { items: RegulatoryItem[
 
   return (
     <section>
-      <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-lg font-semibold" style={{ color: '#1a1a1a' }}>Normativa destacada</h2>
-        <span
-          className="rounded-full px-3 py-1 text-xs font-medium"
-          style={{ backgroundColor: '#f5f5f4', color: '#6b7280' }}
-        >
-          {highlights.length} relevantes de {items.length}
-        </span>
-      </div>
-
       {items.length === 0 ? (
-        <EmptyState message="No hay disposiciones normativas disponibles." />
+        <div className="border border-border-heavy p-6 text-center">
+          <p className="font-mono text-xs uppercase tracking-widest text-text-secondary">No hay disposiciones normativas disponibles.</p>
+        </div>
       ) : highlights.length === 0 ? (
-        <EmptyState message="No hay disposiciones de alta o media prioridad hoy." />
+        <div className="border border-border-heavy p-6 text-center">
+          <p className="font-mono text-xs uppercase tracking-widest text-text-secondary">No hay disposiciones destacadas hoy.</p>
+        </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {highlights.map((item) => (
-            <div
+        <div className="flex flex-col gap-6">
+          {highlights.map((item, index) => (
+            <article
               key={item.id}
-              className="rounded-xl p-5 transition-shadow duration-200 hover:shadow-md cursor-default"
-              style={{
-                backgroundColor: '#ffffff',
-                border: '1px solid #e5e5e5',
-                boxShadow: '0 1px 3px 0 rgba(0,0,0,0.06)',
-              }}
+              className={`pb-6 ${index !== highlights.length - 1 ? 'border-b border-border-heavy hidden sm:block' : ''}`}
             >
               {/* Header */}
-              <div className="mb-2 flex items-center gap-2">
-                <SectionBadge section={item.section} />
-                <span className="text-xs truncate" style={{ color: '#9ca3af' }}>{item.department}</span>
-                <span className="ml-auto flex-shrink-0">
-                  <PriorityBadge priority={item.priority} />
-                </span>
+              <div className="mb-3 flex items-center justify-between border-b border-border-heavy pb-2">
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-xs font-bold text-text-primary px-1 border border-text-primary">
+                    {item.section}
+                  </span>
+                  <span className="font-mono text-[10px] uppercase tracking-widest text-text-secondary truncate max-w-[150px]">
+                    {item.department}
+                  </span>
+                </div>
+                <PriorityBadge priority={item.priority} />
               </div>
 
               {/* Title */}
-              <h3
-                className="mb-2 text-sm font-semibold line-clamp-2"
-                style={{ color: '#1a1a1a', lineHeight: 1.4 }}
-              >
+              <h3 className="mb-3 font-serif text-2xl font-bold leading-tight text-text-primary tracking-tight">
                 {item.title}
               </h3>
 
               {/* AI Summary */}
-              <p className="mb-3 text-xs leading-relaxed" style={{ color: '#6b7280' }}>
+              <div className="mb-4 text-sm font-sans text-text-secondary leading-relaxed border-l-2 border-border-heavy pl-4 italic">
                 {item.aiSummary}
-              </p>
+              </div>
 
-              {/* Footer */}
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                {item.effectiveDate && (
-                  <span style={{ color: '#9ca3af' }}>Vigente: {formatDate(item.effectiveDate)}</span>
-                )}
-                {item.deadline && (
-                  <span className="font-medium" style={{ color: '#d97706' }}>
-                    Plazo: {formatDate(item.deadline)}
-                  </span>
-                )}
+              {/* Info grid */}
+              <div className="grid grid-cols-2 gap-px bg-border-light border border-border-light text-[10px] font-mono uppercase tracking-widest">
+                <div className="bg-bg-elevated p-2">
+                  <p className="text-text-muted mb-0.5">Vigente desde</p>
+                  <p className="text-text-primary font-bold">{item.effectiveDate ? formatDate(item.effectiveDate) : 'Inmediata'}</p>
+                </div>
+                <div className="bg-bg-elevated p-2">
+                  <p className="text-text-muted mb-0.5">Plazo Max.</p>
+                  <p className={`${item.deadline ? 'text-accent-warning font-bold' : 'text-text-primary font-bold'}`}>
+                    {item.deadline ? formatDate(item.deadline) : 'Sin plazo'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Info Bottom */}
+              <div className="mt-3 flex items-center justify-between">
+                <p className="font-mono text-[10px] bg-bg-elevated text-text-primary border border-border-heavy px-1">{item.boeRef}</p>
                 {item.affectedSectors.length > 0 && (
-                  <div className="flex gap-1 ml-auto">
-                    {item.affectedSectors.slice(0, 3).map((sector) => (
-                      <span
-                        key={sector}
-                        className="rounded px-1.5 py-0.5"
-                        style={{ backgroundColor: '#f5f5f4', color: '#6b7280' }}
-                      >
+                  <div className="flex gap-1 overflow-hidden ml-4 justify-end">
+                    {item.affectedSectors.slice(0, 2).map((sector) => (
+                      <span key={sector} className="font-mono text-[9px] border border-border-light px-1 text-text-secondary">
                         CNAE {sector}
                       </span>
                     ))}
                   </div>
                 )}
               </div>
-
-              {/* BOE ref */}
-              <p className="mt-2 font-mono text-xs" style={{ color: '#1E40AF' }}>{item.boeRef}</p>
-            </div>
+            </article>
           ))}
         </div>
       )}
 
       {/* Expand toggle */}
       {otherItems.length > 0 && (
-        <div className="mt-4">
+        <div className="mt-8 border-t-[3px] border-border-heavy pt-4">
           <button
             onClick={() => setShowAll(!showAll)}
             aria-expanded={showAll}
-            className="w-full rounded-lg px-4 py-2.5 text-sm font-medium transition-colors cursor-pointer"
-            style={{
-              backgroundColor: '#ffffff',
-              border: '1px solid #e5e5e5',
-              color: '#6b7280',
-              boxShadow: '0 1px 2px 0 rgba(0,0,0,0.04)',
-            }}
-            onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#f5f5f4' }}
-            onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#ffffff' }}
+            className="w-full font-mono text-xs font-bold uppercase tracking-widest text-text-primary border border-text-primary py-3 hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
           >
             {showAll
-              ? 'Ocultar otras disposiciones'
-              : `Ver todas las disposiciones (+${otherItems.length} más)`}
+              ? 'Ocultar resto del BOE'
+              : `Ver el resto del BOE (${otherItems.length})`}
           </button>
 
           {showAll && (
-            <div
-              className="mt-3 overflow-hidden rounded-xl"
-              style={{ backgroundColor: '#ffffff', border: '1px solid #e5e5e5', boxShadow: '0 1px 3px 0 rgba(0,0,0,0.06)' }}
-            >
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr style={{ borderBottom: '1px solid #e5e5e5', backgroundColor: '#fafafa' }}>
-                      {['Referencia', 'Sec.', 'Departamento', 'Título', 'Prioridad'].map((h) => (
-                        <th
-                          key={h}
-                          scope="col"
-                          className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide"
-                          style={{ color: '#9ca3af' }}
-                        >
-                          {h}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {otherItems.map((item) => (
-                      <tr
-                        key={item.id}
-                        className="transition-colors"
-                        style={{ borderBottom: '1px solid #f5f5f4' }}
-                        onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#fafafa' }}
-                        onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent' }}
-                      >
-                        <td className="whitespace-nowrap px-4 py-3 font-mono text-xs" style={{ color: '#1E40AF' }}>
-                          {item.boeRef}
-                        </td>
-                        <td className="px-4 py-3"><SectionBadge section={item.section} /></td>
-                        <td className="whitespace-nowrap px-4 py-3 text-xs" style={{ color: '#6b7280' }}>{item.department}</td>
-                        <td className="px-4 py-3 max-w-xs">
-                          <span className="line-clamp-2 text-sm" style={{ color: '#1a1a1a' }} title={item.title}>
-                            {item.title}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3"><PriorityBadge priority={item.priority} /></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+            <div className="mt-4 border border-border-heavy border-t-0 p-4 bg-bg-elevated">
+              <ul className="divide-y divide-border-light flex flex-col">
+                {otherItems.map((item) => (
+                  <li key={item.id} className="py-3 group cursor-pointer">
+                    <div className="flex justify-between items-start mb-1">
+                      <span className="font-mono text-[10px] uppercase text-text-secondary group-hover:text-text-primary">{item.boeRef}</span>
+                      <PriorityBadge priority={item.priority} />
+                    </div>
+                    <p className="font-sans text-sm text-text-primary line-clamp-2">
+                      {item.title}
+                    </p>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
         </div>
       )}
     </section>
-  )
-}
-
-function EmptyState({ message }: { message: string }) {
-  return (
-    <div
-      className="rounded-xl p-8 text-center"
-      style={{ backgroundColor: '#ffffff', border: '1px solid #e5e5e5', boxShadow: '0 1px 3px 0 rgba(0,0,0,0.06)' }}
-    >
-      <p className="text-sm" style={{ color: '#6b7280' }}>{message}</p>
-    </div>
   )
 }

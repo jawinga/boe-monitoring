@@ -4,23 +4,23 @@ import PriorityBadge from './PriorityBadge'
 const TODAY = new Date()
 TODAY.setHours(0, 0, 0, 0)
 
-const STATUS_STYLES: Record<ClientMatch['status'], { bg: string; text: string }> = {
-  pendiente:  { bg: '#fef3c7', text: '#92400e' },
-  en_curso:   { bg: '#dbeafe', text: '#1e40af' },
-  completada: { bg: '#d1fae5', text: '#065f46' },
-  descartada: { bg: '#f5f5f4', text: '#6b7280' },
+const STATUS_STYLES: Record<ClientMatch['status'], string> = {
+  pendiente:  'border-accent-warning text-accent-warning',
+  en_curso:   'border-text-primary text-text-primary',
+  completada: 'border-accent-success text-accent-success',
+  descartada: 'border-border-light text-text-muted line-through',
 }
 
 const STATUS_LABELS: Record<ClientMatch['status'], string> = {
-  pendiente:  'Pendiente',
-  en_curso:   'En curso',
-  completada: 'Completada',
-  descartada: 'Descartada',
+  pendiente:  'Pdte',
+  en_curso:   'Curso',
+  completada: 'Hecho',
+  descartada: 'Desc',
 }
 
 function formatDeadline(iso: string | null): string {
-  if (!iso) return ''
-  return new Date(iso).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })
+  if (!iso) return 'N/A'
+  return new Date(iso).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' })
 }
 
 function isOverdue(iso: string | null): boolean {
@@ -55,10 +55,6 @@ function groupByTeamMember(matches: ClientMatch[]): TeamGroup[] {
     .sort((a, b) => b.pendingCount - a.pendingCount)
 }
 
-function getInitials(name: string): string {
-  return name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()
-}
-
 export default function TeamActions({ matches }: { matches: ClientMatch[] }) {
   const activeMatches = matches.filter((m) => m.status !== 'completada' && m.status !== 'descartada')
   const groups = groupByTeamMember(activeMatches)
@@ -66,96 +62,58 @@ export default function TeamActions({ matches }: { matches: ClientMatch[] }) {
   return (
     <section>
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-lg font-semibold" style={{ color: '#1a1a1a' }}>Acciones por equipo</h2>
-        <span
-          className="rounded-full px-3 py-1 text-xs font-medium"
-          style={{ backgroundColor: '#f5f5f4', color: '#6b7280' }}
-        >
-          {activeMatches.length} activas
+        <h2 className="font-serif text-2xl font-bold tracking-tight text-text-primary">Tareas del Equipo</h2>
+        <span className="font-mono text-xs uppercase tracking-widest text-text-primary border border-border-heavy px-2 py-1">
+          {activeMatches.length} Activas
         </span>
       </div>
 
       {groups.length === 0 ? (
-        <div
-          className="rounded-xl p-8 text-center"
-          style={{ backgroundColor: '#ffffff', border: '1px solid #e5e5e5', boxShadow: '0 1px 3px 0 rgba(0,0,0,0.06)' }}
-        >
-          <p className="text-sm" style={{ color: '#6b7280' }}>No hay acciones pendientes para el equipo.</p>
+        <div className="border border-border-light p-8 text-center bg-bg-elevated">
+          <p className="font-mono text-xs uppercase tracking-widest text-text-secondary">No hay acciones pendientes para el equipo.</p>
         </div>
       ) : (
-        <div className="space-y-6">
+        <div className="grid gap-px bg-border-heavy border border-border-heavy sm:grid-cols-2 lg:grid-cols-2">
           {groups.map((group) => (
-            <div key={group.name}>
+            <div key={group.name} className="bg-bg-primary flex flex-col">
               {/* Team member header */}
-              <div className="mb-3 flex items-center gap-3">
-                <div
-                  className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold text-white select-none"
-                  style={{ backgroundColor: '#1E40AF' }}
-                  aria-hidden="true"
-                >
-                  {getInitials(group.name)}
+              <div className="p-4 border-b border-border-heavy bg-bg-elevated flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-2 h-6 bg-text-primary"></div>
+                  <span className="font-sans text-lg font-bold text-text-primary">{group.name}</span>
                 </div>
-                <div>
-                  <span className="text-sm font-semibold" style={{ color: '#1a1a1a' }}>{group.name}</span>
-                  <span className="ml-2 text-xs" style={{ color: '#9ca3af' }}>
-                    {group.pendingCount} {group.pendingCount === 1 ? 'pendiente' : 'pendientes'}
-                  </span>
-                </div>
+                <span className="font-mono text-xs font-bold px-1.5 py-0.5 border border-border-light text-text-secondary">
+                  {group.pendingCount}
+                </span>
               </div>
 
-              {/* Action cards */}
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {/* Action list */}
+              <div className="flex flex-col flex-1 divide-y divide-border-light">
                 {group.matches.map((match) => {
                   const overdue = isOverdue(match.deadline)
-                  const statusStyle = STATUS_STYLES[match.status]
                   return (
-                    <div
-                      key={match.id}
-                      className="rounded-xl p-4 transition-shadow duration-200 hover:shadow-md cursor-default"
-                      style={{
-                        backgroundColor: '#ffffff',
-                        border: `1px solid ${overdue ? '#fecaca' : '#e5e5e5'}`,
-                        boxShadow: '0 1px 3px 0 rgba(0,0,0,0.06)',
-                      }}
-                    >
-                      {/* Card header: client + priority */}
-                      <div className="mb-2 flex items-start justify-between gap-2">
-                        <div className="min-w-0">
-                          <p className="text-sm font-semibold truncate" style={{ color: '#1a1a1a' }}>
+                    <div key={match.id} className="p-4 bg-bg-elevated hover:bg-bg-secondary transition-colors group">
+                      <div className="flex justify-between items-start mb-2">
+                        <div className="pr-4">
+                          <p className="font-serif text-lg font-bold text-text-primary leading-tight">
                             {match.clientName}
                           </p>
-                          <p className="text-xs font-medium truncate mt-0.5" style={{ color: '#1E40AF' }}>
+                          <p className="font-sans text-xs font-medium text-text-secondary mt-1 line-clamp-1">
                             {match.regulatoryTitle}
                           </p>
                         </div>
                         <PriorityBadge priority={match.priority} />
                       </div>
 
-                      {/* Action */}
-                      <p className="mb-3 text-xs leading-relaxed line-clamp-2" style={{ color: '#6b7280' }} title={match.requiredAction}>
+                      <p className="mb-4 font-sans text-sm text-text-primary line-clamp-2">
                         {match.requiredAction}
                       </p>
 
-                      {/* Footer: deadline + status */}
-                      <div className="flex items-center justify-between gap-2">
-                        {match.deadline ? (
-                          <span className="text-xs font-medium" style={{ color: overdue ? '#ef4444' : '#6b7280' }}>
-                            {overdue && (
-                              <svg className="inline mr-1 -mt-0.5" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
-                                <circle cx="12" cy="12" r="10" />
-                                <line x1="12" y1="8" x2="12" y2="12" />
-                                <line x1="12" y1="16" x2="12.01" y2="16" />
-                              </svg>
-                            )}
-                            {formatDeadline(match.deadline)}
-                          </span>
-                        ) : (
-                          <span className="text-xs" style={{ color: '#9ca3af' }}>Sin fecha</span>
-                        )}
-                        <span
-                          className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap"
-                          style={{ backgroundColor: statusStyle.bg, color: statusStyle.text }}
-                        >
+                      <div className="flex items-center justify-between pt-3 border-t border-dashed border-border-light mt-auto">
+                        <span className={`font-mono text-[10px] uppercase tracking-widest ${overdue ? 'text-accent-danger font-bold' : 'text-text-secondary'}`}>
+                          {overdue ? '¡VENCIDO! ' : 'Vence '} {formatDeadline(match.deadline)}
+                        </span>
+                        <span className={`font-mono text-[10px] uppercase tracking-widest px-1.5 py-0.5 border ${STATUS_STYLES[match.status]}`}>
                           {STATUS_LABELS[match.status]}
                         </span>
                       </div>

@@ -106,75 +106,46 @@ export default function ClientFormModal({ client, onClose, onSaved }: ClientForm
     }
   }
 
-  const inputStyle: React.CSSProperties = {
-    backgroundColor: '#ffffff',
-    border: '1px solid #d1d5db',
-    borderRadius: '8px',
-    padding: '8px 12px',
-    fontSize: '14px',
-    color: '#1a1a1a',
-    width: '100%',
-    outline: 'none',
-    transition: 'border-color 200ms',
-  }
-
-  const labelStyle: React.CSSProperties = {
-    display: 'block',
-    fontSize: '12px',
-    fontWeight: 600,
-    color: '#6b7280',
-    marginBottom: '4px',
-    textTransform: 'uppercase',
-    letterSpacing: '0.05em',
-  }
-
   return (
     <dialog
       ref={dialogRef}
       onClick={handleBackdropClick}
       onClose={onClose}
       className="fixed inset-0 z-50 m-0 h-full w-full max-h-full max-w-full bg-transparent p-0"
-      style={{ backgroundColor: 'transparent' }}
     >
       {/* Backdrop */}
-      <div className="flex h-full w-full items-center justify-center p-4" style={{ backgroundColor: 'rgba(0,0,0,0.4)' }}>
+      <div className="flex h-full w-full items-center justify-center p-4 bg-bg-dark/80 backdrop-blur-sm">
         {/* Modal */}
         <div
-          className="w-full max-w-lg overflow-hidden rounded-2xl shadow-xl"
-          style={{ backgroundColor: '#ffffff' }}
+          className="w-full max-w-lg overflow-hidden border-[3px] border-border-heavy bg-bg-primary shadow-[12px_12px_0_0_rgba(10,10,10,1)]"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
-          <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: '1px solid #e5e5e5' }}>
-            <h2 className="text-lg font-bold" style={{ color: '#1a1a1a' }}>
-              {isEdit ? 'Editar cliente' : 'Nuevo cliente'}
+          <div className="flex items-center justify-between px-6 py-4 border-b-2 border-border-heavy bg-bg-elevated">
+            <h2 className="font-serif text-2xl font-bold uppercase tracking-tight text-text-primary">
+              {isEdit ? 'Editar Cliente' : 'Nuevo Cliente'}
             </h2>
             <button
               onClick={onClose}
-              className="flex h-8 w-8 items-center justify-center rounded-lg transition-colors cursor-pointer"
-              style={{ color: '#9ca3af' }}
-              onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#f5f5f4' }}
-              onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent' }}
+              className="font-mono text-sm uppercase tracking-widest text-text-primary border border-border-heavy hover:bg-text-primary hover:text-bg-elevated transition-colors px-2 py-1"
               aria-label="Cerrar"
             >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
-              </svg>
+              [X]
             </button>
           </div>
 
           {/* Form */}
-          <form onSubmit={handleSubmit} className="px-6 py-5 space-y-4 max-h-[70vh] overflow-y-auto">
+          <form onSubmit={handleSubmit} className="px-6 py-5 space-y-5 max-h-[70vh] overflow-y-auto">
             {error && (
-              <div className="rounded-lg px-4 py-3 text-sm font-medium" style={{ backgroundColor: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca' }}>
-                {error}
+              <div className="p-3 font-mono text-xs font-bold text-accent-danger border border-accent-danger bg-accent-danger-bg uppercase">
+                ERROR: {error}
               </div>
             )}
 
             {/* CIF + Name */}
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-3 gap-5">
               <div>
-                <label style={labelStyle} htmlFor="cif">CIF / NIF</label>
+                <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="cif">CIF / NIF</label>
                 <input
                   id="cif"
                   type="text"
@@ -183,148 +154,127 @@ export default function ClientFormModal({ client, onClose, onSaved }: ClientForm
                   placeholder="B12345678"
                   required
                   maxLength={9}
-                  style={inputStyle}
-                  onFocus={(e) => { e.currentTarget.style.borderColor = '#1E40AF' }}
-                  onBlur={(e) => { e.currentTarget.style.borderColor = '#d1d5db' }}
+                  className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-mono text-sm text-text-primary outline-none transition-colors"
                 />
               </div>
               <div className="col-span-2">
-                <label style={labelStyle} htmlFor="name">Nombre</label>
+                <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="name">Nombre</label>
                 <input
                   id="name"
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Empresa Ejemplo S.L."
+                  placeholder="Sindicada Co."
                   required
-                  style={inputStyle}
-                  onFocus={(e) => { e.currentTarget.style.borderColor = '#1E40AF' }}
-                  onBlur={(e) => { e.currentTarget.style.borderColor = '#d1d5db' }}
+                  className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-sans text-sm text-text-primary outline-none transition-colors"
                 />
               </div>
             </div>
 
             {/* Entity type + Tax regime */}
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-5">
               <div>
-                <label style={labelStyle} htmlFor="entityType">Tipo de entidad</label>
+                <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="entityType">Tipo de entidad</label>
                 <select
                   id="entityType"
                   value={entityType}
                   onChange={(e) => setEntityType(e.target.value)}
-                  style={{ ...inputStyle, cursor: 'pointer' }}
-                  onFocus={(e) => { e.currentTarget.style.borderColor = '#1E40AF' }}
-                  onBlur={(e) => { e.currentTarget.style.borderColor = '#d1d5db' }}
+                  className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-sans text-sm text-text-primary outline-none transition-colors cursor-pointer"
                 >
-                  <option value="">— Seleccionar —</option>
+                  <option value="">— SELECCIONAR —</option>
                   {ENTITY_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
                 </select>
               </div>
               <div>
-                <label style={labelStyle} htmlFor="taxRegime">Régimen fiscal</label>
+                <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="taxRegime">Régimen fiscal</label>
                 <select
                   id="taxRegime"
                   value={taxRegime}
                   onChange={(e) => setTaxRegime(e.target.value)}
-                  style={{ ...inputStyle, cursor: 'pointer' }}
-                  onFocus={(e) => { e.currentTarget.style.borderColor = '#1E40AF' }}
-                  onBlur={(e) => { e.currentTarget.style.borderColor = '#d1d5db' }}
+                  className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-sans text-sm text-text-primary outline-none transition-colors cursor-pointer"
                 >
-                  <option value="">— Seleccionar —</option>
+                  <option value="">— SELECCIONAR —</option>
                   {TAX_REGIMES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
                 </select>
               </div>
             </div>
 
             {/* Provincia + CCAA */}
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-5">
               <div>
-                <label style={labelStyle} htmlFor="provincia">Provincia</label>
+                <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="provincia">Provincia</label>
                 <input
                   id="provincia"
                   type="text"
                   value={provincia}
                   onChange={(e) => setProvincia(e.target.value)}
                   placeholder="Madrid"
-                  style={inputStyle}
-                  onFocus={(e) => { e.currentTarget.style.borderColor = '#1E40AF' }}
-                  onBlur={(e) => { e.currentTarget.style.borderColor = '#d1d5db' }}
+                  className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-sans text-sm text-text-primary outline-none transition-colors"
                 />
               </div>
               <div>
-                <label style={labelStyle} htmlFor="comunidad">Comunidad autónoma</label>
+                <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="comunidad">CCAA</label>
                 <select
                   id="comunidad"
                   value={comunidad}
                   onChange={(e) => setComunidad(e.target.value)}
-                  style={{ ...inputStyle, cursor: 'pointer' }}
-                  onFocus={(e) => { e.currentTarget.style.borderColor = '#1E40AF' }}
-                  onBlur={(e) => { e.currentTarget.style.borderColor = '#d1d5db' }}
+                  className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-sans text-sm text-text-primary outline-none transition-colors cursor-pointer"
                 >
-                  <option value="">— Seleccionar —</option>
+                  <option value="">— SELECCIONAR —</option>
                   {COMUNIDADES.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
               </div>
             </div>
 
             {/* Convenio + Employees */}
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-3 gap-5">
               <div className="col-span-2">
-                <label style={labelStyle} htmlFor="convenio">Convenio colectivo</label>
+                <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="convenio">Convenio colectivo</label>
                 <input
                   id="convenio"
                   type="text"
                   value={convenioColectivo}
                   onChange={(e) => setConvenioColectivo(e.target.value)}
-                  placeholder="Hostelería de Cataluña"
-                  style={inputStyle}
-                  onFocus={(e) => { e.currentTarget.style.borderColor = '#1E40AF' }}
-                  onBlur={(e) => { e.currentTarget.style.borderColor = '#d1d5db' }}
+                  placeholder="Comercio del Metal"
+                  className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-sans text-sm text-text-primary outline-none transition-colors"
                 />
               </div>
               <div>
-                <label style={labelStyle} htmlFor="employees">Empleados</label>
+                <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="employees">Empleados</label>
                 <input
                   id="employees"
                   type="number"
                   min={0}
                   value={numEmployees}
                   onChange={(e) => setNumEmployees(parseInt(e.target.value) || 0)}
-                  style={inputStyle}
-                  onFocus={(e) => { e.currentTarget.style.borderColor = '#1E40AF' }}
-                  onBlur={(e) => { e.currentTarget.style.borderColor = '#d1d5db' }}
+                  className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-sans text-sm text-text-primary outline-none transition-colors"
                 />
               </div>
             </div>
 
             {/* CNAE codes */}
             <div>
-              <label style={labelStyle} htmlFor="cnae">Códigos CNAE</label>
+              <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="cnae">Códigos CNAE</label>
               <input
                 id="cnae"
                 type="text"
                 value={cnaeInput}
                 onChange={(e) => setCnaeInput(e.target.value)}
-                placeholder="6200, 6900, 8621 (separados por coma)"
-                style={inputStyle}
-                onFocus={(e) => { e.currentTarget.style.borderColor = '#1E40AF' }}
-                onBlur={(e) => { e.currentTarget.style.borderColor = '#d1d5db' }}
+                placeholder="6200, 6900"
+                className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-mono text-sm text-text-primary outline-none transition-colors"
               />
-              <p className="mt-1 text-xs" style={{ color: '#9ca3af' }}>
-                Separa los códigos con comas
+              <p className="mt-1 font-mono text-[9px] uppercase tracking-widest text-text-secondary">
+                SEPARAR CON COMAS
               </p>
             </div>
           </form>
 
           {/* Footer */}
-          <div className="flex items-center justify-end gap-3 px-6 py-4" style={{ borderTop: '1px solid #e5e5e5' }}>
+          <div className="flex items-center justify-end gap-4 px-6 py-4 border-t-2 border-border-heavy bg-bg-elevated">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg px-4 py-2 text-sm font-medium transition-colors cursor-pointer"
-              style={{ color: '#6b7280', backgroundColor: '#f5f5f4' }}
-              onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#e5e5e5' }}
-              onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#f5f5f4' }}
+              className="font-mono text-xs uppercase tracking-widest font-bold text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
             >
               Cancelar
             </button>
@@ -336,12 +286,9 @@ export default function ClientFormModal({ client, onClose, onSaved }: ClientForm
                 const form = dialogRef.current?.querySelector('form')
                 form?.requestSubmit()
               }}
-              className="rounded-lg px-5 py-2 text-sm font-semibold text-white transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-              style={{ backgroundColor: '#1E40AF' }}
-              onMouseEnter={(e) => { if (!saving) e.currentTarget.style.backgroundColor = '#1e3a8a' }}
-              onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#1E40AF' }}
+              className="bg-text-primary text-bg-elevated font-mono text-xs font-bold uppercase tracking-widest px-6 py-3 border border-text-primary hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer disabled:opacity-50"
             >
-              {saving ? 'Guardando...' : isEdit ? 'Guardar cambios' : 'Crear cliente'}
+              {saving ? 'PROCESANDO...' : isEdit ? 'ACTUALIZAR DATOS' : 'CREAR EXPEDIENTE'}
             </button>
           </div>
         </div>

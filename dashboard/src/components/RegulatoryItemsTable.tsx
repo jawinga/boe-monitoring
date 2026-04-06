@@ -1,20 +1,19 @@
 import type { RegulatoryItem } from '@/lib/mock-data'
 import PriorityBadge from './PriorityBadge'
 
-const SECTION_STYLES: Record<string, { bg: string; text: string }> = {
-  I:   { bg: '#1E40AF', text: '#ffffff' },
-  II:  { bg: '#dbeafe', text: '#1e40af' },
-  III: { bg: '#f5f5f4', text: '#6b7280' },
+const SECTION_STYLES: Record<string, string> = {
+  I:   'border-text-primary font-bold text-text-primary',
+  II:  'border-border-heavy text-text-primary',
+  III: 'border-border-light text-text-secondary',
 }
 
 function SectionBadge({ section }: { section: string }) {
   const s = SECTION_STYLES[section] ?? SECTION_STYLES['III']
   return (
     <span
-      className="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-bold"
-      style={{ backgroundColor: s.bg, color: s.text }}
+      className={`inline-flex items-center font-mono text-[10px] border px-1 ${s}`}
     >
-      {section}
+      SR.{section}
     </span>
   )
 }
@@ -27,72 +26,59 @@ function formatDate(iso: string | null) {
 export default function RegulatoryItemsTable({ items }: { items: RegulatoryItem[] }) {
   return (
     <section>
-      <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-lg font-semibold" style={{ color: '#1a1a1a' }}>Normativa publicada hoy</h2>
-        <span
-          className="rounded-full px-3 py-1 text-xs font-medium"
-          style={{ backgroundColor: '#f5f5f4', color: '#6b7280' }}
-        >
-          {items.length} items
+      <div className="mb-4 flex items-center justify-between border-b-2 border-border-heavy pb-4">
+        <h2 className="font-serif text-3xl font-bold tracking-tight text-text-primary uppercase">Edición de Hoy</h2>
+        <span className="font-mono text-[10px] uppercase font-bold text-text-primary border border-border-heavy px-2 py-1">
+          {items.length} DISPOSICIONES
         </span>
       </div>
 
       {items.length === 0 ? (
-        <div
-          className="rounded-xl p-8 text-center"
-          style={{ backgroundColor: '#ffffff', border: '1px solid #e5e5e5', boxShadow: '0 1px 3px 0 rgba(0,0,0,0.06)' }}
-        >
-          <p className="text-sm" style={{ color: '#6b7280' }}>No se han publicado disposiciones hoy.</p>
+        <div className="border border-dashed border-border-heavy bg-bg-elevated p-12 text-center">
+          <p className="font-mono text-xs font-bold uppercase tracking-widest text-text-secondary">SIN PUBLICACIONES PENDIENTES</p>
         </div>
       ) : (
-        <div
-          className="overflow-hidden rounded-xl"
-          style={{ backgroundColor: '#ffffff', border: '1px solid #e5e5e5', boxShadow: '0 1px 3px 0 rgba(0,0,0,0.06)' }}
-        >
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr style={{ borderBottom: '1px solid #e5e5e5', backgroundColor: '#fafafa' }}>
-                  {['Referencia', 'Sec.', 'Departamento', 'Título', 'Prioridad', 'F. efectiva'].map((h) => (
-                    <th
-                      key={h}
-                      scope="col"
-                      className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide"
-                      style={{ color: '#9ca3af' }}
-                    >
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((item) => (
-                  <tr
-                    key={item.id}
-                    className="transition-colors cursor-default"
-                    style={{ borderBottom: '1px solid #f5f5f4' }}
-                    onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#fafafa' }}
-                    onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent' }}
+        <div className="overflow-x-auto border-2 border-border-heavy bg-bg-elevated">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b-2 border-border-heavy bg-bg-primary">
+                {['Ref.', 'Sc.', 'Ministerio', 'Sumario Legislativo', 'Prio.', 'Entrada en vigor'].map((h) => (
+                  <th
+                    key={h}
+                    scope="col"
+                    className="whitespace-nowrap px-4 py-3 font-mono text-[10px] font-bold uppercase tracking-widest text-text-secondary border-r border-border-light last:border-0"
                   >
-                    <td className="whitespace-nowrap px-4 py-3 font-mono text-xs" style={{ color: '#1E40AF' }}>
-                      {item.boeRef}
-                    </td>
-                    <td className="px-4 py-3"><SectionBadge section={item.section} /></td>
-                    <td className="whitespace-nowrap px-4 py-3 text-xs" style={{ color: '#6b7280' }}>{item.department}</td>
-                    <td className="px-4 py-3 max-w-xs">
-                      <span className="line-clamp-2" style={{ color: '#1a1a1a' }} title={item.title}>
-                        {item.title}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3"><PriorityBadge priority={item.priority} /></td>
-                    <td className="whitespace-nowrap px-4 py-3 text-xs" style={{ color: '#6b7280' }}>
-                      {formatDate(item.effectiveDate)}
-                    </td>
-                  </tr>
+                    {h}
+                  </th>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border-light bg-bg-elevated">
+              {items.map((item) => (
+                <tr
+                  key={item.id}
+                  className="transition-colors hover:bg-bg-secondary group"
+                >
+                  <td className="whitespace-nowrap px-4 py-4 font-mono text-xs font-bold text-text-primary border-r border-border-light border-l-[3px] border-l-transparent hover:border-l-text-primary cursor-default">
+                    {item.boeRef}
+                  </td>
+                  <td className="px-4 py-4 border-r border-border-light text-center"><SectionBadge section={item.section} /></td>
+                  <td className="px-4 py-4 font-sans text-xs uppercase tracking-wide text-text-secondary border-r border-border-light max-w-[120px] truncate" title={item.department}>
+                    {item.department.replace('Ministerio de ', 'M. ')} {/* Abbreviate */}
+                  </td>
+                  <td className="px-4 py-4 max-w-md border-r border-border-light">
+                    <span className="line-clamp-2 font-serif text-lg font-bold leading-tight text-text-primary" title={item.title}>
+                      {item.title}
+                    </span>
+                  </td>
+                  <td className="px-4 py-4 border-r border-border-light text-center"><PriorityBadge priority={item.priority} /></td>
+                  <td className="whitespace-nowrap px-4 py-4 font-mono text-xs text-text-primary font-bold text-center">
+                    {formatDate(item.effectiveDate)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
     </section>

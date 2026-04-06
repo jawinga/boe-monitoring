@@ -1,18 +1,17 @@
 import type { Priority } from '@/lib/mock-data'
 
-const STYLES: Record<Priority, { bg: string; text: string; border: string }> = {
-  alta:        { bg: '#fef3c7', text: '#92400e', border: '#fde68a' },
-  media:       { bg: '#dbeafe', text: '#1e40af', border: '#bfdbfe' },
-  baja:        { bg: '#d1fae5', text: '#065f46', border: '#a7f3d0' },
-  informativa: { bg: '#f5f5f4', text: '#6b7280', border: '#e5e5e5' },
+const STYLES: Record<Priority, string> = {
+  alta:        'border-text-primary bg-text-primary text-bg-primary',
+  media:       'border-text-primary bg-bg-primary text-text-primary',
+  baja:        'border-border-heavy border-dashed bg-bg-primary text-text-secondary',
+  informativa: 'border-transparent bg-transparent text-text-muted',
 }
 
 export default function PriorityBadge({ priority }: { priority: Priority }) {
-  const s = STYLES[priority]
+  const customClass = STYLES[priority]
   return (
     <span
-      className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold"
-      style={{ backgroundColor: s.bg, color: s.text, border: `1px solid ${s.border}` }}
+      className={`inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono font-bold uppercase tracking-widest border ${customClass}`}
       role="status"
       aria-label={`Prioridad: ${priority}`}
     >

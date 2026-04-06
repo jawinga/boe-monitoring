@@ -27,33 +27,59 @@ export default async function Home() {
   })
 
   return (
-    <main className="min-h-screen" style={{ backgroundColor: '#fafafa' }}>
+    <main className="min-h-screen border-t-[8px] border-border-heavy">
       <Navbar user={{ email: user.email, fullName: user.fullName, role: user.role }} />
 
-      <div className="mx-auto max-w-[1100px] space-y-8 px-6 py-8">
-        {/* Morning header */}
-        <header>
-          <h1 className="text-2xl font-bold" style={{ color: '#1a1a1a', lineHeight: 1.2 }}>
-            Buenos días{user.fullName ? `, ${user.fullName.split(' ')[0]}` : ''}
-          </h1>
-          <p className="mt-1.5 text-sm capitalize" style={{ color: '#9ca3af' }}>
-            {dateLabel}
-          </p>
-          <p className="mt-0.5 text-sm" style={{ color: '#6b7280' }}>
-            {stats.boeItemsToday} disposiciones publicadas
-            {' · '}
-            {stats.pendingActions} requieren acción
-            {' · '}
-            {stats.dueThisWeek > 0
-              ? `${stats.dueThisWeek} vencen esta semana`
-              : 'Sin vencimientos esta semana'}
-          </p>
+      <div className="mx-auto max-w-[1200px] px-6 py-12">
+        <header className="mb-12 border-b-2 border-border-heavy pb-6">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+              <p className="font-mono text-xs uppercase tracking-widest text-text-secondary mb-3">
+                Edición Diaria · {dateLabel}
+              </p>
+              <h1 className="font-serif text-5xl md:text-6xl font-bold tracking-tight text-text-primary">
+                Buenos días{user.fullName ? `, ${user.fullName.split(' ')[0]}` : ''}.
+              </h1>
+            </div>
+            
+            <div className="text-right font-mono text-sm uppercase text-text-secondary md:max-w-[250px]">
+              <p className="border-l border-border-light pl-4 py-1">
+                {stats.boeItemsToday} disposiciones / <span className="font-bold text-text-primary">{stats.pendingActions} acciones req.</span> 
+              </p>
+            </div>
+          </div>
         </header>
 
-        <UrgentBanner matches={matches} />
-        <StatsRow stats={stats} />
-        <TeamActions matches={matches} />
-        <RegulatoryHighlights items={regulatoryItems} />
+        <div className="mb-8">
+          <UrgentBanner matches={matches} />
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
+          {/* Main Column */}
+          <div className="lg:col-span-8 flex flex-col gap-12">
+            <section>
+              <h2 className="font-sans text-xs uppercase tracking-widest border-b border-border-heavy pb-2 mb-6 text-text-primary font-bold">
+                Métricas Clave
+              </h2>
+              <StatsRow stats={stats} />
+            </section>
+            
+            <section>
+              <h2 className="font-sans text-xs uppercase tracking-widest border-b border-border-heavy pb-2 mb-6 text-text-primary font-bold">
+                Acciones de Equipo
+              </h2>
+              <TeamActions matches={matches} />
+            </section>
+          </div>
+
+          {/* Sidebar */}
+          <aside className="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-border-heavy pt-8 lg:pt-0 lg:pl-8">
+            <h2 className="font-sans text-xs uppercase tracking-widest border-b border-border-heavy pb-2 mb-6 text-text-primary font-bold">
+              Titulares Regulatorios
+            </h2>
+            <RegulatoryHighlights items={regulatoryItems} />
+          </aside>
+        </div>
       </div>
 
       <Footer />

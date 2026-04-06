@@ -33,14 +33,13 @@ export default function UserMenu({ email, fullName, role }: UserMenuProps) {
   const initials = getInitials(fullName, email)
 
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex items-center gap-4">
       <div className="hidden text-right lg:block">
-        <p className="text-xs font-medium" style={{ color: '#1a1a1a' }}>{fullName ?? email}</p>
-        <p className="text-[10px]" style={{ color: '#9ca3af' }}>{role === 'admin' ? 'Admin' : 'Miembro'}</p>
+        <p className="font-serif text-lg font-bold leading-none text-text-primary capitalize">{fullName ?? email.split('@')[0]}</p>
+        <p className="font-mono text-[10px] uppercase tracking-widest text-text-secondary mt-1">{role === 'admin' ? 'Admin' : 'Miembro'}</p>
       </div>
       <div
-        className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold text-white cursor-default select-none"
-        style={{ backgroundColor: '#1E40AF' }}
+        className="flex h-10 w-10 items-center justify-center font-mono text-sm font-bold text-bg-primary bg-text-primary border border-border-heavy cursor-default select-none transition-transform hover:scale-105"
         title={email}
         aria-label={`Usuario: ${fullName ?? email}`}
       >
@@ -48,16 +47,7 @@ export default function UserMenu({ email, fullName, role }: UserMenuProps) {
       </div>
       <button
         onClick={handleSignOut}
-        className="rounded-md px-2 py-1 text-xs font-medium transition-colors cursor-pointer"
-        style={{ color: '#6b7280' }}
-        onMouseEnter={(e) => {
-          e.currentTarget.style.backgroundColor = '#f5f5f4'
-          e.currentTarget.style.color = '#1a1a1a'
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.style.backgroundColor = 'transparent'
-          e.currentTarget.style.color = '#6b7280'
-        }}
+        className="font-mono text-[10px] font-bold uppercase tracking-widest text-text-primary border-b border-text-primary hover:text-accent-danger hover:border-accent-danger transition-colors cursor-pointer ml-2"
       >
         Salir
       </button>

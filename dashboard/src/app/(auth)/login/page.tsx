@@ -20,7 +20,7 @@ export default function LoginPage() {
     const { error } = await supabase.auth.signInWithPassword({ email, password })
 
     if (error) {
-      setError('Credenciales incorrectas. Verifica tu email y contraseña.')
+      setError('CREDENCIALES DENEGADAS. VERIFIQUE IDENTIDAD.')
       setLoading(false)
       return
     }
@@ -30,101 +30,74 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="w-full max-w-sm">
-      {/* Logo */}
-      <div className="mb-8 text-center">
-        <div
-          className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl"
-          style={{ backgroundColor: '#1E40AF' }}
-          aria-hidden="true"
-        >
-          <svg width="24" height="24" viewBox="0 0 18 18" fill="none">
-            <circle cx="9" cy="9" r="7" stroke="white" strokeWidth="2" />
-            <circle cx="9" cy="9" r="3.5" fill="white" fillOpacity="0.85" />
-          </svg>
-        </div>
-        <h1 className="text-2xl font-bold" style={{ color: '#1a1a1a', lineHeight: 1.2 }}>
-          <span>Ope</span>
-          <span style={{ color: '#1E40AF' }}>flux</span>
-        </h1>
-        <p className="mt-1.5 text-sm" style={{ color: '#6b7280' }}>Inicia sesión en tu cuenta</p>
-      </div>
+    <div className="w-full max-w-sm border-[3px] border-border-heavy bg-bg-elevated shadow-[16px_16px_0_0_rgba(10,10,10,1)] p-8 relative">
+       {/* Decorative Lines */}
+       <div className="absolute top-0 left-0 w-full h-[6px] bg-text-primary"></div>
+       
+       {/* Logo section */}
+       <div className="mb-10 text-left border-b-2 border-border-heavy pb-6">
+         <div className="font-mono text-[10px] font-bold text-text-secondary mb-2 tracking-widest uppercase">
+           Acceso Restringido
+         </div>
+         <h1 className="font-serif text-4xl font-bold tracking-tight text-text-primary">
+            OPE<span className="font-italic opacity-70">FLUX</span>
+         </h1>
+       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {error && (
-          <div
-            className="rounded-lg p-3 text-sm"
-            style={{ backgroundColor: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca' }}
-            role="alert"
-          >
-            {error}
-          </div>
-        )}
+       <form onSubmit={handleSubmit} className="space-y-6">
+         {error && (
+           <div className="font-mono text-xs font-bold text-accent-danger border border-accent-danger p-3 bg-accent-danger-bg uppercase tracking-wide">
+             [!] {error}
+           </div>
+         )}
 
-        <div>
-          <label htmlFor="email" className="block text-sm font-medium mb-1" style={{ color: '#374151' }}>
-            Email
-          </label>
-          <input
-            id="email"
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="block w-full rounded-lg px-3 py-2 text-sm transition-colors"
-            style={{
-              border: '1px solid #e5e5e5',
-              backgroundColor: '#ffffff',
-              color: '#1a1a1a',
-              outline: 'none',
-            }}
-            onFocus={(e) => { e.currentTarget.style.borderColor = '#1E40AF'; e.currentTarget.style.boxShadow = '0 0 0 3px rgba(30,64,175,0.1)' }}
-            onBlur={(e) => { e.currentTarget.style.borderColor = '#e5e5e5'; e.currentTarget.style.boxShadow = 'none' }}
-            placeholder="tu@email.com"
-          />
-        </div>
+         <div>
+           <label htmlFor="email" className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1.5">
+             Identificador_Email
+           </label>
+           <input
+             id="email"
+             type="email"
+             required
+             value={email}
+             onChange={(e) => setEmail(e.target.value)}
+             className="w-full bg-bg-primary border border-border-light focus:border-border-heavy p-3 font-mono text-sm text-text-primary outline-none transition-colors"
+             placeholder="operador@firma.es"
+           />
+         </div>
 
-        <div>
-          <label htmlFor="password" className="block text-sm font-medium mb-1" style={{ color: '#374151' }}>
-            Contraseña
-          </label>
-          <input
-            id="password"
-            type="password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="block w-full rounded-lg px-3 py-2 text-sm transition-colors"
-            style={{
-              border: '1px solid #e5e5e5',
-              backgroundColor: '#ffffff',
-              color: '#1a1a1a',
-              outline: 'none',
-            }}
-            onFocus={(e) => { e.currentTarget.style.borderColor = '#1E40AF'; e.currentTarget.style.boxShadow = '0 0 0 3px rgba(30,64,175,0.1)' }}
-            onBlur={(e) => { e.currentTarget.style.borderColor = '#e5e5e5'; e.currentTarget.style.boxShadow = 'none' }}
-            placeholder="••••••••"
-          />
-        </div>
+         <div>
+           <label htmlFor="password" className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1.5">
+             Clave_Acceso
+           </label>
+           <input
+             id="password"
+             type="password"
+             required
+             value={password}
+             onChange={(e) => setPassword(e.target.value)}
+             className="w-full bg-bg-primary border border-border-light focus:border-border-heavy p-3 font-mono text-sm text-text-primary outline-none tracking-widest transition-colors"
+             placeholder="••••••••"
+           />
+         </div>
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-          style={{ backgroundColor: '#1E40AF' }}
-          onMouseEnter={(e) => { if (!loading) e.currentTarget.style.backgroundColor = '#1e3a8a' }}
-          onMouseLeave={(e) => { if (!loading) e.currentTarget.style.backgroundColor = '#1E40AF' }}
-        >
-          {loading ? 'Iniciando sesión...' : 'Iniciar sesión'}
-        </button>
-      </form>
+         <button
+           type="submit"
+           disabled={loading}
+           className="w-full bg-text-primary text-bg-elevated font-mono text-sm font-bold uppercase tracking-widest py-3 border border-text-primary hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer mt-4"
+         >
+           {loading ? 'VERIFICANDO...' : 'INICIAR SESIÓN'}
+         </button>
+       </form>
 
-      <p className="mt-6 text-center text-sm" style={{ color: '#6b7280' }}>
-        ¿No tienes cuenta?{' '}
-        <a href="/register" className="font-medium" style={{ color: '#1E40AF' }}>
-          Regístrate
-        </a>
-      </p>
+       <div className="mt-8 pt-6 border-t border-dashed border-border-light text-center">
+         <p className="font-mono text-[10px] tracking-widest text-text-secondary uppercase">
+           ¿SIN IDENTIFICADOR? <br />
+           <a href="/register" className="text-text-primary font-bold border-b border-text-primary hover:border-transparent transition-colors mt-2 inline-block">
+             SOLICITAR ALTA
+           </a>
+         </p>
+       </div>
     </div>
   )
 }

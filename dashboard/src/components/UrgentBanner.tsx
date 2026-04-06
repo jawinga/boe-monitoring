@@ -54,24 +54,19 @@ export default function UrgentBanner({ matches }: { matches: ClientMatch[] }) {
   const dueThisWeekItems = urgentItems.filter((i) => !i.isOverdue)
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {overdueItems.length > 0 && (
-        <div
-          className="rounded-xl p-4"
-          style={{ backgroundColor: '#fef2f2', border: '1px solid #fecaca' }}
-        >
-          <div className="mb-3 flex items-center gap-2">
-            <span
-              className="flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold text-white"
-              style={{ backgroundColor: '#ef4444' }}
-            >
+        <div className="border-[2px] border-accent-danger bg-accent-danger-bg p-4 relative overflow-hidden">
+          <div className="absolute top-0 left-0 w-2 h-full bg-accent-danger"></div>
+          <div className="mb-4 flex items-center gap-3 pl-2">
+            <span className="font-mono text-xs font-bold text-accent-danger border border-accent-danger px-2 py-0.5">
               {overdueItems.length}
             </span>
-            <h3 className="text-sm font-semibold" style={{ color: '#991b1b' }}>
-              {overdueItems.length === 1 ? 'Acción vencida' : 'Acciones vencidas'}
+            <h3 className="font-serif text-xl font-bold text-accent-danger tracking-tight uppercase">
+              {overdueItems.length === 1 ? 'Acción Vencida' : 'Acciones Vencidas'}
             </h3>
           </div>
-          <div className="space-y-2">
+          <div className="flex flex-col gap-px bg-border-light border-y border-border-light">
             {overdueItems.map(({ match }) => (
               <UrgentItemRow key={match.id} match={match} variant="overdue" />
             ))}
@@ -80,22 +75,17 @@ export default function UrgentBanner({ matches }: { matches: ClientMatch[] }) {
       )}
 
       {dueThisWeekItems.length > 0 && (
-        <div
-          className="rounded-xl p-4"
-          style={{ backgroundColor: '#fffbeb', border: '1px solid #fde68a' }}
-        >
-          <div className="mb-3 flex items-center gap-2">
-            <span
-              className="flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold text-white"
-              style={{ backgroundColor: '#f59e0b' }}
-            >
+        <div className="border-[2px] border-accent-warning bg-accent-warning-bg p-4 relative overflow-hidden">
+          <div className="absolute top-0 left-0 w-2 h-full bg-accent-warning"></div>
+          <div className="mb-4 flex items-center gap-3 pl-2">
+            <span className="font-mono text-xs font-bold text-accent-warning border border-accent-warning px-2 py-0.5">
               {dueThisWeekItems.length}
             </span>
-            <h3 className="text-sm font-semibold" style={{ color: '#92400e' }}>
-              {dueThisWeekItems.length === 1 ? 'Vence esta semana' : 'Vencen esta semana'}
+            <h3 className="font-serif text-xl font-bold text-accent-warning tracking-tight uppercase">
+              {dueThisWeekItems.length === 1 ? 'Vence Esta Semana' : 'Vencen Esta Semana'}
             </h3>
           </div>
-          <div className="space-y-2">
+          <div className="flex flex-col gap-px bg-border-light border-y border-border-light">
             {dueThisWeekItems.map(({ match, daysLeft }) => (
               <UrgentItemRow key={match.id} match={match} variant="warning" daysLeft={daysLeft} />
             ))}
@@ -115,27 +105,27 @@ function UrgentItemRow({
   variant: 'overdue' | 'warning'
   daysLeft?: number
 }) {
-  const deadlineColor = variant === 'overdue' ? '#dc2626' : '#d97706'
-
+  const isOverdue = variant === 'overdue'
+  
   return (
-    <div
-      className="flex items-center gap-3 rounded-lg px-3 py-2"
-      style={{ backgroundColor: 'rgba(255,255,255,0.65)' }}
-    >
-      <PriorityBadge priority={match.priority} />
-      <span className="text-sm font-medium" style={{ color: '#1a1a1a' }}>{match.clientName}</span>
-      <span className="hidden sm:inline" style={{ color: '#e5e5e5' }}>·</span>
-      <span className="hidden flex-1 truncate text-sm sm:inline" style={{ color: '#6b7280' }}>
-        {match.requiredAction}
-      </span>
-      <span className="ml-auto whitespace-nowrap text-xs font-semibold" style={{ color: deadlineColor }}>
-        {match.deadline && formatDeadline(match.deadline)}
-        {daysLeft !== undefined && daysLeft >= 0 && (
-          <span className="ml-1 font-normal" style={{ color: '#9ca3af' }}>
-            {daysLeft === 0 ? '(hoy)' : `(${daysLeft}d)`}
-          </span>
-        )}
-      </span>
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-bg-elevated px-4 py-3">
+      <div className="flex items-center gap-4">
+        <PriorityBadge priority={match.priority} />
+        <span className="font-serif font-bold text-text-primary text-xl leading-none pt-1">{match.clientName}</span>
+      </div>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between sm:justify-end gap-3 w-full sm:w-auto">
+        <span className="text-sm font-sans text-text-secondary truncate max-w-[200px] md:max-w-[400px]">
+          {match.requiredAction}
+        </span>
+        <span className={`font-mono whitespace-nowrap text-xs uppercase ml-auto sm:ml-4 border px-2 py-1 ${isOverdue ? 'text-accent-danger font-bold border-accent-danger bg-accent-danger-bg' : 'text-text-primary border-border-heavy'}`}>
+          {match.deadline && formatDeadline(match.deadline)}
+          {daysLeft !== undefined && daysLeft >= 0 && (
+            <span className="ml-2 font-normal opacity-75 inline-block border-l border-current pl-2">
+              {daysLeft === 0 ? 'HOY' : `${daysLeft}D`}
+            </span>
+          )}
+        </span>
+      </div>
     </div>
   )
 }

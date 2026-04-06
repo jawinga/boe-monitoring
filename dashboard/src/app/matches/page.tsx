@@ -9,18 +9,18 @@ import type { ClientMatch } from '@/lib/mock-data'
 
 // ─── Status config ────────────────────────────────────────────────────────────
 
-const STATUS_STYLES: Record<ClientMatch['status'], { bg: string; text: string }> = {
-  pendiente:  { bg: '#fef3c7', text: '#92400e' },
-  en_curso:   { bg: '#dbeafe', text: '#1e40af' },
-  completada: { bg: '#d1fae5', text: '#065f46' },
-  descartada: { bg: '#f5f5f4', text: '#6b7280' },
+const STATUS_STYLES: Record<ClientMatch['status'], string> = {
+  pendiente:  'bg-accent-warning text-bg-elevated border-accent-warning',
+  en_curso:   'bg-text-primary text-bg-elevated border-text-primary',
+  completada: 'bg-bg-elevated text-text-primary border-border-heavy',
+  descartada: 'bg-transparent text-text-muted border-border-light border-dashed',
 }
 
 const STATUS_LABELS: Record<ClientMatch['status'], string> = {
-  pendiente:  'Pendiente',
-  en_curso:   'En curso',
-  completada: 'Completada',
-  descartada: 'Descartada',
+  pendiente:  'Pdte.',
+  en_curso:   'Curso',
+  completada: 'Acl.',
+  descartada: 'X',
 }
 
 const ALL_STATUSES: ClientMatch['status'][] = ['pendiente', 'en_curso', 'completada', 'descartada']
@@ -54,14 +54,13 @@ function StatusSelect({
   onStatusChange: (matchId: string, newStatus: ClientMatch['status']) => void
 }) {
   const [open, setOpen] = useState(false)
-  const style = STATUS_STYLES[currentStatus]
+  const dropdownStyle = STATUS_STYLES[currentStatus]
 
   return (
     <div className="relative">
       <button
         onClick={() => setOpen(!open)}
-        className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap cursor-pointer transition-opacity hover:opacity-80"
-        style={{ backgroundColor: style.bg, color: style.text }}
+        className={`font-mono text-[9px] uppercase font-bold tracking-widest px-2 py-0.5 border flex items-center gap-1 cursor-pointer transition-colors ${dropdownStyle}`}
         aria-haspopup="listbox"
         aria-expanded={open}
       >
@@ -73,18 +72,13 @@ function StatusSelect({
 
       {open && (
         <>
-          {/* Backdrop */}
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-
-          {/* Dropdown */}
           <div
-            className="absolute right-0 top-full z-50 mt-1 w-40 overflow-hidden rounded-lg shadow-lg"
-            style={{ backgroundColor: '#ffffff', border: '1px solid #e5e5e5' }}
+            className="absolute right-0 top-full z-50 mt-1 w-32 border-2 border-border-heavy bg-bg-elevated shadow-[4px_4px_0_0_rgba(10,10,10,1)] divide-y divide-border-light"
             role="listbox"
-            aria-label="Cambiar estado"
           >
             {ALL_STATUSES.map((status) => {
-              const s = STATUS_STYLES[status]
+              const sStyle = STATUS_STYLES[status]
               const isActive = status === currentStatus
               return (
                 <button
@@ -92,24 +86,11 @@ function StatusSelect({
                   role="option"
                   aria-selected={isActive}
                   onClick={() => {
-                    if (status !== currentStatus) {
-                      onStatusChange(matchId, status)
-                    }
+                    if (!isActive) onStatusChange(matchId, status)
                     setOpen(false)
                   }}
-                  className="flex w-full items-center gap-2 px-3 py-2 text-xs font-medium transition-colors cursor-pointer"
-                  style={{
-                    color: isActive ? s.text : '#6b7280',
-                    backgroundColor: isActive ? s.bg : 'transparent',
-                  }}
-                  onMouseEnter={(e) => { if (!isActive) e.currentTarget.style.backgroundColor = '#f5f5f4' }}
-                  onMouseLeave={(e) => { if (!isActive) e.currentTarget.style.backgroundColor = 'transparent' }}
+                  className={`flex w-full px-3 py-2 text-[10px] font-mono uppercase font-bold tracking-widest cursor-pointer hover:bg-bg-secondary ${isActive ? 'bg-bg-secondary text-text-primary' : 'text-text-secondary'}`}
                 >
-                  <span
-                    className="h-2 w-2 rounded-full flex-shrink-0"
-                    style={{ backgroundColor: s.text }}
-                    aria-hidden="true"
-                  />
                   {STATUS_LABELS[status]}
                 </button>
               )
@@ -133,76 +114,43 @@ function MatchCard({
   const overdue = isOverdue(match.deadline) && match.status !== 'completada' && match.status !== 'descartada'
 
   return (
-    <div
-      className="rounded-xl p-5 transition-shadow duration-200 hover:shadow-md"
-      style={{
-        backgroundColor: '#ffffff',
-        border: `1px solid ${overdue ? '#fecaca' : '#e5e5e5'}`,
-        boxShadow: '0 1px 3px 0 rgba(0,0,0,0.06)',
-      }}
-    >
-      {/* Header */}
-      <div className="mb-2 flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-sm font-semibold truncate" style={{ color: '#1a1a1a' }}>
-            {match.clientName}
-          </p>
-          <p className="font-mono text-xs" style={{ color: '#9ca3af' }}>{match.clientCIF}</p>
+    <div className={`border-[2px] bg-bg-elevated flex flex-col justify-between transition-transform hover:-translate-y-1 ${overdue ? 'border-accent-danger shadow-[6px_6px_0_0_rgba(153,27,27,1)]' : 'border-border-heavy shadow-[6px_6px_0_0_rgba(10,10,10,1)]'}`}>
+      <div className="p-5">
+        <div className="mb-4 flex items-start justify-between gap-4">
+          <div className="min-w-0">
+             <h3 className="font-serif text-2xl font-bold leading-tight uppercase line-clamp-2" title={match.clientName}>
+              {match.clientName}
+            </h3>
+            <p className="font-mono text-sm border-b border-border-light inline-block pb-px mt-1">{match.clientCIF}</p>
+          </div>
+          <PriorityBadge priority={match.priority} />
         </div>
-        <PriorityBadge priority={match.priority} />
+
+        <p className="mb-4 text-xs font-bold font-sans text-text-primary uppercase tracking-wide border-l-2 border-text-primary pl-2 bg-bg-primary p-2">
+          {match.regulatoryTitle}
+        </p>
+
+        <p className="mb-6 text-sm font-sans text-text-secondary line-clamp-3 leading-relaxed">
+          {match.requiredAction}
+        </p>
       </div>
 
-      {/* Regulatory reference */}
-      <p className="mb-2 text-xs font-medium" style={{ color: '#1E40AF' }}>{match.regulatoryTitle}</p>
-
-      {/* Action */}
-      <p className="mb-4 text-sm leading-relaxed line-clamp-3" style={{ color: '#6b7280', lineHeight: 1.65 }}>
-        {match.requiredAction}
-      </p>
-
-      {/* Footer */}
-      <div
-        className="flex items-center justify-between gap-3 pt-3"
-        style={{ borderTop: '1px solid #f5f5f4' }}
-      >
-        <div className="flex items-center gap-3 text-xs min-w-0">
-          {/* Assignee */}
-          {match.assignedTo && (
-            <div className="flex items-center gap-1.5">
-              <div
-                className="flex h-5 w-5 items-center justify-center rounded-full text-[9px] font-bold text-white flex-shrink-0"
-                style={{ backgroundColor: '#1E40AF' }}
-                aria-hidden="true"
-              >
-                {match.assignedTo.split(' ').map((w) => w[0]).join('').slice(0, 2)}
-              </div>
-              <span className="truncate" style={{ color: '#6b7280' }}>{match.assignedTo}</span>
-            </div>
-          )}
-
-          {/* Deadline */}
-          {match.deadline && (
-            <span
-              className="font-medium flex-shrink-0"
-              style={{ color: overdue ? '#ef4444' : '#9ca3af' }}
-            >
-              {overdue && (
-                <svg className="inline mr-0.5 -mt-0.5" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
-                  <circle cx="12" cy="12" r="10" />
-                  <line x1="12" y1="8" x2="12" y2="12" />
-                  <line x1="12" y1="16" x2="12.01" y2="16" />
-                </svg>
-              )}
-              {formatDate(match.deadline)}
-            </span>
-          )}
-        </div>
-
-        <StatusSelect
-          matchId={match.id}
-          currentStatus={match.status}
-          onStatusChange={onStatusChange}
-        />
+      <div className="grid grid-cols-3 border-t-2 border-border-heavy bg-bg-primary divide-x divide-border-light text-[10px] uppercase font-mono font-bold tracking-widest">
+         <div className="p-2 flex flex-col justify-center items-center text-center">
+            <span className="text-text-muted mb-1">RSP</span>
+            <span className="text-text-primary truncate max-w-full" title={match.assignedTo}>{match.assignedTo.split(' ')[0]}</span>
+         </div>
+         <div className={`p-2 flex flex-col justify-center items-center text-center ${overdue ? 'bg-accent-danger text-bg-elevated' : ''}`}>
+            <span className={overdue ? 'text-bg-elevated opacity-80 mb-1' : 'text-text-muted mb-1'}>PLAZO</span>
+            <span className={overdue ? '' : 'text-text-primary'}>{formatDate(match.deadline)}</span>
+         </div>
+         <div className="p-2 flex justify-center items-center">
+            <StatusSelect
+              matchId={match.id}
+              currentStatus={match.status}
+              onStatusChange={onStatusChange}
+            />
+         </div>
       </div>
     </div>
   )
@@ -242,7 +190,6 @@ export default function MatchesPage() {
 
   // Status update handler
   async function handleStatusChange(matchId: string, newStatus: ClientMatch['status']) {
-    // Optimistic update
     setMatches((prev) =>
       prev.map((m) => (m.id === matchId ? { ...m, status: newStatus } : m))
     )
@@ -255,7 +202,6 @@ export default function MatchesPage() {
       })
 
       if (!res.ok) {
-        // Revert on failure
         loadMatches()
       }
     } catch {
@@ -283,142 +229,105 @@ export default function MatchesPage() {
   const completedCount  = matches.filter((m) => m.status === 'completada').length
   const overdueCount    = matches.filter((m) => isOverdue(m.deadline) && m.status !== 'completada' && m.status !== 'descartada').length
 
-  const filterBtnBase: React.CSSProperties = {
-    border: '1px solid #e5e5e5',
-    borderRadius: '9999px',
-    padding: '4px 14px',
-    fontSize: '13px',
-    fontWeight: 500,
-    cursor: 'pointer',
-    transition: 'all 200ms',
-  }
-
-  function filterStyle(active: boolean, activeColor = '#1E40AF'): React.CSSProperties {
-    return active
-      ? { ...filterBtnBase, backgroundColor: activeColor, color: '#ffffff', borderColor: activeColor }
-      : { ...filterBtnBase, backgroundColor: '#ffffff', color: '#6b7280' }
-  }
-
   const navUser = { email: '', fullName: null, role: 'member' as const }
 
   return (
-    <main className="min-h-screen" style={{ backgroundColor: '#fafafa' }}>
+    <main className="min-h-screen border-t-[8px] border-border-heavy bg-bg-primary">
       <Navbar user={navUser} />
 
-      <div className="mx-auto max-w-[1100px] px-6 py-8">
+      <div className="mx-auto max-w-[1200px] px-6 py-12">
         {/* Header */}
-        <header className="mb-6">
-          <h1 className="text-2xl font-bold" style={{ color: '#1a1a1a', lineHeight: 1.2 }}>
-            Coincidencias y acciones
-          </h1>
-          <p className="mt-1.5 text-sm" style={{ color: '#6b7280' }}>
-            {matches.length} en total · {pendingCount} pendientes · {inProgressCount} en curso · {completedCount} completadas
-            {overdueCount > 0 && (
-              <span className="ml-1 font-medium" style={{ color: '#ef4444' }}>
-                · {overdueCount} vencidas
-              </span>
-            )}
-          </p>
+        <header className="mb-10 flex flex-col md:flex-row md:items-end justify-between border-b-2 border-border-heavy pb-6 gap-6">
+          <div>
+            <p className="font-mono text-xs uppercase tracking-widest text-text-secondary mb-3">
+              Expedientes · Estado
+            </p>
+            <h1 className="font-serif text-5xl font-bold tracking-tight text-text-primary uppercase">
+              Acciones y Tracking
+            </h1>
+          </div>
+          <div className="flex items-center gap-4 border-l border-border-light pl-4 font-mono text-[10px] uppercase tracking-widest">
+             <div className="text-right">
+                <p className="text-text-secondary mb-1">Volumen</p>
+                <p className="font-bold text-text-primary">{matches.length} Docs</p>
+             </div>
+             {overdueCount > 0 && (
+                <div className="text-right border-l border-border-light pl-4">
+                  <p className="text-accent-danger mb-1 font-bold">ALERTA</p>
+                  <p className="bg-accent-danger text-bg-elevated px-2 py-0.5">{overdueCount} VENCIDAS</p>
+                </div>
+             )}
+          </div>
         </header>
 
-        {/* Search */}
-        <div className="mb-4 relative">
-          <svg
-            className="absolute left-3 top-1/2 -translate-y-1/2"
-            width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-          >
-            <circle cx="11" cy="11" r="8" />
-            <line x1="21" y1="21" x2="16.65" y2="16.65" />
-          </svg>
-          <input
-            type="text"
-            placeholder="Buscar por cliente, CIF, normativa, acción o responsable..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-lg py-2.5 pl-10 pr-4 text-sm"
-            style={{
-              backgroundColor: '#ffffff',
-              border: '1px solid #e5e5e5',
-              color: '#1a1a1a',
-              outline: 'none',
-            }}
-            onFocus={(e) => { e.currentTarget.style.borderColor = '#1E40AF' }}
-            onBlur={(e) => { e.currentTarget.style.borderColor = '#e5e5e5' }}
-          />
-        </div>
+        {/* Search & Filters */}
+        <div className="mb-10 p-4 border border-border-heavy bg-bg-elevated gap-6 flex flex-col xl:flex-row xl:items-center justify-between">
+           {/* Search */}
+           <div className="font-mono text-sm w-full xl:w-2/5">
+              <input
+                type="text"
+                placeholder="BUSCAR [CLIENTE, ACCIÓN, RES.]..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full border-b-2 border-border-heavy bg-transparent py-2 placeholder-text-muted text-text-primary outline-none focus:border-text-primary transition-colors uppercase"
+              />
+           </div>
 
-        {/* Filters */}
-        <div className="mb-6 flex flex-wrap gap-4">
-          <div className="flex flex-wrap gap-2">
-            <span className="py-1 text-xs font-semibold uppercase tracking-wide" style={{ color: '#9ca3af' }}>Estado:</span>
-            {(['all', 'pendiente', 'en_curso', 'completada', 'descartada'] as const).map((s) => (
-              <button
-                key={s}
-                onClick={() => setStatusFilter(s)}
-                style={filterStyle(statusFilter === s)}
-              >
-                {s === 'all' ? 'Todos' : STATUS_LABELS[s]}
-              </button>
-            ))}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <span className="py-1 text-xs font-semibold uppercase tracking-wide" style={{ color: '#9ca3af' }}>Prioridad:</span>
-            {(['all', 'alta', 'media', 'baja', 'informativa'] as const).map((p) => (
-              <button
-                key={p}
-                onClick={() => setPriorityFilter(p)}
-                style={filterStyle(priorityFilter === p)}
-              >
-                {p === 'all' ? 'Todas' : p.charAt(0).toUpperCase() + p.slice(1)}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Summary stats */}
-        {!loading && matches.length > 0 && (
-          <div className="mb-6 flex flex-wrap gap-3">
-            {[
-              { label: 'Pendientes', count: pendingCount,    bg: '#fef3c7', text: '#92400e' },
-              { label: 'En curso',   count: inProgressCount, bg: '#dbeafe', text: '#1e40af' },
-              { label: 'Completadas',count: completedCount,  bg: '#d1fae5', text: '#065f46' },
-              ...(overdueCount > 0 ? [{ label: 'Vencidas', count: overdueCount, bg: '#fef2f2', text: '#dc2626' }] : []),
-            ].map(({ label, count, bg, text }) => (
-              <div
-                key={label}
-                className="flex items-center gap-2 rounded-full px-4 py-1.5"
-                style={{ backgroundColor: bg }}
-              >
-                <span className="text-lg font-bold" style={{ color: text, lineHeight: 1 }}>{count}</span>
-                <span className="text-sm font-medium" style={{ color: text }}>{label}</span>
+           {/* Filter buttons */}
+           <div className="flex flex-col md:flex-row gap-6 xl:w-3/5 xl:justify-end">
+              <div className="flex flex-col gap-2">
+                 <span className="font-mono text-[9px] uppercase tracking-widest text-text-secondary font-bold">ESTADO DE ACCIÓN</span>
+                 <div className="flex flex-wrap gap-2">
+                    {(['all', 'pendiente', 'en_curso', 'completada', 'descartada'] as const).map((s) => (
+                      <button
+                        key={s}
+                        onClick={() => setStatusFilter(s)}
+                        className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${statusFilter === s ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
+                      >
+                        {s === 'all' ? 'TODOS' : STATUS_LABELS[s]}
+                      </button>
+                    ))}
+                 </div>
               </div>
-            ))}
-          </div>
+              <div className="flex flex-col gap-2">
+                 <span className="font-mono text-[9px] uppercase tracking-widest text-text-secondary font-bold">NIVEL DE PRIORIDAD</span>
+                 <div className="flex flex-wrap gap-2">
+                    {(['all', 'alta', 'media', 'baja', 'informativa'] as const).map((p) => (
+                      <button
+                        key={p}
+                        onClick={() => setPriorityFilter(p)}
+                        className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${priorityFilter === p ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
+                      >
+                        {p}
+                      </button>
+                    ))}
+                 </div>
+              </div>
+           </div>
+        </div>
+
+        {/* Dynamic Headers based on logic state */}
+        {!loading && matches.length > 0 && (
+           <div className="mb-8 p-4 border border-border-light bg-bg-primary flex flex-wrap gap-2 text-[10px] font-mono tracking-widest uppercase">
+              <span className="font-bold border px-2 py-1 bg-accent-warning-bg border-accent-warning text-accent-warning">{pendingCount} Pendientes</span>
+              <span className="font-bold border px-2 py-1 bg-text-primary text-bg-elevated border-text-primary">{inProgressCount} En Curso</span>
+              <span className="font-bold border px-2 py-1 bg-bg-elevated text-text-primary border-border-heavy">{completedCount} Completadas</span>
+           </div>
         )}
 
         {/* Content */}
         {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <div
-              className="h-8 w-8 rounded-full border-2 border-t-transparent animate-spin"
-              style={{ borderColor: '#dbeafe', borderTopColor: '#1E40AF' }}
-              aria-label="Cargando..."
-            />
-          </div>
+           <div className="flex items-center justify-center py-32 font-mono text-sm uppercase tracking-widest animate-pulse border border-dashed border-border-heavy">
+              Recuperando Acciones...
+           </div>
         ) : filtered.length === 0 ? (
-          <div
-            className="rounded-xl p-12 text-center"
-            style={{ backgroundColor: '#ffffff', border: '1px solid #e5e5e5' }}
-          >
-            <p className="text-sm" style={{ color: '#9ca3af' }}>
-              {matches.length === 0
-                ? 'No hay coincidencias registradas todavía.'
-                : 'No hay coincidencias con los filtros seleccionados.'
-              }
+          <div className="border border-border-heavy p-16 text-center bg-bg-elevated">
+            <p className="font-mono text-xs uppercase tracking-widest text-text-secondary font-bold">
+              SIN RESULTADOS · EL REGISTRO NO ARROJA COINCIDENCIAS
             </p>
           </div>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {filtered.map((match) => (
               <MatchCard key={match.id} match={match} onStatusChange={handleStatusChange} />
             ))}

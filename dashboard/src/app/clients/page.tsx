@@ -27,7 +27,7 @@ function entityLabel(type: string | null): string {
 
 const REGIME_LABELS: Record<string, string> = {
   general:      'General',
-  simplificado: 'Simplificado',
+  simplificado: 'Simplif.',
   modulos:      'Módulos',
 }
 
@@ -47,8 +47,7 @@ function ClientAvatar({ name }: { name: string }) {
 
   return (
     <div
-      className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg text-sm font-bold select-none"
-      style={{ backgroundColor: '#dbeafe', color: '#1E40AF' }}
+      className="flex h-12 w-12 flex-shrink-0 items-center justify-center font-serif text-xl border-4 border-text-primary bg-text-primary text-bg-primary select-none mt-1"
       aria-hidden="true"
     >
       {initials}
@@ -71,46 +70,33 @@ function DeleteConfirm({
 }) {
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      style={{ backgroundColor: 'rgba(0,0,0,0.4)' }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-bg-dark/80 backdrop-blur-sm"
       onClick={onCancel}
     >
       <div
-        className="w-full max-w-sm rounded-2xl p-6 shadow-xl"
-        style={{ backgroundColor: '#ffffff' }}
+        className="w-full max-w-sm border-[3px] border-border-heavy bg-bg-elevated p-6 shadow-[12px_12px_0_0_rgba(10,10,10,1)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl" style={{ backgroundColor: '#fef2f2' }}>
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#dc2626" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="3 6 5 6 21 6" />
-            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-            <line x1="10" y1="11" x2="10" y2="17" />
-            <line x1="14" y1="11" x2="14" y2="17" />
-          </svg>
+        <div className="mb-4 inline-block font-mono text-xs font-bold text-accent-danger border border-accent-danger px-2 py-1 bg-accent-danger-bg">
+          !! PELIGRO
         </div>
-        <h3 className="text-base font-bold" style={{ color: '#1a1a1a' }}>Eliminar cliente</h3>
-        <p className="mt-2 text-sm" style={{ color: '#6b7280', lineHeight: 1.6 }}>
-          ¿Seguro que quieres eliminar a <strong style={{ color: '#1a1a1a' }}>{clientName}</strong>? Esta acción no se puede deshacer y eliminará también sus coincidencias asociadas.
+        <h3 className="font-serif text-2xl font-bold uppercase text-text-primary">Eliminar Registro</h3>
+        <p className="mt-2 text-sm font-sans text-text-secondary leading-relaxed border-l-[3px] border-text-primary pl-3 bg-bg-primary p-2">
+          ¿Confirma eliminación absoluta de entidad <strong className="text-text-primary font-bold">{clientName}</strong>? No se admiten reversiones.
         </p>
-        <div className="mt-5 flex items-center justify-end gap-3">
+        <div className="mt-6 flex items-center justify-end gap-4">
           <button
             onClick={onCancel}
-            className="rounded-lg px-4 py-2 text-sm font-medium transition-colors cursor-pointer"
-            style={{ color: '#6b7280', backgroundColor: '#f5f5f4' }}
-            onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#e5e5e5' }}
-            onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#f5f5f4' }}
+            className="font-mono text-xs font-bold uppercase tracking-widest text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
           >
-            Cancelar
+            Abortar
           </button>
           <button
             onClick={onConfirm}
             disabled={deleting}
-            className="rounded-lg px-4 py-2 text-sm font-semibold text-white transition-colors cursor-pointer disabled:opacity-50"
-            style={{ backgroundColor: '#dc2626' }}
-            onMouseEnter={(e) => { if (!deleting) e.currentTarget.style.backgroundColor = '#b91c1c' }}
-            onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#dc2626' }}
+            className="font-mono text-xs font-bold uppercase tracking-widest bg-accent-danger text-bg-elevated px-4 py-2 border border-accent-danger hover:bg-bg-elevated hover:text-accent-danger transition-colors cursor-pointer disabled:opacity-50"
           >
-            {deleting ? 'Eliminando...' : 'Eliminar'}
+            {deleting ? 'Borrado en curso...' : 'Ejecutar Borrado'}
           </button>
         </div>
       </div>
@@ -130,120 +116,78 @@ function ClientCard({
   onDelete: () => void
 }) {
   return (
-    <div
-      className="group rounded-xl p-5 transition-shadow duration-200 hover:shadow-md"
-      style={{
-        backgroundColor: '#ffffff',
-        border: '1px solid #e5e5e5',
-        boxShadow: '0 1px 3px 0 rgba(0,0,0,0.06)',
-      }}
-    >
+    <div className="group border-[2px] border-border-heavy bg-bg-elevated relative transition-transform hover:-translate-y-1 hover:shadow-[6px_6px_0_0_rgba(10,10,10,1)] flex flex-col justify-between">
       {/* Header */}
-      <div className="mb-3 flex items-start gap-3">
-        <ClientAvatar name={client.name} />
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold truncate" style={{ color: '#1a1a1a' }}>
-            {client.name}
-          </p>
-          <p className="font-mono text-xs" style={{ color: '#9ca3af' }}>{client.cif}</p>
+      <div className="p-5">
+        <div className="mb-4 flex items-start gap-4">
+          <ClientAvatar name={client.name} />
+          <div className="min-w-0 flex-1">
+            <h3 className="font-serif text-2xl font-bold leading-tight uppercase line-clamp-2" title={client.name}>
+              {client.name}
+            </h3>
+            <p className="font-mono text-sm border-b border-border-light inline-block pb-px mt-1">{client.cif}</p>
+          </div>
         </div>
 
-        {/* Actions */}
-        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+        {/* Details grid */}
+        <div className="grid grid-cols-2 gap-px bg-border-light border border-border-light">
+          {client.provincia && (
+            <div className="bg-bg-primary p-2">
+              <p className="font-mono text-[9px] uppercase tracking-widest text-text-secondary mb-1">Zona</p>
+              <p className="font-sans text-xs font-bold truncate" title={client.provincia}>{client.provincia}</p>
+            </div>
+          )}
+          {client.taxRegime && (
+            <div className="bg-bg-primary p-2">
+              <p className="font-mono text-[9px] uppercase tracking-widest text-text-secondary mb-1">Fiscalidad</p>
+              <p className="font-sans text-xs font-bold truncate">{regimeLabel(client.taxRegime)}</p>
+            </div>
+          )}
+          {client.convenioColectivo && (
+            <div className="col-span-2 bg-bg-primary p-2">
+              <p className="font-mono text-[9px] uppercase tracking-widest text-text-secondary mb-1">Convenio</p>
+              <p className="font-sans text-xs font-bold truncate">{client.convenioColectivo}</p>
+            </div>
+          )}
+        </div>
+
+        {/* CNAE codes */}
+        <div className="mt-4 pt-4 border-t border-dashed border-border-light">
+          <p className="font-mono text-[9px] uppercase tracking-widest text-text-secondary mb-2">Clasificación CNAE</p>
+          {client.cnaeCodes.length > 0 ? (
+            <div className="flex flex-wrap gap-1">
+              {client.cnaeCodes.slice(0, 4).map((code) => (
+                <span key={code} className="font-mono text-[10px] bg-bg-primary border border-border-light px-1.5 py-0.5 font-bold">
+                  {code}
+                </span>
+              ))}
+              {client.cnaeCodes.length > 4 && (
+                <span className="font-mono text-[10px] text-text-secondary py-0.5 ml-1">
+                  +{client.cnaeCodes.length - 4}
+                </span>
+              )}
+            </div>
+          ) : (
+             <span className="font-mono text-[10px] italic text-text-secondary">Sin CNAE</span>
+          )}
+        </div>
+      </div>
+      
+      {/* Actions footer */}
+      <div className="grid grid-cols-2 border-t-2 border-border-heavy mt-2 font-mono text-[10px] uppercase font-bold tracking-widest bg-bg-primary">
           <button
             onClick={onEdit}
-            className="flex h-7 w-7 items-center justify-center rounded-md transition-colors cursor-pointer"
-            style={{ color: '#6b7280' }}
-            onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#dbeafe'; e.currentTarget.style.color = '#1E40AF' }}
-            onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#6b7280' }}
-            aria-label={`Editar ${client.name}`}
+            className="py-2 border-r border-border-heavy hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-            </svg>
+            Modificar
           </button>
           <button
             onClick={onDelete}
-            className="flex h-7 w-7 items-center justify-center rounded-md transition-colors cursor-pointer"
-            style={{ color: '#6b7280' }}
-            onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#fef2f2'; e.currentTarget.style.color = '#dc2626' }}
-            onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = '#6b7280' }}
-            aria-label={`Eliminar ${client.name}`}
+            className="py-2 text-accent-danger hover:bg-accent-danger hover:text-bg-elevated transition-colors cursor-pointer"
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="3 6 5 6 21 6" />
-              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-            </svg>
+            Eliminar
           </button>
-        </div>
-
-        {client.entityType && (
-          <span
-            className="flex-shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold"
-            style={{ backgroundColor: '#f5f5f4', color: '#6b7280' }}
-          >
-            {entityLabel(client.entityType)}
-          </span>
-        )}
       </div>
-
-      {/* Details grid */}
-      <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
-        {client.provincia && (
-          <div>
-            <p className="font-medium uppercase tracking-wide" style={{ color: '#9ca3af', fontSize: '10px' }}>Provincia</p>
-            <p style={{ color: '#374151' }}>{client.provincia}</p>
-          </div>
-        )}
-        {client.comunidad && (
-          <div>
-            <p className="font-medium uppercase tracking-wide" style={{ color: '#9ca3af', fontSize: '10px' }}>CCAA</p>
-            <p style={{ color: '#374151' }}>{client.comunidad}</p>
-          </div>
-        )}
-        {client.taxRegime && (
-          <div>
-            <p className="font-medium uppercase tracking-wide" style={{ color: '#9ca3af', fontSize: '10px' }}>Régimen fiscal</p>
-            <p style={{ color: '#374151' }}>{regimeLabel(client.taxRegime)}</p>
-          </div>
-        )}
-        {client.numEmployees > 0 && (
-          <div>
-            <p className="font-medium uppercase tracking-wide" style={{ color: '#9ca3af', fontSize: '10px' }}>Empleados</p>
-            <p style={{ color: '#374151' }}>{client.numEmployees}</p>
-          </div>
-        )}
-        {client.convenioColectivo && (
-          <div className="col-span-2">
-            <p className="font-medium uppercase tracking-wide" style={{ color: '#9ca3af', fontSize: '10px' }}>Convenio colectivo</p>
-            <p className="truncate" style={{ color: '#374151' }}>{client.convenioColectivo}</p>
-          </div>
-        )}
-      </div>
-
-      {/* CNAE codes */}
-      {client.cnaeCodes.length > 0 && (
-        <div
-          className="mt-3 flex flex-wrap gap-1 pt-3"
-          style={{ borderTop: '1px solid #f5f5f4' }}
-        >
-          {client.cnaeCodes.slice(0, 6).map((code) => (
-            <span
-              key={code}
-              className="rounded px-1.5 py-0.5 font-mono text-[10px]"
-              style={{ backgroundColor: '#dbeafe', color: '#1e40af' }}
-            >
-              {code}
-            </span>
-          ))}
-          {client.cnaeCodes.length > 6 && (
-            <span className="text-[10px]" style={{ color: '#9ca3af' }}>
-              +{client.cnaeCodes.length - 6} más
-            </span>
-          )}
-        </div>
-      )}
     </div>
   )
 }
@@ -252,34 +196,19 @@ function ClientCard({
 
 function EmptyClients({ onAdd }: { onAdd: () => void }) {
   return (
-    <div
-      className="flex flex-col items-center justify-center rounded-xl py-20 text-center"
-      style={{ backgroundColor: '#ffffff', border: '1px solid #e5e5e5' }}
-    >
-      <div
-        className="mb-4 flex h-14 w-14 items-center justify-center rounded-xl"
-        style={{ backgroundColor: '#dbeafe' }}
-        aria-hidden="true"
-      >
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1E40AF" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-          <circle cx="9" cy="7" r="4" />
-          <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-        </svg>
+    <div className="flex flex-col items-center justify-center border-2 border-dashed border-border-heavy bg-bg-primary py-24 px-4 text-center">
+      <div className="mb-6 font-mono text-xs uppercase tracking-widest text-text-secondary border border-border-light px-2 py-1">
+        Bases_Vacias
       </div>
-      <h3 className="text-base font-semibold" style={{ color: '#1a1a1a' }}>Sin clientes aún</h3>
-      <p className="mt-1.5 max-w-xs text-sm" style={{ color: '#6b7280', lineHeight: 1.6 }}>
-        Añade clientes a tu cartera para comenzar a recibir alertas normativas personalizadas.
+      <h3 className="font-serif text-4xl font-bold uppercase text-text-primary mb-4">Registro en Blanco</h3>
+      <p className="max-w-md font-sans text-sm text-text-secondary leading-relaxed mb-8">
+        La base de datos actual carece de expedientes a monitorizar. Ingrese los perfiles corporativos para activar el motor regulatorio.
       </p>
       <button
         onClick={onAdd}
-        className="mt-5 rounded-lg px-5 py-2 text-sm font-semibold text-white transition-colors cursor-pointer"
-        style={{ backgroundColor: '#1E40AF' }}
-        onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#1e3a8a' }}
-        onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#1E40AF' }}
+        className="font-mono text-sm uppercase font-bold bg-text-primary text-bg-elevated px-8 py-3 border border-text-primary hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer"
       >
-        + Añadir primer cliente
+        [+] Añadir Entidad
       </button>
     </div>
   )
@@ -377,89 +306,65 @@ export default function ClientsPage() {
     }
   }
 
-  const filterBtnBase: React.CSSProperties = {
-    border: '1px solid #e5e5e5',
-    borderRadius: '9999px',
-    padding: '4px 14px',
-    fontSize: '13px',
-    fontWeight: 500,
-    cursor: 'pointer',
-    transition: 'all 200ms',
-  }
-
-  function filterStyle(active: boolean): React.CSSProperties {
-    return active
-      ? { ...filterBtnBase, backgroundColor: '#1E40AF', color: '#ffffff', borderColor: '#1E40AF' }
-      : { ...filterBtnBase, backgroundColor: '#ffffff', color: '#6b7280' }
-  }
-
-  // User placeholder for navbar (client-side page)
   const navUser = { email: '', fullName: null, role: 'member' as const }
 
   return (
-    <main className="min-h-screen" style={{ backgroundColor: '#fafafa' }}>
+    <main className="min-h-screen border-t-[8px] border-border-heavy bg-bg-primary">
       <Navbar user={navUser} />
 
-      <div className="mx-auto max-w-[1100px] px-6 py-8">
+      <div className="mx-auto max-w-[1200px] px-6 py-12">
         {/* Header */}
-        <header className="mb-6 flex items-start justify-between gap-4">
+        <header className="mb-10 flex flex-col md:flex-row md:items-end justify-between border-b-2 border-border-heavy pb-6 gap-6">
           <div>
-            <h1 className="text-2xl font-bold" style={{ color: '#1a1a1a', lineHeight: 1.2 }}>
-              Cartera de clientes
+             <p className="font-mono text-xs uppercase tracking-widest text-text-secondary mb-3">
+                Registros · Directorio
+              </p>
+            <h1 className="font-serif text-5xl font-bold tracking-tight text-text-primary uppercase">
+              Cartera Activa
             </h1>
-            <p className="mt-1.5 text-sm" style={{ color: '#6b7280' }}>
-              {clients.length} {clients.length === 1 ? 'cliente' : 'clientes'}
-              {totalEmployees > 0 && ` · ${totalEmployees.toLocaleString('es-ES')} empleados en cartera`}
-            </p>
           </div>
-          <button
-            onClick={handleAdd}
-            className="flex-shrink-0 rounded-lg px-4 py-2 text-sm font-semibold text-white transition-colors cursor-pointer"
-            style={{ backgroundColor: '#1E40AF' }}
-            onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#1e3a8a' }}
-            onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#1E40AF' }}
-            aria-label="Añadir nuevo cliente"
-          >
-            + Nuevo cliente
-          </button>
+          <div className="flex items-center gap-4 border-l border-border-light pl-4 font-mono text-[10px] uppercase tracking-widest">
+            <div className="text-right">
+              <p className="text-text-secondary mb-1">Volumen</p>
+              <p className="font-bold text-text-primary">{clients.length} Docs</p>
+            </div>
+            <button
+              onClick={handleAdd}
+              className="bg-text-primary text-bg-elevated px-4 py-2 border border-text-primary hover:bg-bg-primary hover:text-text-primary transition-colors cursor-pointer"
+            >
+              [+] NUEVO
+            </button>
+          </div>
         </header>
 
         {/* Search + Filters */}
         {clients.length > 0 && (
-          <div className="mb-6 space-y-4">
+          <div className="mb-10 p-4 border border-border-heavy bg-bg-elevated gap-4 flex flex-col lg:flex-row justify-between lg:items-center">
             {/* Search */}
-            <div className="relative">
-              <svg
-                className="absolute left-3 top-1/2 -translate-y-1/2"
-                width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-              >
-                <circle cx="11" cy="11" r="8" />
-                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
+            <div className="font-mono text-sm w-full lg:w-1/3">
               <input
                 type="text"
-                placeholder="Buscar por nombre, CIF, provincia o código CNAE..."
+                placeholder="BUSCAR [CIF, NOMBRE, RED...]"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full rounded-lg py-2.5 pl-10 pr-4 text-sm"
-                style={{
-                  backgroundColor: '#ffffff',
-                  border: '1px solid #e5e5e5',
-                  color: '#1a1a1a',
-                  outline: 'none',
-                }}
-                onFocus={(e) => { e.currentTarget.style.borderColor = '#1E40AF' }}
-                onBlur={(e) => { e.currentTarget.style.borderColor = '#e5e5e5' }}
+                className="w-full border-b-2 border-border-heavy bg-transparent py-2 placeholder-text-muted text-text-primary outline-none focus:border-text-primary transition-colors uppercase"
               />
             </div>
 
             {/* Entity type filter */}
             <div className="flex flex-wrap gap-2">
-              <button onClick={() => setEntityFilter('all')} style={filterStyle(entityFilter === 'all')}>
+              <button 
+                onClick={() => setEntityFilter('all')} 
+                className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${entityFilter === 'all' ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
+              >
                 Todos ({clients.length})
               </button>
               {Object.entries(typeCount).map(([type, count]) => (
-                <button key={type} onClick={() => setEntityFilter(type)} style={filterStyle(entityFilter === type)}>
+                <button 
+                  key={type} 
+                  onClick={() => setEntityFilter(type)} 
+                  className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${entityFilter === type ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
+                >
                   {entityLabel(type)} ({count})
                 </button>
               ))}
@@ -469,26 +374,19 @@ export default function ClientsPage() {
 
         {/* Content */}
         {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <div
-              className="h-8 w-8 rounded-full border-2 border-t-transparent animate-spin"
-              style={{ borderColor: '#dbeafe', borderTopColor: '#1E40AF' }}
-              aria-label="Cargando..."
-            />
+          <div className="flex items-center justify-center py-32 font-mono text-sm uppercase tracking-widest animate-pulse border border-dashed border-border-heavy">
+            Recuperando Registros...
           </div>
         ) : clients.length === 0 ? (
           <EmptyClients onAdd={handleAdd} />
         ) : filtered.length === 0 ? (
-          <div
-            className="rounded-xl p-12 text-center"
-            style={{ backgroundColor: '#ffffff', border: '1px solid #e5e5e5' }}
-          >
-            <p className="text-sm" style={{ color: '#9ca3af' }}>
-              No se encontraron clientes con los filtros seleccionados.
+          <div className="border border-border-heavy p-16 text-center bg-bg-elevated">
+            <p className="font-mono text-xs uppercase tracking-widest text-text-secondary font-bold">
+              SIN RESULTADOS · AJUSTE LOS PARÁMETROS
             </p>
           </div>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {filtered.map((client) => (
               <ClientCard
                 key={client.id}

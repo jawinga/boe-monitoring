@@ -1,51 +1,35 @@
 import type { ClientMatch } from '@/lib/mock-data'
 import PriorityBadge from './PriorityBadge'
 
-const STATUS_STYLES: Record<ClientMatch['status'], { bg: string; text: string }> = {
-  pendiente:   { bg: '#fef3c7', text: '#92400e' },
-  en_curso:    { bg: '#dbeafe', text: '#1e40af' },
-  completada:  { bg: '#d1fae5', text: '#065f46' },
-  descartada:  { bg: '#f5f5f4', text: '#6b7280' },
+const STATUS_STYLES: Record<ClientMatch['status'], string> = {
+  pendiente:   'bg-accent-warning text-bg-elevated border-accent-warning',
+  en_curso:    'bg-text-primary text-bg-elevated border-text-primary',
+  completada:  'bg-bg-elevated text-text-primary border-border-heavy',
+  descartada:  'bg-transparent text-text-muted border-border-light border-dashed',
 }
 
 const STATUS_LABELS: Record<ClientMatch['status'], string> = {
-  pendiente:   'Pendiente',
-  en_curso:    'En curso',
-  completada:  'Completada',
-  descartada:  'Descartada',
+  pendiente:   'Pdte.',
+  en_curso:    'Curso',
+  completada:  'Acl.',
+  descartada:  'X',
 }
 
 const TODAY = new Date()
 TODAY.setHours(0, 0, 0, 0)
 
 function DeadlineCell({ iso }: { iso: string | null }) {
-  if (!iso) return <span style={{ color: '#9ca3af' }}>—</span>
+  if (!iso) return <span className="text-text-muted italic block text-center min-w-[60px]">—</span>
 
   const date = new Date(iso)
   const isOverdue = date < TODAY
-  const label = date.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })
+  const label = date.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: '2-digit' })
 
   return (
     <span
-      className="whitespace-nowrap text-xs font-medium"
-      style={{ color: isOverdue ? '#ef4444' : '#374151' }}
+      className={`font-mono text-xs whitespace-nowrap px-2 py-0.5 border inline-block min-w-[70px] text-center ${isOverdue ? 'text-accent-danger font-bold border-accent-danger bg-accent-danger-bg' : 'text-text-primary border-transparent'}`}
     >
-      {isOverdue && (
-        <svg
-          className="inline mr-1 -mt-0.5"
-          width="12"
-          height="12"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.5"
-          aria-label="Vencido"
-        >
-          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-          <line x1="12" y1="9" x2="12" y2="13" />
-          <line x1="12" y1="17" x2="12.01" y2="17" />
-        </svg>
-      )}
+      {isOverdue && <span className="mr-1">!</span>}
       {label}
     </span>
   )
@@ -54,90 +38,74 @@ function DeadlineCell({ iso }: { iso: string | null }) {
 export default function MatchesTable({ matches }: { matches: ClientMatch[] }) {
   return (
     <section>
-      <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-lg font-semibold" style={{ color: '#1a1a1a' }}>Acciones para clientes</h2>
-        <span
-          className="rounded-full px-3 py-1 text-xs font-medium"
-          style={{ backgroundColor: '#f5f5f4', color: '#6b7280' }}
-        >
-          {matches.length} coincidencias
+      <div className="mb-4 flex items-center justify-between border-b-2 border-border-heavy pb-4">
+        <h2 className="font-serif text-3xl font-bold tracking-tight text-text-primary uppercase">Registro de Acciones</h2>
+        <span className="font-mono text-[10px] uppercase font-bold text-text-primary border border-border-heavy px-2 py-1">
+          {matches.length} COINCIDENCIAS
         </span>
       </div>
 
       {matches.length === 0 ? (
-        <div
-          className="rounded-xl p-8 text-center"
-          style={{ backgroundColor: '#ffffff', border: '1px solid #e5e5e5', boxShadow: '0 1px 3px 0 rgba(0,0,0,0.06)' }}
-        >
-          <p className="text-sm" style={{ color: '#6b7280' }}>No hay coincidencias registradas.</p>
+        <div className="border border-dashed border-border-heavy bg-bg-elevated p-12 text-center">
+          <p className="font-mono text-xs font-bold uppercase tracking-widest text-text-secondary">EL REGISTRO ESTÁ VACÍO</p>
         </div>
       ) : (
-        <div
-          className="overflow-hidden rounded-xl"
-          style={{ backgroundColor: '#ffffff', border: '1px solid #e5e5e5', boxShadow: '0 1px 3px 0 rgba(0,0,0,0.06)' }}
-        >
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr style={{ borderBottom: '1px solid #e5e5e5', backgroundColor: '#fafafa' }}>
-                  {['Cliente', 'CIF', 'Normativa', 'Acción requerida', 'Vencimiento', 'Prioridad', 'Responsable', 'Estado'].map((h) => (
-                    <th
-                      key={h}
-                      scope="col"
-                      className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide"
-                      style={{ color: '#9ca3af' }}
-                    >
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {matches.map((match) => {
-                  const statusStyle = STATUS_STYLES[match.status]
-                  return (
-                    <tr
-                      key={match.id}
-                      className="transition-colors cursor-default"
-                      style={{ borderBottom: '1px solid #f5f5f4' }}
-                      onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#fafafa' }}
-                      onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent' }}
-                    >
-                      <td className="whitespace-nowrap px-4 py-3 font-medium text-sm" style={{ color: '#1a1a1a' }}>
-                        {match.clientName}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 font-mono text-xs" style={{ color: '#9ca3af' }}>
-                        {match.clientCIF}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-xs font-medium" style={{ color: '#1E40AF' }}>
-                        {match.regulatoryTitle}
-                      </td>
-                      <td className="px-4 py-3 max-w-xs">
-                        <span className="line-clamp-2 text-sm" style={{ color: '#374151' }} title={match.requiredAction}>
-                          {match.requiredAction}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <DeadlineCell iso={match.deadline} />
-                      </td>
-                      <td className="px-4 py-3"><PriorityBadge priority={match.priority} /></td>
-                      <td className="whitespace-nowrap px-4 py-3 text-sm" style={{ color: '#6b7280' }}>
-                        {match.assignedTo}
-                      </td>
-                      <td className="px-4 py-3">
-                        <span
-                          className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap"
-                          style={{ backgroundColor: statusStyle.bg, color: statusStyle.text }}
-                        >
-                          {STATUS_LABELS[match.status]}
-                        </span>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
+        <div className="overflow-x-auto border-2 border-border-heavy bg-bg-elevated">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b-2 border-border-heavy bg-bg-primary">
+                {['Entidad', 'CIF', 'Normativa Activa', 'Requerimiento', 'Plazo', 'Pri.', 'Rsp.', 'Est.'].map((h) => (
+                  <th
+                    key={h}
+                    scope="col"
+                    className="whitespace-nowrap px-4 py-3 font-mono text-[10px] font-bold uppercase tracking-widest text-text-secondary border-r border-border-light last:border-0"
+                  >
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border-light bg-bg-elevated">
+              {matches.map((match) => {
+                const statusStyle = STATUS_STYLES[match.status]
+                return (
+                  <tr
+                    key={match.id}
+                    className="transition-colors hover:bg-bg-secondary group"
+                  >
+                    <td className="whitespace-nowrap px-4 py-3 font-serif text-lg font-bold text-text-primary leading-none border-r border-border-light">
+                      {match.clientName}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 font-mono text-[10px] text-text-secondary border-r border-border-light">
+                      {match.clientCIF}
+                    </td>
+                    <td className="px-4 py-3 font-sans text-xs font-bold text-text-primary max-w-xs truncate border-r border-border-light" title={match.regulatoryTitle}>
+                      {match.regulatoryTitle}
+                    </td>
+                    <td className="px-4 py-3 max-w-[200px] border-r border-border-light">
+                      <span className="line-clamp-2 font-sans text-xs text-text-secondary leading-relaxed" title={match.requiredAction}>
+                        {match.requiredAction}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 border-r border-border-light text-center">
+                      <DeadlineCell iso={match.deadline} />
+                    </td>
+                    <td className="px-4 py-3 border-r border-border-light text-center"><PriorityBadge priority={match.priority} /></td>
+                    <td className="whitespace-nowrap px-4 py-3 font-mono text-[10px] text-text-secondary uppercase border-r border-border-light text-center">
+                      {match.assignedTo.split(' ')[0]} {/* Shorten name for table */}
+                    </td>
+                    <td className="px-4 py-3 text-center">
+                      <span
+                        className={`inline-block font-mono text-[9px] uppercase font-bold tracking-widest px-1.5 py-0.5 border min-w-[50px] ${statusStyle}`}
+                      >
+                        {STATUS_LABELS[match.status]}
+                      </span>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
         </div>
       )}
     </section>
