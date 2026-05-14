@@ -2,8 +2,6 @@
 
 An automated pipeline that monitors Spain's Official State Gazette (BOE) daily, extracts structured regulatory intelligence using Claude, and tells each gestoría exactly which of their 200+ clients are affected — what action to take, and by when.
 
-Built for [Operux](https://operux.com). Live on Vercel + Hetzner VPS.
-
 ---
 
 ## The Problem
