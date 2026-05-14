@@ -1,168 +1,234 @@
-# BOE Monitoring — Regulatory Impact Engine
+# BOE Regulatory Impact Engine
 
-Automated pipeline that monitors Spain's BOE and BORME daily, matches regulatory changes against a gestoría's client portfolio, and generates plain-language impact summaries in Spanish. The core value is client-level analysis: not just alerting, but telling the gestoría which of their clients are affected, what action to take, and by when.
+An automated pipeline that monitors Spain's Official State Gazette (BOE) daily, extracts structured regulatory intelligence using Claude, and tells each gestoría exactly which of their 200+ clients are affected — what action to take, and by when.
 
-## Overview
+Built for [Operux](https://operux.com). Live on Vercel + Hetzner VPS.
 
-The system runs in three domains:
+---
 
-1. **Regulatory Feed Ingestion** — fetches the daily BOE sumario, extracts full text from each disposición, and uses Claude (Sonnet) to produce structured metadata: affected sectors, entity types, geographic scope, effective dates, and a plain-language summary.
+## The Problem
 
-2. **Client Portfolio Matching** — each gestoría client has a profile (CIF, CNAE codes, tax regime, entity type, provincia, convenio colectivo). A coarse filter narrows candidates, then a fine-grained Claude call per match determines material impact, required action, deadline, and priority.
+Spanish gestorías (accounting and tax advisory firms) are legally responsible for keeping their clients compliant with regulatory changes. Every weekday, the BOE publishes 40–120 new disposiciones: laws, decrees, tax rulings, labor regulations, and sector-specific mandates.
 
-3. **Notifications & Dashboard** — matched action items are delivered as a daily email digest. A Next.js dashboard lets gestorías manage their client portfolio and review matches.
+Reading all of them and deciding which apply to which client is hours of work. Today this is done manually, or not at all. The hard part is not finding the regulation — it is the client-level "so what": does this affect *my* client's CNAE sector? Their entity type? Their labor convenio? Their comunidad autónoma?
 
-**Stack:** Python 3.12, Claude API (anthropic SDK), PostgreSQL 16, n8n (orchestration), Next.js (dashboard), Resend (email).
+This system automates that entire chain, from fetching the BOE to routing a prioritized action item to the right team member.
+
+---
+
+## Architecture
+
+```
+BOE Open Data API (JSON/XML)
+        │
+        ▼
+┌───────────────────┐
+│  Python Ingestion │  httpx + BeautifulSoup4
+│  (daily cron)     │  Sections I, II, III only
+└────────┬──────────┘
+         │  cleaned regulatory text
+         ▼
+┌───────────────────┐
+│  Claude Sonnet    │  Structured extraction:
+│  Extraction       │  sectors, entity types, geo scope,
+└────────┬──────────┘  effective dates, convenios, deadlines
+         │  ExtractionResult (Pydantic)
+         ▼
+┌───────────────────┐
+│  PostgreSQL 16    │  regulatory_items, clients,
+│                   │  matches, gestorias
+└────────┬──────────┘
+         │
+         ▼
+┌────────────────────────────────┐
+│       Two-Stage Matcher        │
+│                                │
+│  1. Coarse Filter (Python)     │  sector / geo / entity scoring
+│     → MatchCandidate list      │  no API calls, very fast
+│                                │
+│  2. Claude Impact Analysis     │  per candidate: is this client
+│     → ImpactAnalysisResult     │  materially affected? what action?
+└────────┬───────────────────────┘
+         │  Match + ActionItem records
+         ▼
+┌─────────────────┐    ┌──────────────────┐
+│  Next.js        │    │  Email Digest     │
+│  Dashboard      │    │  (Resend)         │
+└─────────────────┘    └──────────────────┘
+```
+
+**Orchestration:** n8n cron triggers ingestion at 7:45 AM daily, after BOE publishes the day's sumario.
+
+---
+
+## How It Works
+
+### 1. Regulatory Feed Ingestion
+
+The BOE Open Data API returns a structured JSON index (`sumario`) for each publication date. The ingestion pipeline:
+
+- Fetches the daily sumario and filters to Sections I–III (disposiciones generales, autoridades y personal, otras disposiciones)
+- For each item, fetches the full XML from `boe.es` and extracts clean regulatory text using a fallback chain: block tags → `<texto>` element → full document text, handling BOE's inconsistent XML structure
+- Sends the cleaned text to Claude Sonnet with a Spanish-language system prompt that returns structured JSON: affected sectors (CNAE labels), entity types, geographic scope, effective date, deadlines, and a 2–3 sentence plain-language summary
+- Persists results to PostgreSQL via idempotent upserts (safe to re-run for the same date)
+
+### 2. Client Portfolio Model
+
+Each gestoría client carries a full regulatory profile: CIF, CNAE codes, tax regime, entity type, provincia, comunidad autónoma, convenio colectivo, and employee count. Gestorías manage this via the dashboard. The richer this profile, the more accurate the matching.
+
+### 3. Two-Stage Matching Engine
+
+Running a Claude call against every (regulation × client) pair would be both slow and expensive. The matching engine uses a two-stage approach:
+
+**Stage 1 — Coarse Filter (zero API cost)**
+
+Each regulatory item is scored against each client profile using overlap rules:
+
+| Signal | Score |
+|--------|-------|
+| CNAE sector overlap | +0.5 |
+| Convenio colectivo match | +0.5 |
+| Geographic overlap (regional) | +0.3 |
+| Geographic overlap (national) | +0.1 |
+| Entity type match | +0.2 |
+
+Candidates below a 0.3 threshold are dropped. If a regulation targets specific sectors and the client has zero sector overlap, it is hard-filtered regardless of other signals.
+
+**Stage 2 — Claude Fine-Grained Analysis (per surviving candidate)**
+
+Claude receives the full regulatory text plus the client's complete profile and returns a structured `ImpactAnalysisResult`:
+
+- `is_affected` — boolean
+- `confidence` — 0.0 to 1.0
+- `specific_obligation` — what the regulation requires of this client
+- `required_action` — what the gestoría must do
+- `deadline` — ISO date
+- `non_compliance_risk` — consequence of inaction
+- `priority` — `alta` / `media` / `baja` / `informativa`
+- `impact_summary` — 1–2 sentences in Spanish for the gestoría
+
+Final match confidence blends both signals: **30% coarse filter score + 70% Claude confidence**. Only confirmed affected candidates become persisted matches.
+
+---
+
+## Engineering Notes
+
+**CNAE Hierarchy Matching**
+
+The official CNAE 2025 classification has 1,000+ codes organized into secciones, divisiones, grupos, and clases. A regulation might say "sector sanitario" but a client's code is `8621` (Actividades de medicina general ambulatoria). The `cnae_lookup.py` module parses the official `cnae-nodes.xml` (313 KB), builds parent chains for every code, and resolves hierarchical overlap so broad regulatory language matches specific client codes.
+
+**Geographic Normalization**
+
+BOE sends region names in 20+ variants: "Comunidad de Madrid", "Comunidad Autónoma de Madrid", "C. de Madrid", "Madrid (Comunidad Autónoma)", etc. A normalization table maps all variants to canonical lowercase strings before comparison.
+
+**Resilient Claude Calls**
+
+All Claude calls go through `lib/claude_client.py`, which handles `RateLimitError` with exponential backoff (2s × attempt), retries up to 3 times on `APIError`, strips markdown code fences from JSON responses, and logs `input_tokens` + `output_tokens` per call for cost tracking.
+
+**Prompt-as-Code**
+
+System prompts live in `prompts/` as plain `.txt` files (`extraction.txt`, `impact_analysis.txt`), not inline strings. This allows prompt iteration without redeploying code and makes prompt history trackable in git.
+
+---
+
+## Stack
+
+| Layer | Tech | Why |
+|-------|------|-----|
+| Orchestration | n8n | Visual cron + retry without custom scheduler |
+| Ingestion | Python 3.12, httpx, BeautifulSoup4 | Async HTTP, robust XML parsing |
+| AI | Claude API (Sonnet), anthropic SDK | Best Spanish legal text comprehension |
+| Data validation | Pydantic v2 | Strict models for API responses and Claude outputs |
+| Database | PostgreSQL 16, psycopg-pool | Array types (CNAE), GIN indexes for overlap queries |
+| Dashboard | Next.js 14 App Router, TypeScript | Server Components, Supabase Auth |
+| Styling | Tailwind CSS 4 | Custom design tokens, editorial typography |
+| Logging | structlog | Structured JSON logs with token usage per run |
+| Deployment | Hetzner VPS + Vercel | VPS for cron/DB workloads, Vercel for Next.js |
+
+---
+
+## Dashboard
+
+The Next.js dashboard is the gestoría's daily interface.
+
+**Home — Urgency-First Morning Briefing**
+Opens with an overdue/due-this-week banner, a stats row (BOE items today, active matches, pending actions, items due this week), team action assignments grouped by responsible member, and a sidebar of today's high-priority regulatory highlights with AI summaries.
+
+**Match Tracker (`/matches`)**
+Card-based action tracker. Filter by status (`pendiente / en_curso / completada / descartada`) or priority. Real-time search across client name, CIF, regulatory title, and assigned person. Inline status updates. Overdue deadlines highlighted in red.
+
+**Regulatory Archive (`/regulatory`)**
+Browse BOE items by date with a date picker. Filter by section (I/II/III) and search across title, summary, and department. Shows effective dates, deadlines, and affected sector counts.
+
+**Client Portfolio (`/clients`)**
+Full CRUD for client profiles: CIF, CNAE codes, entity type, tax regime, provincia, convenio colectivo, employee count. The richer the profile, the better the matching.
+
+Auth is handled by Supabase. All dashboard routes are protected by session middleware. Data is scoped to the authenticated gestoría's ID. Security headers (CSP, `X-Frame-Options: DENY`, `Referrer-Policy`) are applied at the middleware layer.
+
+---
 
 ## Setup
 
-### Prerequisites
-
-- Python 3.12+
-- `uv` package manager
-- PostgreSQL 16
-- Node.js 18+ (for dashboard)
-
-### Python environment
+**Prerequisites:** Python 3.12+, `uv`, PostgreSQL 16, Node.js 18+
 
 ```bash
+# Python environment
 uv sync
 cp .env.example .env
-# fill in ANTHROPIC_API_KEY, DATABASE_URL, RESEND_API_KEY
-```
+# Set: ANTHROPIC_API_KEY, DATABASE_URL, RESEND_API_KEY
 
-### Database
-
-```bash
+# Database
 psql $DATABASE_URL -f db/migrations/001_initial_schema.sql
-```
 
-### Dashboard
-
-```bash
-cd dashboard
-npm install
-npm run dev
-```
-
-## Usage
-
-```bash
-# Run daily ingestion for a specific date
-python -m ingestion.daily_run --date 2026-03-19
-
-# Backfill a date range
-python scripts/backfill.py --from 2026-03-01 --to 2026-03-19
-
-# Run matching for today's regulatory items
-python -m matching.coarse_filter --date 2026-03-19
-
-# Seed test client data
+# Seed test clients
 python scripts/seed_test_clients.py
 
-# Run tests
+# Dashboard
+cd dashboard && npm install && npm run dev
+```
+
+```bash
+# Run daily ingestion (or let n8n cron handle it)
+python -m ingestion.daily_run --date 2026-05-14
+
+# Run matching for today's regulatory items
+python -m matching.daily_match --date 2026-05-14
+
+# Backfill a date range
+python scripts/backfill.py --from 2026-01-01 --to 2026-05-14
+
+# Tests
 pytest tests/ -v
 ```
 
-The n8n cron triggers daily ingestion at 7:45 AM, after BOE publishes the day's sumario.
+---
 
-## Build Status
+## Roadmap
 
-### Phase 1 — MVP
+**Phase 2**
+- BORME integration — CIF-based company filing alerts (mergers, capital changes, board appointments)
+- BOCM — Madrid regional boletín
+- Consolidated legislation diffs — detect what changed in a given Ley across versions
 
-**Database**
+**Phase 3**
+- Gestoría software integrations — A3, Sage Despachos, DELSOL
+- Match quality feedback loop — gestorías rate matches to tune prompts
+- WhatsApp notifications for `alta`-priority items
 
-- [x] `db/connection.py` — PostgreSQL connection pool (psycopg)
-- [x] `db/models.py` — Pydantic models for Gestoria and Client
-- [x] `db/queries.py` — upsert regulatory item, get candidates (array overlap), upsert match, get matches by gestoría
-- [x] `db/migrations/001_initial_schema.sql` — full schema (gestorias, clients, regulatory_items, matches + indexes)
+---
 
-**Ingestion Pipeline**
+## Project Structure
 
-- [x] `ingestion/models.py` — Pydantic models for BOE API responses and ExtractionResult
-- [x] `ingestion/boe_client.py` — fetches sumario JSON, filters sections I/II/III, fetches item XML
-- [x] `ingestion/html_parser.py` — extracts clean text and metadata from disposición XML
-- [x] `ingestion/extractor.py` — Claude extraction pipeline with file-based Spanish prompt
-- [x] `ingestion/daily_run.py` — full pipeline entry point with --date CLI flag and token tracking
-- [x] `lib/claude_client.py` — shared Claude wrapper with retry logic and cost tracking
-- [x] `prompts/extraction.txt` — Spanish system prompt for structured regulatory extraction
-
-**Matching Engine**
-
-- [x] `matching/models.py` — Pydantic models: ImpactAnalysisResult, Match, ActionItem, MatchCandidate
-- [x] `matching/coarse_filter.py` — sector / geographic / entity-type pre-filter against client portfolio
-- [x] `matching/impact_analyzer.py` — fine-grained Claude call per candidate (material impact? action? deadline? priority?)
-- [x] `matching/action_generator.py` — produce structured action items from impact analysis output
-
-**Notifications**
-
-- [ ] `notifications/digest_builder.py` — compose daily email digest from today's matches grouped by gestoría
-- [ ] `notifications/email_sender.py` — dispatch via Resend
-
-**Seed & Scripts**
-
-- [x] `scripts/seed_test_clients.py` — insert 5–10 test gestoría clients across different sectors, CNAE codes, and entity types
-
-**Tests**
-
-- [x] `tests/test_boe_client.py` — fetch sumario, parse items, handle non-publication days
-- [x] `tests/test_extractor.py` — prompt construction, Claude response parsing, Pydantic validation
-- [x] `tests/test_coarse_filter.py` — sector/geo/entity matching logic with fixture clients
-- [x] `tests/test_impact_analyzer.py` — mock Claude response, validate action item output
-
-**Dashboard (Next.js)**
-
-- [x] Home page — urgency-first morning dashboard (overdue banner, stats row, team actions, regulatory highlights)
-- [x] API routes — `/api/regulatory`, `/api/matches`, `/api/stats`, `/api/clients`
-- [x] Live database connection — postgres.js client with SSL, mock-data fallback
-- [x] Security middleware — CSP headers, input validation (`validate.ts`), X-Frame-Options, no-cache on API
-- [x] Loading & error states — skeleton UI, error boundary with retry
-- [x] Accessibility — ARIA labels, empty states in Spanish, proper heading hierarchy
-- [x] **Authentication & authorization** — gestoría sign-in, session management, row-level data isolation
-- [ ] Client portfolio CRUD (`/clients`) — add, edit, delete gestoría clients with all profile fields
-- [ ] Regulatory items browser (`/regulatory`) — list and search today's and past items
-- [ ] Match viewer (`/matches`) — review action items, update status, filter by priority
-
-### Phase 1.5 — Authentication & Core Engine (next up)
-
-**Authentication (blocking for multi-tenant use)**
-
-- [x] Supabase Auth integration — email/password sign-up and sign-in for gestorías
-- [x] Session middleware — protect dashboard routes, redirect unauthenticated users to `/login`
-- [ ] Row-level security — scope all queries to the authenticated gestoría's `gestoria_id`
-- [x] Sign-in page (`/login`) and registration page (`/register`)
-- [ ] User-gestoría association — link auth users to `gestorias` table
-
-**Matching Engine (core product value)**
-
-- [x] `matching/coarse_filter.py` — sector / geographic / entity-type pre-filter against client portfolio
-- [x] `matching/impact_analyzer.py` — fine-grained Claude call per candidate (material impact? action? deadline? priority?)
-- [x] `matching/action_generator.py` — produce structured action items from impact analysis output
-
-**Notifications**
-
-- [ ] `notifications/digest_builder.py` — compose daily email digest from today's matches grouped by gestoría
-- [ ] `notifications/email_sender.py` — dispatch via Resend
-
-**Seed & Scripts**
-
-- [x] `scripts/seed_test_clients.py` — insert 5–10 test gestoría clients across different sectors, CNAE codes, and entity types
-
-**Tests**
-
-- [x] `tests/test_boe_client.py` — fetch sumario, parse items, handle non-publication days
-- [x] `tests/test_extractor.py` — prompt construction, Claude response parsing, Pydantic validation
-- [x] `tests/test_coarse_filter.py` — sector/geo/entity matching logic with fixture clients
-- [x] `tests/test_impact_analyzer.py` — mock Claude response, validate action item output
-
-### Phase 2
-
-- [ ] BORME integration (`ingestion/borme_client.py`) — CIF-based company filings
-- [ ] BOCM support — Madrid regional boletín
-- [ ] Consolidated legislation diffs — detect what changed in a given Ley
-
-### Phase 3
-
-- [ ] Gestoría software integrations (A3, Sage Despachos, DELSOL)
-- [ ] Match quality feedback loop — gestorías rate matches to tune prompts
-- [ ] WhatsApp alerts for high-priority items
+```
+boe-monitoring/
+├── ingestion/          # BOE API client, XML parser, Claude extraction, daily runner
+├── matching/           # Coarse filter, CNAE lookup, Claude impact analyzer, action generator
+├── notifications/      # Email digest builder and sender (Phase 1.5)
+├── db/                 # Connection pool, Pydantic models, parameterized queries, migrations
+├── lib/                # Shared Claude wrapper (retry, cost tracking, mock mode)
+├── prompts/            # System prompts as .txt files (extraction, impact analysis)
+├── scripts/            # Backfill and seed utilities
+├── tests/              # pytest suite with fixture BOE data, mocked Claude responses
+├── dashboard/          # Next.js 14 App Router dashboard (Vercel deploy)
+└── public/             # cnae-nodes.xml — official CNAE 2025 hierarchy (313 KB)
+```
