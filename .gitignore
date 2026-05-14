@@ -4,6 +4,11 @@ __pycache__/
 *.pyo
 .venv/
 venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
 
 # Environment variables — never commit secrets
 .env
@@ -15,6 +20,11 @@ dashboard/.next/
 dashboard/out/
 dashboard/build/
 dashboard/node_modules/
+dashboard/next-env.d.ts
+dashboard/tsconfig.tsbuildinfo
+dashboard/.env.local
+dashboard/.env.development.local
+dashboard/.env.production.local
 
 # IDE
 .vscode/
@@ -24,3 +34,6 @@ dashboard/node_modules/
 
 # OS
 .DS_Store
+
+# Local MCP config (contains project refs / tokens)
+.mcp.json
