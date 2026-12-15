@@ -413,3 +413,156 @@ def test_no_convenio_on_client_skips_convenio_check():
     # nacional(0.1) + todas(0.2) = 0.3 → passes threshold
     assert len(candidates) == 1
     assert not any("Convenio" in r for r in candidates[0].overlap_reasons)
+
+
+# ══ Regression tests for issue #10 ═══════════════════════════════════════════
+# These use the REAL CNAE table (no get_all_labels patch) where codes matter.
+
+
+def test_sector_given_as_cnae_code_matches_client_code():
+    """Bug: '4711' was compared as text inside labels, so codes never matched."""
+    item = _make_item(geographic_scope=["nacional"], affected_sectors=["4711"])
+    client = _make_client(cnae_codes=["4711"])
+
+    candidates = coarse_filter(item, [client])
+
+    assert len(candidates) == 1
+    assert candidates[0].coarse_score >= 0.5
+
+
+def test_sector_division_code_matches_more_specific_client_code():
+    """Regulation for division 56 (food & drink services) covers client 56.11."""
+    item = _make_item(affected_sectors=["56"])
+    client = _make_client(cnae_codes=["5611"])
+
+    assert len(coarse_filter(item, [client])) == 1
+
+
+def test_sector_specific_code_matches_broader_client_code():
+    """Client only registered at division level still matches a class-level rule."""
+    item = _make_item(affected_sectors=["47.11"])
+    client = _make_client(cnae_codes=["47"])
+
+    assert len(coarse_filter(item, [client])) == 1
+
+
+def test_sector_code_in_another_division_does_not_match():
+    item = _make_item(affected_sectors=["4711"])
+    client = _make_client(cnae_codes=["8623"])  # dental
+
+    assert coarse_filter(item, [client]) == []
+
+
+def test_sector_code_matches_cnae_2009_client_code():
+    """Client with old code 5610 (resolves to 56.1) matches a rule for 56."""
+    item = _make_item(affected_sectors=["56"])
+    client = _make_client(cnae_codes=["5610"])
+
+    assert len(coarse_filter(item, [client])) == 1
+
+
+def test_sector_tag_is_accent_insensitive():
+    item = _make_item(affected_sectors=["hosteleria"])  # no accent
+    client = _make_client(cnae_codes=["55"])
+
+    with patch("matching.coarse_filter.get_all_labels", return_value=["Hostelería"]):
+        assert len(coarse_filter(item, [client])) == 1
+
+
+def test_very_short_sector_tag_is_ignored():
+    """A tag like 'de' would be inside almost every label — must not match."""
+    item = _make_item(affected_sectors=["de"])
+    client = _make_client(cnae_codes=["62"])
+
+    with patch("matching.coarse_filter.get_all_labels", return_value=["Programación de software"]):
+        assert coarse_filter(item, [client]) == []
+
+
+def test_regional_plus_entity_score_cannot_bypass_sector_mismatch():
+    """Bug: regional (0.3) + entity (0.2) = 0.5 skipped the sector hard negative."""
+    item = _make_item(
+        geographic_scope=["Andalucía"],
+        affected_sectors=["pesca"],
+        affected_entity_types=["SL"],
+    )
+    client = _make_client(
+        cnae_codes=["8623"], entity_type="SL", provincia="Sevilla", comunidad="Andalucía"
+    )
+
+    with patch("matching.coarse_filter.get_all_labels", return_value=["Actividades odontológicas"]):
+        assert coarse_filter(item, [client]) == []
+
+
+def test_regional_rule_excludes_client_in_other_region_even_with_sector_match():
+    """Bug: a Catalonia-only rule reached a Madrid client with the same sector."""
+    item = _make_item(geographic_scope=["Cataluña"], affected_sectors=["Hostelería"])
+    client = _make_client(cnae_codes=["55"], provincia="Madrid", comunidad="Madrid")
+
+    with patch("matching.coarse_filter.get_all_labels", return_value=["Hostelería"]):
+        assert coarse_filter(item, [client]) == []
+
+
+def test_regional_rule_keeps_client_with_unknown_location():
+    """If we don't know where the client is, let Claude decide."""
+    item = _make_item(geographic_scope=["Cataluña"], affected_sectors=["Hostelería"])
+    client = _make_client(cnae_codes=["55"], provincia=None, comunidad=None)
+
+    with patch("matching.coarse_filter.get_all_labels", return_value=["Hostelería"]):
+        candidates = coarse_filter(item, [client])
+
+    assert len(candidates) == 1
+    assert any("unknown" in r for r in candidates[0].overlap_reasons)
+
+
+def test_region_matches_client_that_only_has_provincia():
+    """Bug: 'Andalucía' didn't match a client with provincia='Málaga' and no comunidad."""
+    item = _make_item(geographic_scope=["Andalucía"])
+    client = _make_client(provincia="Málaga", comunidad=None)
+
+    with patch("matching.coarse_filter.get_all_labels", return_value=[]):
+        assert len(coarse_filter(item, [client])) == 1
+
+
+def test_geographic_match_is_accent_insensitive():
+    item = _make_item(geographic_scope=["Andalucia"])  # no accent
+    client = _make_client(provincia="Sevilla", comunidad="Andalucía")
+
+    with patch("matching.coarse_filter.get_all_labels", return_value=[]):
+        assert len(coarse_filter(item, [client])) == 1
+
+
+def test_co_official_province_names_match():
+    item = _make_item(geographic_scope=["Gipuzkoa"])
+    client = _make_client(provincia="Guipúzcoa", comunidad=None)
+
+    with patch("matching.coarse_filter.get_all_labels", return_value=[]):
+        assert len(coarse_filter(item, [client])) == 1
+
+
+@pytest.mark.parametrize("reg_type, client_type", [
+    ("autónomo", "autonomo"),     # accent (the old prompt suggested the accented form)
+    ("Autónomos", "autonomo"),    # plural
+    ("asociación", "asociacion"),
+    ("S.L.", "SL"),
+    ("sociedad anónima", "SA"),
+])
+def test_entity_type_variants_match(reg_type, client_type):
+    """Bug: 'autónomo' never matched clients stored as 'autonomo'."""
+    item = _make_item(geographic_scope=["nacional"], affected_entity_types=[reg_type])
+    client = _make_client(entity_type=client_type)
+
+    with patch("matching.coarse_filter.get_all_labels", return_value=[]):
+        candidates = coarse_filter(item, [client])
+
+    assert len(candidates) == 1
+    assert candidates[0].coarse_score == pytest.approx(0.3)
+
+
+def test_convenio_match_is_accent_insensitive():
+    item = _make_item(convenios_colectivos=["hosteleria"])
+    client = _make_client(convenio_colectivo="Hostelería de Málaga")
+
+    with patch("matching.coarse_filter.get_all_labels", return_value=[]):
+        candidates = coarse_filter(item, [client])
+
+    assert any("Convenio" in r for r in candidates[0].overlap_reasons)

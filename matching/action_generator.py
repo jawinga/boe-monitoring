@@ -72,18 +72,30 @@ def generate_match(
     """
     Create a Match from the impact analysis result.
 
-    Returns None if the analysis shows no impact and confidence is below threshold.
-    High-confidence non-matches are persisted with status 'descartada' for audit.
+    Returns None when Claude says the client is not affected, or when the
+    combined confidence is below _MIN_CONFIDENCE (too uncertain to put on
+    the team's to-do list).
     """
-    final_confidence = _compute_final_confidence(
-        candidate.coarse_score, analysis.confidence
-    )
-
     if not analysis.is_affected:
         return None
 
-    assigned_to = _resolve_assignee(gestoria, analysis.priority, client)
-    status = "pendiente"
+    final_confidence = _compute_final_confidence(
+        candidate.coarse_score, analysis.confidence
+    )
+    if final_confidence < _MIN_CONFIDENCE:
+        logger.info(
+            "match_below_min_confidence",
+            regulatory_item_id=str(candidate.regulatory_item_id),
+            client_id=str(candidate.client_id),
+            confidence=final_confidence,
+            min_confidence=_MIN_CONFIDENCE,
+        )
+        return None
+
+    # An "affected" result must always carry a priority so it can be routed
+    # and sorted; the least urgent level is the safe default.
+    priority = analysis.priority or "informativa"
+    assigned_to = _resolve_assignee(gestoria, priority, client)
 
     return Match(
         regulatory_item_id=candidate.regulatory_item_id,
@@ -93,9 +105,9 @@ def generate_match(
         impact_summary=analysis.impact_summary,
         required_action=analysis.required_action,
         deadline=analysis.deadline,
-        priority=analysis.priority,
+        priority=priority,
         assigned_to=assigned_to,
-        status=status,
+        status="pendiente",
     )
 
 
@@ -140,7 +152,7 @@ def process_analysis_result(
             "candidate_discarded",
             regulatory_item_id=str(candidate.regulatory_item_id),
             client_id=str(candidate.client_id),
-            reason="low_confidence_not_affected",
+            reason="not_affected_or_low_confidence",
         )
         return None, None
 
