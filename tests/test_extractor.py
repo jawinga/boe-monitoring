@@ -140,7 +140,8 @@ def test_metadata_fields_appear_in_prompt():
 
     assert "Real Decreto 213/2026" in captured["user"]
     assert "Ministerio de Agricultura" in captured["user"]
-    assert "20260319" in captured["user"]
+    # Publication date is now given in ISO form, as the reference for relative deadlines
+    assert "2026-03-19" in captured["user"]
 
 
 # ── Validation error ──────────────────────────────────────────────────────────

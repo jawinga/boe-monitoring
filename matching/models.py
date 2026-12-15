@@ -6,6 +6,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
 
+from lib.dates import parse_flexible_date
+
 
 Priority = Literal["alta", "media", "baja", "informativa"]
 MatchStatus = Literal["pendiente", "en_curso", "completada", "descartada"]
@@ -28,19 +30,19 @@ class ImpactAnalysisResult(BaseModel):
     @field_validator("confidence", mode="before")
     @classmethod
     def clamp_confidence(cls, v: object) -> float:
-        return max(0.0, min(1.0, float(v)))  # type: ignore[arg-type]
+        # ValueError (not TypeError) so a null/garbage value becomes a normal
+        # validation error that the Claude client can ask to correct.
+        try:
+            return max(0.0, min(1.0, float(v)))  # type: ignore[arg-type]
+        except (TypeError, ValueError):
+            raise ValueError(f"confidence must be a number between 0 and 1, got {v!r}")
 
     @field_validator("deadline", mode="before")
     @classmethod
     def parse_optional_date(cls, v: object) -> date | None:
-        if not v or v == "null":
-            return None
-        if isinstance(v, date):
-            return v
-        try:
-            return datetime.strptime(str(v), "%Y-%m-%d").date()
-        except ValueError:
-            return None
+        # Accepts YYYY-MM-DD, DD/MM/YYYY, YYYYMMDD...; raises on garbage so the
+        # Claude client's correction turn can fix it instead of losing the date.
+        return parse_flexible_date(v)
 
 
 # --- Match record (mirrors the DB matches table) ---

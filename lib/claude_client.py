@@ -45,6 +45,7 @@ _MOCK_USAGE: dict = {"input_tokens": 0, "output_tokens": 0, "model": "mock"}
 
 _MOCK_EXTRACTION: dict = {
     "summary": "Disposición normativa de prueba que modifica la regulación del sector primario a nivel nacional.",
+    "relevant_for_businesses": True,
     "affected_sectors": ["0111", "0311", "4711", "5610"],
     "affected_entity_types": ["SL", "SA", "autonomo"],
     "geographic_scope": ["nacional"],

@@ -13,13 +13,13 @@ def upsert_regulatory_item(conn: Connection, item: RegulatoryItem) -> None:
             title, full_text_url, full_text, ai_summary,
             affected_sectors, affected_entity_types, geographic_scope,
             effective_date, modifies_law, deadline, convenios_colectivos,
-            extraction_model
+            relevant_for_businesses, extraction_model
         ) VALUES (
             %(identificador)s, %(source)s, %(publication_date)s, %(section)s, %(department)s,
             %(title)s, %(full_text_url)s, %(full_text)s, %(ai_summary)s,
             %(affected_sectors)s, %(affected_entity_types)s, %(geographic_scope)s,
             %(effective_date)s, %(modifies_law)s, %(deadline)s, %(convenios_colectivos)s,
-            %(extraction_model)s
+            %(relevant_for_businesses)s, %(extraction_model)s
         )
         ON CONFLICT (identificador) DO UPDATE SET
             ai_summary            = EXCLUDED.ai_summary,
@@ -30,6 +30,7 @@ def upsert_regulatory_item(conn: Connection, item: RegulatoryItem) -> None:
             modifies_law          = EXCLUDED.modifies_law,
             deadline              = EXCLUDED.deadline,
             convenios_colectivos  = EXCLUDED.convenios_colectivos,
+            relevant_for_businesses = EXCLUDED.relevant_for_businesses,
             full_text             = EXCLUDED.full_text,
             extraction_model      = EXCLUDED.extraction_model
     """

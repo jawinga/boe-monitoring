@@ -1,6 +1,6 @@
 """Small date helpers shared by the CLI entry points."""
 
-from datetime import datetime
+from datetime import date, datetime
 
 
 def normalize_date_arg(value: str) -> str:
@@ -15,3 +15,31 @@ def normalize_date_arg(value: str) -> str:
         except ValueError:
             continue
     raise ValueError(f"Invalid date '{value}': use YYYYMMDD or YYYY-MM-DD")
+
+
+_DATE_FORMATS = ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%Y%m%d", "%Y/%m/%d")
+
+
+def parse_flexible_date(value: object) -> date | None:
+    """Parse a date from an LLM answer, accepting the formats it tends to use.
+
+    Returns None for null-like values. Raises ValueError for anything that
+    looks like a date but can't be parsed, so the caller (a Pydantic
+    validator) surfaces it instead of silently dropping it.
+    """
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    text = str(value).strip()
+    if not text or text.lower() in {"null", "none", "n/a", "desconocida", "sin fecha"}:
+        return None
+    text = text.split("T", 1)[0]  # tolerate full ISO datetimes
+    for fmt in _DATE_FORMATS:
+        try:
+            return datetime.strptime(text, fmt).date()
+        except ValueError:
+            continue
+    raise ValueError(f"Unrecognised date '{value}': expected YYYY-MM-DD")

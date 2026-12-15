@@ -8,6 +8,7 @@ from pydantic import ValidationError
 from db.models import Client
 from ingestion.models import RegulatoryItem
 from lib.claude_client import call_claude_json
+from lib.text import truncate_head_tail
 from matching.models import ImpactAnalysisResult, MatchCandidate
 
 logger = structlog.get_logger(__name__)
@@ -15,7 +16,7 @@ logger = structlog.get_logger(__name__)
 
 def _load_system_prompt() -> str:
     path = os.path.join(os.path.dirname(__file__), "..", "prompts", "impact_analysis.txt")
-    with open(os.path.normpath(path)) as f:
+    with open(os.path.normpath(path), encoding="utf-8") as f:
         return f.read()
 
 
@@ -37,6 +38,59 @@ def _serialize_client_profile(client: Client) -> str:
     return "\n".join(lines)
 
 
+def _fmt_list(values: list[str]) -> str:
+    return ", ".join(values) if values else "N/A"
+
+
+def _serialize_extracted_fields(item: RegulatoryItem) -> str:
+    """Fields already extracted from the disposición, so the impact analysis
+    builds on them instead of re-deriving (and possibly contradicting) them."""
+    return "\n".join([
+        f"Ámbito geográfico: {_fmt_list(item.geographic_scope)}",
+        f"Sectores afectados: {_fmt_list(item.affected_sectors)}",
+        f"Tipos de entidad afectados: {_fmt_list(item.affected_entity_types)}",
+        f"Convenios colectivos: {_fmt_list(item.convenios_colectivos)}",
+        f"Entrada en vigor: {item.effective_date.isoformat() if item.effective_date else 'N/A'}",
+        f"Plazo extraído: {item.deadline.isoformat() if item.deadline else 'N/A'}",
+        f"Norma modificada: {item.modifies_law or 'N/A'}",
+    ])
+
+
+def build_user_message(
+    candidate: MatchCandidate,
+    regulatory_item: RegulatoryItem,
+    client: Client,
+    max_text_chars: int,
+) -> str:
+    """Build the impact-analysis user message (exposed for tests).
+
+    NOTE: the '--- DISPOSICIÓN NORMATIVA ---' header is also how MOCK_CLAUDE
+    mode tells impact calls from extraction calls; keep it.
+    """
+    body = truncate_head_tail(regulatory_item.full_text or "", max_text_chars)
+    reasons_text = "\n".join(candidate.overlap_reasons) if candidate.overlap_reasons else "N/A"
+
+    return f"""--- DISPOSICIÓN NORMATIVA ---
+Fecha de publicación (referencia para los plazos): {regulatory_item.publication_date.isoformat()}
+Título: {regulatory_item.title}
+Departamento: {regulatory_item.department}
+Resumen previo: {regulatory_item.ai_summary or 'N/A'}
+
+Campos extraídos:
+{_serialize_extracted_fields(regulatory_item)}
+
+<texto_disposicion>
+{body}
+</texto_disposicion>
+
+--- PERFIL DEL CLIENTE ---
+{_serialize_client_profile(client)}
+
+--- MOTIVOS DEL PRE-FILTRO ---
+{reasons_text}
+"""
+
+
 def analyze_impact(
     candidate: MatchCandidate,
     regulatory_item: RegulatoryItem,
@@ -46,6 +100,8 @@ def analyze_impact(
     """
     Send regulatory text + client profile to Claude for fine-grained impact analysis.
 
+    Long texts keep their beginning and end; the middle is dropped.
+
     Returns:
         (ImpactAnalysisResult, usage_stats)
 
@@ -53,36 +109,13 @@ def analyze_impact(
         ValidationError if Claude's output doesn't match the expected schema.
     """
     system = _load_system_prompt()
-
-    # Truncate full text to stay within token limits
-    full_text = regulatory_item.full_text or ""
-    truncated = full_text[:max_text_chars]
-    if len(full_text) > max_text_chars:
-        truncated += "\n[...texto truncado...]"
-
-    # Build user message with three sections
-    reasons_text = "\n".join(candidate.overlap_reasons) if candidate.overlap_reasons else "N/A"
-
-    user_message = f"""--- DISPOSICIÓN NORMATIVA ---
-Título: {regulatory_item.title}
-Departamento: {regulatory_item.department}
-Fecha publicación: {regulatory_item.publication_date}
-Resumen previo: {regulatory_item.ai_summary or 'N/A'}
-
-{truncated}
-
---- PERFIL DEL CLIENTE ---
-{_serialize_client_profile(client)}
-
---- MOTIVOS DEL PRE-FILTRO ---
-{reasons_text}
-"""
+    user_message = build_user_message(candidate, regulatory_item, client, max_text_chars)
 
     logger.info(
         "analyzing_impact",
         regulatory_item_id=str(candidate.regulatory_item_id),
         client_id=str(candidate.client_id),
-        text_chars=len(truncated),
+        text_chars=len(regulatory_item.full_text or ""),
     )
 
     raw, usage = call_claude_json(

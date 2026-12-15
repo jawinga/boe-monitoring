@@ -127,6 +127,7 @@ def run(date_str: str, mock: bool = False, force: bool = False) -> list[Regulato
                     modifies_law=extraction.modifies_law,
                     deadline=extraction.deadline,
                     convenios_colectivos=extraction.convenios_colectivos,
+                    relevant_for_businesses=extraction.relevant_for_businesses,
                     extraction_model=usage.get("model", ""),
                 )
 
