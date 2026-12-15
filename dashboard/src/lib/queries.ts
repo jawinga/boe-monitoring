@@ -100,6 +100,12 @@ export interface MatchPageOptions {
   status?: string
   priority?: string
   search?: string | null
+  /** Only matches for this regulatory item (uuid) */
+  regulationId?: string | null
+  /** Only matches assigned to one of these names/emails (case-insensitive) */
+  assignees?: string[]
+  /** Only open matches whose deadline has passed */
+  overdueOnly?: boolean
   sort?: MatchSortKey
   dir?: 'asc' | 'desc'
   offset?: number
@@ -120,12 +126,15 @@ const PRIORITY_RANK: Record<string, number> = { alta: 0, media: 1, baja: 2, info
 function inMemoryMatches(opts: MatchPageOptions): MatchPage {
   const today = new Date().toISOString().slice(0, 10)
   const term = opts.search?.toLowerCase()
+  const assignees = opts.assignees?.map((a) => a.trim().toLowerCase())
   const base = CLIENT_MATCHES.filter(
     (m) =>
-      !term ||
+      (!opts.regulationId || m.regulatoryItemId === opts.regulationId) &&
+      (!assignees || assignees.includes(m.assignedTo.trim().toLowerCase())) &&
+      (!term ||
       [m.clientName, m.clientCIF, m.regulatoryTitle, m.requiredAction, m.assignedTo].some((f) =>
         f.toLowerCase().includes(term),
-      ),
+      )),
   )
   const counts = {
     pendiente: base.filter((m) => m.status === 'pendiente').length,
@@ -137,7 +146,10 @@ function inMemoryMatches(opts: MatchPageOptions): MatchPage {
     ).length,
   }
   const rows = base.filter(
-    (m) => (!opts.status || m.status === opts.status) && (!opts.priority || m.priority === opts.priority),
+    (m) =>
+      (!opts.status || m.status === opts.status) &&
+      (!opts.priority || m.priority === opts.priority) &&
+      (!opts.overdueOnly || (!!m.deadline && m.deadline < today && m.status !== 'completada' && m.status !== 'descartada')),
   )
   const dir = opts.dir === 'desc' ? -1 : 1
   const key = opts.sort ?? 'priority'
@@ -186,6 +198,14 @@ export async function fetchMatchesPage(
       OR m.assigned_to ILIKE ${search}
     )`
     const notSnoozed = sql`(m.snoozed_until IS NULL OR m.snoozed_until <= CURRENT_DATE)`
+    const regulationId = opts.regulationId ?? null
+    const assignees = opts.assignees?.length ? opts.assignees.map((a) => a.trim().toLowerCase()) : null
+    const overdueOnly = opts.overdueOnly ?? false
+    // Scope filters apply to the page, the total and the per-status counts
+    const scopeFilter = sql`(${regulationId}::uuid IS NULL OR m.regulatory_item_id = ${regulationId}::uuid)
+      AND (${assignees}::text[] IS NULL OR lower(trim(m.assigned_to)) = ANY(${assignees}::text[]))`
+    const overdueFilter = sql`(${overdueOnly}::boolean IS FALSE
+      OR (m.deadline < CURRENT_DATE AND m.status NOT IN ('completada','descartada')))`
 
     const [rows, totals] = await Promise.all([
       sql`
@@ -196,16 +216,18 @@ export async function fetchMatchesPage(
         FROM matches m
         JOIN clients c ON c.id = m.client_id
         JOIN regulatory_items ri ON ri.id = m.regulatory_item_id
-        WHERE m.gestoria_id = ${gestoriaId} AND ${notSnoozed} AND ${searchFilter}
+        WHERE m.gestoria_id = ${gestoriaId} AND ${notSnoozed} AND ${searchFilter} AND ${scopeFilter}
           AND (${status}::text IS NULL OR m.status = ${status})
           AND (${priority}::text IS NULL OR m.priority = ${priority})
+          AND ${overdueFilter}
         ORDER BY ${orderBy}, m.id
         LIMIT ${limit} OFFSET ${offset}
       `,
       sql`
         SELECT
           COUNT(*) FILTER (WHERE (${status}::text IS NULL OR m.status = ${status})
-                           AND (${priority}::text IS NULL OR m.priority = ${priority}))::int AS total,
+                           AND (${priority}::text IS NULL OR m.priority = ${priority})
+                           AND ${overdueFilter})::int AS total,
           COUNT(*) FILTER (WHERE m.status = 'pendiente')::int  AS pendiente,
           COUNT(*) FILTER (WHERE m.status = 'en_curso')::int   AS en_curso,
           COUNT(*) FILTER (WHERE m.status = 'completada')::int AS completada,
@@ -215,7 +237,7 @@ export async function fetchMatchesPage(
         FROM matches m
         JOIN clients c ON c.id = m.client_id
         JOIN regulatory_items ri ON ri.id = m.regulatory_item_id
-        WHERE m.gestoria_id = ${gestoriaId} AND ${notSnoozed} AND ${searchFilter}
+        WHERE m.gestoria_id = ${gestoriaId} AND ${notSnoozed} AND ${searchFilter} AND ${scopeFilter}
       `,
     ])
 
@@ -247,6 +269,81 @@ export async function fetchMatchesPage(
   } catch (error) {
     console.error('[queries] fetchMatchesPage failed, falling back to mock data:', error)
     return inMemoryMatches(opts)
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Aggregate stats (workload per client, affected clients per regulation)
+// ---------------------------------------------------------------------------
+
+export interface ClientWorkload {
+  open: number
+  overdue: number
+  nextDeadline: string | null
+}
+
+export interface MatchStats {
+  /** Keyed by upper-cased client CIF */
+  byClient: Record<string, ClientWorkload>
+  /** Distinct clients affected, keyed by regulatory item id */
+  affectedByRegulation: Record<string, number>
+}
+
+function inMemoryStats(): MatchStats {
+  const today = new Date().toISOString().slice(0, 10)
+  const byClient: Record<string, ClientWorkload> = {}
+  const clientsByReg: Record<string, Set<string>> = {}
+  for (const m of CLIENT_MATCHES) {
+    const cif = m.clientCIF.toUpperCase()
+    ;(clientsByReg[m.regulatoryItemId] ??= new Set()).add(cif)
+    if (m.status === 'completada' || m.status === 'descartada') continue
+    const w = (byClient[cif] ??= { open: 0, overdue: 0, nextDeadline: null })
+    w.open += 1
+    if (m.deadline) {
+      if (m.deadline < today) w.overdue += 1
+      if (!w.nextDeadline || m.deadline < w.nextDeadline) w.nextDeadline = m.deadline
+    }
+  }
+  return {
+    byClient,
+    affectedByRegulation: Object.fromEntries(Object.entries(clientsByReg).map(([k, v]) => [k, v.size])),
+  }
+}
+
+export async function fetchMatchStats(gestoriaId: string): Promise<MatchStats> {
+  if (!sql) return inMemoryStats()
+
+  try {
+    const [clientRows, regRows] = await Promise.all([
+      sql`
+        SELECT upper(c.cif) AS cif,
+               COUNT(*)::int AS open,
+               COUNT(*) FILTER (WHERE m.deadline < CURRENT_DATE)::int AS overdue,
+               MIN(m.deadline) AS next_deadline
+        FROM matches m
+        JOIN clients c ON c.id = m.client_id
+        WHERE m.gestoria_id = ${gestoriaId} AND m.status NOT IN ('completada','descartada')
+        GROUP BY upper(c.cif)
+      `,
+      sql`
+        SELECT m.regulatory_item_id AS id, COUNT(DISTINCT m.client_id)::int AS affected
+        FROM matches m
+        WHERE m.gestoria_id = ${gestoriaId}
+        GROUP BY m.regulatory_item_id
+      `,
+    ])
+    return {
+      byClient: Object.fromEntries(
+        clientRows.map((r) => [
+          r.cif,
+          { open: r.open, overdue: r.overdue, nextDeadline: r.next_deadline?.toISOString?.().slice(0, 10) ?? null },
+        ]),
+      ),
+      affectedByRegulation: Object.fromEntries(regRows.map((r) => [r.id, r.affected])),
+    }
+  } catch (error) {
+    console.error('[queries] fetchMatchStats failed, falling back to mock data:', error)
+    return inMemoryStats()
   }
 }
 

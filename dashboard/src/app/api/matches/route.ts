@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthUser } from '@/lib/auth'
 import { fetchMatchesPage, updateMatchStatus, bulkUpdateMatches, MATCH_SORT_KEYS, type BulkMatchChange } from '@/lib/queries'
-import { isValidUUID, parseEnum, parseDate, parsePagination, sanitizeSearchTerm, MATCH_STATUSES, PRIORITIES, badRequest } from '@/lib/validate'
+import { isValidUUID, parseUUID, parseEnum, parseDate, parsePagination, sanitizeSearchTerm, MATCH_STATUSES, PRIORITIES, badRequest } from '@/lib/validate'
 
 export async function GET(request: NextRequest) {
   const user = await getAuthUser()
@@ -16,6 +16,13 @@ export async function GET(request: NextRequest) {
     status: parseEnum(searchParams.get('status'), MATCH_STATUSES) ?? undefined,
     priority: parseEnum(searchParams.get('priority'), PRIORITIES) ?? undefined,
     search: sanitizeSearchTerm(searchParams.get('q')),
+    regulationId: parseUUID(searchParams.get('regulation')),
+    assignees: searchParams
+      .getAll('assignee')
+      .map((a) => sanitizeSearchTerm(a, 200))
+      .filter((a): a is string => !!a)
+      .slice(0, 5),
+    overdueOnly: searchParams.get('overdue') === '1',
     sort: parseEnum(searchParams.get('sort'), MATCH_SORT_KEYS) ?? undefined,
     dir: searchParams.get('dir') === 'desc' ? 'desc' : 'asc',
     offset,
