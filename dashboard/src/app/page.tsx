@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import Navbar from '@/components/Navbar'
 import StatsRow from '@/components/StatsRow'
@@ -47,6 +48,12 @@ export default async function Home() {
                 <span className="block">{stats.boeItemsToday} {stats.boeItemsToday === 1 ? 'disposición' : 'disposiciones'}</span>
                 <span className="block font-bold text-text-primary">{stats.pendingActions} {stats.pendingActions === 1 ? 'acción pendiente' : 'acciones pendientes'}</span>
               </p>
+              <Link
+                href="/matches?status=pendiente"
+                className="mt-4 inline-block border-2 border-border-heavy bg-text-primary px-4 py-2 font-mono text-xs font-bold uppercase tracking-widest text-bg-elevated transition-colors hover:bg-bg-elevated hover:text-text-primary"
+              >
+                Revisar pendientes
+              </Link>
             </div>
           </div>
         </header>
