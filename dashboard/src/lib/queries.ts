@@ -106,6 +106,8 @@ export interface MatchPageOptions {
   assignees?: string[]
   /** Only open matches whose deadline has passed */
   overdueOnly?: boolean
+  /** Hide completed and discarded matches */
+  openOnly?: boolean
   sort?: MatchSortKey
   dir?: 'asc' | 'desc'
   offset?: number
@@ -131,6 +133,7 @@ function inMemoryMatches(opts: MatchPageOptions): MatchPage {
     (m) =>
       (!opts.regulationId || m.regulatoryItemId === opts.regulationId) &&
       (!assignees || assignees.includes(m.assignedTo.trim().toLowerCase())) &&
+      (!opts.openOnly || (m.status !== 'completada' && m.status !== 'descartada')) &&
       (!term ||
       [m.clientName, m.clientCIF, m.regulatoryTitle, m.requiredAction, m.assignedTo].some((f) =>
         f.toLowerCase().includes(term),
@@ -201,9 +204,11 @@ export async function fetchMatchesPage(
     const regulationId = opts.regulationId ?? null
     const assignees = opts.assignees?.length ? opts.assignees.map((a) => a.trim().toLowerCase()) : null
     const overdueOnly = opts.overdueOnly ?? false
+    const openOnly = opts.openOnly ?? false
     // Scope filters apply to the page, the total and the per-status counts
     const scopeFilter = sql`(${regulationId}::uuid IS NULL OR m.regulatory_item_id = ${regulationId}::uuid)
-      AND (${assignees}::text[] IS NULL OR lower(trim(m.assigned_to)) = ANY(${assignees}::text[]))`
+      AND (${assignees}::text[] IS NULL OR lower(trim(m.assigned_to)) = ANY(${assignees}::text[]))
+      AND (${openOnly}::boolean IS FALSE OR m.status NOT IN ('completada','descartada'))`
     const overdueFilter = sql`(${overdueOnly}::boolean IS FALSE
       OR (m.deadline < CURRENT_DATE AND m.status NOT IN ('completada','descartada')))`
 

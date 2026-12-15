@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
@@ -28,6 +28,55 @@ const ALL_STATUSES: ClientMatch['status'][] = ['pendiente', 'en_curso', 'complet
 
 type StatusFilter = 'all' | ClientMatch['status']
 type PriorityFilter = 'all' | 'alta' | 'media' | 'baja' | 'informativa'
+type Scope = 'team' | 'mine'
+
+interface Filters {
+  scope: Scope
+  status: StatusFilter
+  priority: PriorityFilter
+  overdueOnly: boolean
+  search: string
+}
+
+interface SavedView {
+  id: string
+  name: string
+  filters: Filters
+}
+
+interface CurrentUser {
+  email: string
+  fullName: string | null
+  role: 'admin' | 'member'
+}
+
+const DEFAULT_FILTERS: Filters = {
+  scope: 'team',
+  status: 'all',
+  priority: 'all',
+  overdueOnly: false,
+  search: '',
+}
+
+const FILTERS_KEY = 'boe-monitor:matches:filters'
+const VIEWS_KEY = 'boe-monitor:matches:views'
+
+function readStorage<T>(key: string): T | null {
+  try {
+    const raw = window.localStorage.getItem(key)
+    return raw ? (JSON.parse(raw) as T) : null
+  } catch {
+    return null
+  }
+}
+
+function writeStorage(key: string, value: unknown) {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    // storage unavailable — filters simply won't persist
+  }
+}
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -387,9 +436,62 @@ export default function MatchesPage() {
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState(false)
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
-  const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>('all')
-  const [search, setSearch] = useState('')
+  const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS)
+  const [savedViews, setSavedViews] = useState<SavedView[]>([])
+  const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null)
+  const [hydrated, setHydrated] = useState(false)
+  const [savingView, setSavingView] = useState(false)
+  const [viewName, setViewName] = useState('')
+  const statusFilter = filters.status
+  const priorityFilter = filters.priority
+  const search = filters.search
+
+  function patchFilters(patch: Partial<Filters>) {
+    setFilters((prev) => ({ ...prev, ...patch }))
+  }
+  const setStatusFilter = (status: StatusFilter) => patchFilters({ status })
+  const setPriorityFilter = (priority: PriorityFilter) => patchFilters({ priority })
+  const setSearch = (value: string) => patchFilters({ search: value })
+
+  function showMine() {
+    setFilters({ ...DEFAULT_FILTERS, scope: 'mine' })
+  }
+
+  function saveCurrentView() {
+    const name = viewName.trim()
+    if (!name) return
+    setSavedViews((prev) => [...prev, { id: `${Date.now()}`, name, filters }])
+    setViewName('')
+    setSavingView(false)
+  }
+
+  function deleteView(id: string) {
+    setSavedViews((prev) => prev.filter((v) => v.id !== id))
+  }
+
+  // Restore persisted filters + saved views, and resolve the current user
+  useEffect(() => {
+    const stored = readStorage<Partial<Filters>>(FILTERS_KEY)
+    if (stored) setFilters({ ...DEFAULT_FILTERS, ...stored })
+    setSavedViews(readStorage<SavedView[]>(VIEWS_KEY) ?? [])
+    setHydrated(true)
+
+    // If the user can't be resolved, "my actions" shows an empty queue instead of hanging
+    const unknownUser: CurrentUser = { email: '', fullName: null, role: 'member' }
+    fetch('/api/me')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => setCurrentUser((data as CurrentUser | null) ?? unknownUser))
+      .catch(() => setCurrentUser(unknownUser))
+  }, [])
+
+  // Persist filters across navigation
+  useEffect(() => {
+    if (hydrated) writeStorage(FILTERS_KEY, filters)
+  }, [filters, hydrated])
+
+  useEffect(() => {
+    if (hydrated) writeStorage(VIEWS_KEY, savedViews)
+  }, [savedViews, hydrated])
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [selectedMatch, setSelectedMatch] = useState<ClientMatch | null>(null)
   const [regulationFilter, setRegulationFilter] = useState<string | null>(null)
@@ -413,21 +515,45 @@ export default function MatchesPage() {
     return () => clearTimeout(t)
   }, [search])
 
+  // Names the current user may appear under in the "assigned to" column
+  const myIdentifiers = useMemo(
+    () => [currentUser?.fullName, currentUser?.email].filter((v): v is string => !!v && !!v.trim()),
+    [currentUser],
+  )
+  // "My actions" needs to know who the user is before it can ask the server
+  const waitingForUser = filters.scope === 'mine' && !currentUser
+
   const buildUrl = useCallback(
     (page: number) => {
-      const qs = new URLSearchParams({ page: String(page), limit: String(PAGE_SIZE), sort, dir })
+      // "My actions" are sorted by deadline unless the user picked another column
+      const effectiveSort = filters.scope === 'mine' && sort === 'priority' ? 'deadline' : sort
+      const qs = new URLSearchParams({ page: String(page), limit: String(PAGE_SIZE), sort: effectiveSort, dir })
       if (statusFilter !== 'all') qs.set('status', statusFilter)
       if (priorityFilter !== 'all') qs.set('priority', priorityFilter)
       if (debouncedSearch) qs.set('q', debouncedSearch)
       if (regulationFilter) qs.set('regulation', regulationFilter)
+      if (filters.overdueOnly) qs.set('overdue', '1')
+      if (filters.scope === 'mine') {
+        qs.set('open', '1')
+        for (const a of myIdentifiers) qs.append('assignee', a)
+      }
       return `/api/matches?${qs}`
     },
-    [statusFilter, priorityFilter, debouncedSearch, regulationFilter, sort, dir],
+    [statusFilter, priorityFilter, debouncedSearch, regulationFilter, filters.scope, filters.overdueOnly, myIdentifiers, sort, dir],
   )
 
   // Loads page 1 (replace) or the next page (append).
   const loadMatches = useCallback(
     async (append = false, fromCount = 0) => {
+      if (waitingForUser) return
+      if (filters.scope === 'mine' && myIdentifiers.length === 0) {
+        // Nothing to match the user against: show an empty queue rather than the whole team's
+        setMatches([])
+        setTotal(0)
+        setCounts(EMPTY_COUNTS)
+        setLoading(false)
+        return
+      }
       if (append) setLoadingMore(true)
       else setError(false)
       try {
@@ -452,7 +578,7 @@ export default function MatchesPage() {
         setLoadingMore(false)
       }
     },
-    [buildUrl, router],
+    [buildUrl, router, waitingForUser, filters.scope, myIdentifiers],
   )
 
   useEffect(() => {
@@ -646,7 +772,21 @@ export default function MatchesPage() {
     })),
   ]
 
-  const navUser = { email: '', fullName: null, role: 'member' as const }
+  // In "my actions" the per-status counts are already limited to the user's matches
+  const mineCount = counts.pendiente + counts.en_curso
+
+  // Active filter chips (scope is shown by the tabs, not as a chip)
+  const chips: { key: string; label: string; clear: () => void }[] = []
+  if (filters.status !== 'all')
+    chips.push({ key: 'status', label: `Estado: ${STATUS_LABELS[filters.status]}`, clear: () => patchFilters({ status: 'all' }) })
+  if (filters.priority !== 'all')
+    chips.push({ key: 'priority', label: `Prioridad: ${filters.priority}`, clear: () => patchFilters({ priority: 'all' }) })
+  if (filters.overdueOnly)
+    chips.push({ key: 'overdue', label: 'Vencidas', clear: () => patchFilters({ overdueOnly: false }) })
+  if (filters.search)
+    chips.push({ key: 'search', label: `Búsqueda: ${filters.search}`, clear: () => patchFilters({ search: '' }) })
+
+  const navUser = currentUser ?? { email: '', fullName: null, role: 'member' as const }
 
   return (
     <main id="main-content" className="min-h-screen border-t-[8px] border-border-heavy bg-bg-primary">
@@ -695,6 +835,75 @@ export default function MatchesPage() {
           </div>
         )}
 
+        {/* Scope tabs + saved views */}
+        <div className="mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex" role="tablist" aria-label="Ámbito">
+            {([
+              { id: 'mine', label: `Mis acciones${filters.scope === 'mine' ? ` (${mineCount})` : ''}`, onClick: showMine },
+              { id: 'team', label: 'Equipo', onClick: () => patchFilters({ scope: 'team' }) },
+            ] as const).map((tab) => (
+              <button
+                key={tab.id}
+                role="tab"
+                aria-selected={filters.scope === tab.id}
+                onClick={tab.onClick}
+                className={`font-mono text-[10px] uppercase font-bold tracking-widest px-4 py-2 border-2 border-border-heavy cursor-pointer transition-colors ${filters.scope === tab.id ? 'bg-text-primary text-bg-elevated' : 'bg-bg-elevated text-text-primary hover:bg-bg-secondary'}`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono text-[9px] uppercase tracking-widest text-text-secondary font-bold">VISTAS</span>
+            {savedViews.map((v) => (
+              <span key={v.id} className="inline-flex items-stretch border border-border-heavy bg-bg-elevated font-mono text-[10px] uppercase font-bold">
+                <button
+                  onClick={() => setFilters(v.filters)}
+                  className="px-2 py-1 cursor-pointer hover:bg-bg-secondary"
+                >
+                  {v.name}
+                </button>
+                <button
+                  onClick={() => deleteView(v.id)}
+                  aria-label={`Eliminar vista ${v.name}`}
+                  className="px-2 border-l border-border-light text-text-muted hover:text-accent-danger cursor-pointer"
+                >
+                  ×
+                </button>
+              </span>
+            ))}
+            {savingView ? (
+              <form
+                onSubmit={(e) => { e.preventDefault(); saveCurrentView() }}
+                className="inline-flex items-center gap-2"
+              >
+                <input
+                  autoFocus
+                  value={viewName}
+                  onChange={(e) => setViewName(e.target.value)}
+                  placeholder="NOMBRE DE LA VISTA"
+                  maxLength={40}
+                  className="border-b-2 border-border-heavy bg-transparent py-1 font-mono text-[10px] uppercase placeholder-text-muted outline-none"
+                />
+                <button type="submit" className="font-mono text-[10px] uppercase font-bold px-2 py-1 border border-text-primary bg-text-primary text-bg-elevated cursor-pointer">
+                  Guardar
+                </button>
+                <button type="button" onClick={() => { setSavingView(false); setViewName('') }} className="font-mono text-[10px] uppercase font-bold text-text-secondary cursor-pointer">
+                  Cancelar
+                </button>
+              </form>
+            ) : (
+              <button
+                onClick={() => setSavingView(true)}
+                className="font-mono text-[10px] uppercase font-bold px-2 py-1 border border-dashed border-border-heavy text-text-primary hover:bg-bg-secondary cursor-pointer"
+              >
+                + Guardar vista
+              </button>
+            )}
+          </div>
+        </div>
+
         {/* Search & Filters */}
         <div className="mb-10 p-4 border border-border-heavy bg-bg-elevated gap-6 flex flex-col xl:flex-row xl:items-center justify-between">
            {/* Search */}
@@ -736,10 +945,35 @@ export default function MatchesPage() {
                         {p}
                       </button>
                     ))}
+                    <button
+                      onClick={() => patchFilters({ overdueOnly: !filters.overdueOnly })}
+                      aria-pressed={filters.overdueOnly}
+                      className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${filters.overdueOnly ? 'bg-accent-danger text-bg-elevated border-accent-danger' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
+                    >
+                      Vencidas
+                    </button>
                  </div>
               </div>
            </div>
         </div>
+
+        {/* Active filter chips */}
+        {chips.length > 0 && (
+          <div className="mb-8 -mt-6 flex flex-wrap items-center gap-2" aria-label="Filtros activos">
+            {chips.map((c) => (
+              <span key={c.key} className="inline-flex items-center gap-2 border border-border-heavy bg-bg-elevated px-2 py-1 font-mono text-[10px] uppercase font-bold tracking-widest">
+                {c.label}
+                <button onClick={c.clear} aria-label={`Quitar filtro ${c.label}`} className="text-text-muted hover:text-accent-danger cursor-pointer">×</button>
+              </span>
+            ))}
+            <button
+              onClick={() => setFilters((prev) => ({ ...DEFAULT_FILTERS, scope: prev.scope }))}
+              className="font-mono text-[10px] uppercase font-bold tracking-widest text-text-secondary underline cursor-pointer hover:text-text-primary"
+            >
+              Limpiar todo
+            </button>
+          </div>
+        )}
 
         {/* Dynamic Headers based on logic state */}
         {!loading && (total > 0 || matches.length > 0) && (

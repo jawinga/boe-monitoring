@@ -23,6 +23,7 @@ export async function GET(request: NextRequest) {
       .filter((a): a is string => !!a)
       .slice(0, 5),
     overdueOnly: searchParams.get('overdue') === '1',
+    openOnly: searchParams.get('open') === '1',
     sort: parseEnum(searchParams.get('sort'), MATCH_SORT_KEYS) ?? undefined,
     dir: searchParams.get('dir') === 'desc' ? 'desc' : 'asc',
     offset,
