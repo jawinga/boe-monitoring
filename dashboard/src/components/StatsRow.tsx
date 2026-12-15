@@ -2,7 +2,7 @@ import type { DashboardStats } from '@/lib/mock-data'
 
 const TZ = 'Europe/Madrid'
 
-function formatLastSync(iso: string | null): string | null {
+export function formatLastSync(iso: string | null): string | null {
   if (!iso) return null
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return null

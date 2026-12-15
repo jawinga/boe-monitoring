@@ -5,21 +5,17 @@ import Link from 'next/link'
 import UserMenu from './UserMenu'
 
 const NAV_LINKS = [
-  { label: 'Resumen',       href: '/' },
-  { label: 'Normativa',     href: '/regulatory' },
-  { label: 'Coincidencias', href: '/matches' },
+  { label: 'Hoy',           href: '/' },
   { label: 'Clientes',      href: '/clients' },
+  { label: 'Acciones',      href: '/matches' },
+  { label: 'Disposiciones', href: '/regulatory' },
 ]
 
 function OpefluxLogo() {
   return (
-    <Link href="/" className="flex items-center gap-1 cursor-pointer" aria-label="Opeflux — inicio">
-      <span className="font-serif text-2xl font-bold tracking-tight text-text-primary uppercase flex items-center leading-none">
-        OPE<span className="text-text-secondary font-normal italic">FLUX</span>
-      </span>
-      <span className="font-mono text-[10px] uppercase leading-none border border-border-heavy px-1 ml-2 translate-y-[-2px]">
-        Monitor
-      </span>
+    <Link href="/" className="flex items-center gap-3" aria-label="Opeflux — inicio">
+      <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-brand text-xl font-extrabold text-white">O</span>
+      <span className="text-xl font-extrabold tracking-tight text-text-primary">Opeflux</span>
     </Link>
   )
 }
@@ -37,14 +33,14 @@ export default function Navbar({ user }: NavbarProps) {
 
   return (
     <nav
-      className="sticky top-0 z-50 bg-bg-primary border-b border-border-heavy"
+      className="sticky top-0 z-50 border-b border-border-heavy bg-bg-primary/90 backdrop-blur"
       aria-label="Navegación principal"
     >
-      <div className="mx-auto flex max-w-[1200px] items-center justify-between px-6 py-4">
+      <div className="mx-auto flex max-w-[1180px] items-center justify-between px-6 py-4">
         <OpefluxLogo />
 
         {/* Nav links */}
-        <ul className="hidden items-center gap-6 md:flex" role="list">
+        <ul className="hidden items-center gap-1 rounded-full bg-bg-secondary p-1 md:flex" role="list">
           {NAV_LINKS.map(({ label, href }) => {
             const isActive = href === '/' ? pathname === '/' : pathname.startsWith(href)
             return (
@@ -52,10 +48,10 @@ export default function Navbar({ user }: NavbarProps) {
                 <Link
                   href={href}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`relative px-1 py-1 text-xs font-sans tracking-widest uppercase transition-colors cursor-pointer border-b-2 ${
-                    isActive 
-                      ? 'text-text-primary border-border-heavy font-bold' 
-                      : 'text-text-secondary border-transparent hover:text-text-primary hover:border-border-light'
+                  className={`rounded-full px-5 py-2 text-[0.95rem] font-bold transition-colors ${
+                    isActive
+                      ? 'bg-bg-elevated text-brand shadow-sm'
+                      : 'text-text-secondary hover:text-text-primary'
                   }`}
                 >
                   {label}
@@ -72,7 +68,7 @@ export default function Navbar({ user }: NavbarProps) {
 
       {/* Mobile nav */}
       <div
-        className="flex items-center gap-4 border-t border-border-light md:hidden bg-bg-secondary px-6 py-3"
+        className="flex items-center gap-4 md:hidden bg-bg-secondary px-6 py-2"
       >
         <div className="flex flex-1 items-center gap-4 overflow-x-auto">
         {NAV_LINKS.map(({ label, href }) => {
@@ -82,10 +78,8 @@ export default function Navbar({ user }: NavbarProps) {
               key={label}
               href={href}
               aria-current={isActive ? 'page' : undefined}
-              className={`whitespace-nowrap px-2 py-1 text-xs font-sans uppercase tracking-widest transition-colors cursor-pointer border-b-2 ${
-                isActive 
-                  ? 'text-text-primary border-border-heavy font-bold' 
-                  : 'text-text-secondary border-transparent hover:text-text-primary hover:border-border-light'
+              className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-bold transition-colors ${
+                isActive ? 'bg-bg-elevated text-brand shadow-sm' : 'text-text-secondary hover:text-text-primary'
               }`}
             >
               {label}

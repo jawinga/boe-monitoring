@@ -1,115 +1,151 @@
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
 /* ==========================================================================
-   Design tokens — BOE Monitor
-   Design System: Editorial / Luxury Utilitarian
+   Design tokens — Version C: client-first portal
+   Warm sand + terracotta, rounded friendly type. Deliberately NOT the
+   editorial alabaster / burgundy / Cormorant system used by Version A.
    ========================================================================== */
 
 @theme {
   /* Surfaces */
-  --color-bg-primary:      #F4F4F0; /* Alabaster Off-White */
-  --color-bg-secondary:    #EBEBE6; /* Slightly darker */
-  --color-bg-elevated:     #FFFFFF; /* Pure White */
-  --color-bg-dark:         #0A0A0A; /* Pure Blackish */
+  --color-bg-primary:      #F6EEE2; /* Sand */
+  --color-bg-secondary:    #EEE2D0; /* Deeper sand */
+  --color-bg-elevated:     #FFFBF5; /* Warm cream card */
+  --color-bg-dark:         #3A2C26; /* Cocoa (scrims) */
 
   /* Text */
-  --color-text-primary:    #0A0A0A; /* Ink */
-  --color-text-secondary:  #555555; /* Muted Ink */
-  --color-text-muted:      #666666; /* Mid grey — 4.8:1 min on all surfaces (WCAG AA) */
-  --color-text-inverse:    #FFFFFF; /* White */
+  --color-text-primary:    #3A2C26; /* Cocoa */
+  --color-text-secondary:  #6B5A50; /* Warm taupe — AA on sand */
+  --color-text-muted:      #75635A; /* AA on sand and cream */
+  --color-text-inverse:    #FFFBF5;
 
-  /* Accents */
-  --color-accent-danger:   #800020; /* Deep Burgundy */
-  --color-accent-danger-bg:#FDF2F2;
-  --color-accent-success:  #014421; /* Forest Green */
-  --color-accent-success-bg:#F0FAF4;
-  --color-accent-warning:  #7A5A00; /* Dark Bronze — 5.3:1 min on light surfaces (WCAG AA); use #B8860B only for large display text */
-  --color-accent-warning-bg:#FFFBF0;
+  /* Brand */
+  --color-brand:           #B8532F; /* Terracotta */
+  --color-brand-soft:      #F6DDD0;
+  --color-brand-deep:      #8F3D20;
 
-  /* Borders */
-  --color-border-heavy:    #0A0A0A; /* Solid Black */
-  --color-border-light:    #CCCCCC; /* Subtle line */
+  /* Status */
+  --color-accent-danger:   #B3382A; /* Warm red, overdue */
+  --color-accent-danger-bg:#FBE6E1;
+  --color-accent-success:  #1F6F66; /* Deep teal, done */
+  --color-accent-success-bg:#DDEFEB;
+  --color-accent-warning:  #8A5A0B; /* Amber text, AA */
+  --color-accent-warning-bg:#FBEBC8;
 
-  /* Typography */
-  --font-sans: 'DM Sans', sans-serif;
-  --font-serif: 'Cormorant Garamond', serif;
-  --font-mono: 'Space Mono', monospace;
+  /* Lines: soft warm, never black */
+  --color-border-heavy:    #E2D3BF;
+  --color-border-light:    #EADFCF;
+
+  /* Typography: one rounded family */
+  --font-sans:  'Nunito', ui-rounded, system-ui, sans-serif;
+  --font-serif: 'Nunito', ui-rounded, system-ui, sans-serif;
+  --font-mono:  'Nunito', ui-rounded, system-ui, sans-serif;
 }
 
 /* ==========================================================================
    Base
    ========================================================================== */
 
-*, *::before, *::after {
-  box-sizing: border-box;
-}
+*, *::before, *::after { box-sizing: border-box; }
 
 html {
   -webkit-text-size-adjust: 100%;
-  font-size: 16px;
+  font-size: 17px; /* larger, friendlier scale */
 }
 
 body {
   font-family: var(--font-sans);
   font-size: 1rem;
-  line-height: 1.6;
+  line-height: 1.65;
   color: var(--color-text-primary);
   background-color: var(--color-bg-primary);
+  background-image: radial-gradient(1200px 500px at 85% -10%, #FBE3D3 0%, transparent 60%);
+  background-repeat: no-repeat;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-serif);
-  line-height: 1.1;
-  font-weight: 600;
+  font-family: var(--font-sans);
+  line-height: 1.2;
+  font-weight: 800;
   color: var(--color-text-primary);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
 }
 
 a {
-  color: var(--color-text-primary);
+  color: inherit;
   text-decoration: none;
-  border-bottom: 1px solid transparent;
-  transition: border-bottom-color 0.2s ease;
+  border-bottom: 0;
+}
+a.underline, a .underline { text-underline-offset: 3px; }
+
+/* ==========================================================================
+   Portal softening — applied on top of the shared utility classes so every
+   page and modal gets rounded, calm, sentence-case UI without a rebuild.
+   ========================================================================== */
+
+/* Sentence case, normal tracking: no newspaper small-caps labels */
+.uppercase { text-transform: none !important; }
+.tracking-widest, .tracking-wide, .tracking-wider, .tracking-tight { letter-spacing: 0 !important; }
+
+/* Readable minimum sizes */
+.text-\[9px\], .text-\[10px\] { font-size: 0.8125rem !important; }
+.text-\[11px\] { font-size: 0.875rem !important; }
+.text-xs { font-size: 0.875rem; }
+
+/* Fully-bordered boxes (cards, chips, inputs, buttons) become soft */
+.border, .border-2, .border-4, .border-\[2px\], .border-\[3px\] {
+  border-radius: 1.125rem;
+  border-width: 1px;
+}
+.border-dashed { border-style: dashed; }
+.border-2.bg-brand, .border.bg-brand, .border-4.bg-brand { border-color: transparent; }
+
+/* Hard offset shadows become soft diffuse ones */
+[class*="shadow-["] {
+  box-shadow: 0 10px 30px -12px rgba(120, 72, 40, 0.28), 0 2px 6px rgba(120, 72, 40, 0.06) !important;
 }
 
-a:hover {
-  border-bottom-color: var(--color-text-primary);
+/* Side sheet / modal edges */
+aside.border-l-\[3px\] { border-left-width: 0; border-radius: 1.5rem 0 0 1.5rem; box-shadow: -20px 0 50px -20px rgba(58,44,38,.35); }
+header.border-b-\[3px\] { border-bottom-width: 1px; border-radius: 1.5rem 0 0 0; }
+
+button, a[class*="border"] { transition: background-color .15s ease, color .15s ease, transform .15s ease, box-shadow .15s ease; }
+button:not(:disabled), a.border, a.border-2 { cursor: pointer; }
+
+/* Table rows and inputs feel roomier */
+input, select, textarea { font-family: inherit; }
+input.border, select.border, textarea.border, input.border-2, select.border-2, textarea.border-2 { border-radius: 0.875rem; padding-top: .65rem; padding-bottom: .65rem; }
+
+/* ==========================================================================
+   Portal primitives
+   ========================================================================== */
+
+.portal-card {
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border-heavy);
+  border-radius: 1.5rem;
+  box-shadow: 0 12px 32px -18px rgba(120, 72, 40, 0.3);
 }
+.portal-card-hover { transition: transform .2s ease, box-shadow .2s ease; }
+.portal-card-hover:hover { transform: translateY(-3px); box-shadow: 0 18px 40px -16px rgba(120, 72, 40, 0.38); }
 
 /* ==========================================================================
    Focus management
    ========================================================================== */
 
 :focus-visible {
-  outline: 2px solid var(--color-text-primary);
+  outline: 3px solid var(--color-brand);
   outline-offset: 2px;
-  border-radius: 0;
+  border-radius: 0.75rem;
 }
 
-/* ==========================================================================
-   Scrollbar (Editorial-style)
-   ========================================================================== */
-
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: var(--color-bg-primary);
-  border-left: 1px solid var(--color-border-heavy);
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--color-text-primary);
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: var(--color-text-secondary);
-}
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #D9C6AD; border-radius: 999px; border: 2px solid var(--color-bg-primary); }
+::-webkit-scrollbar-thumb:hover { background: #C4AB8B; }
 
 /* ==========================================================================
    Reduced motion

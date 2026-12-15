@@ -21,116 +21,92 @@ export default function RegulatoryHighlights({ items }: { items: RegulatoryItem[
   return (
     <section>
       {items.length === 0 ? (
-        <div className="border border-border-heavy p-6 text-center">
-          <p className="font-mono text-xs uppercase tracking-widest text-text-secondary">No hay disposiciones normativas disponibles.</p>
+        <div className="portal-card p-6 text-center">
+          <p className="text-text-secondary">No hay disposiciones normativas disponibles.</p>
         </div>
       ) : highlights.length === 0 ? (
-        <div className="border border-border-heavy p-6 text-center">
-          <p className="font-mono text-xs uppercase tracking-widest text-text-secondary">No hay disposiciones destacadas hoy.</p>
+        <div className="portal-card p-6 text-center">
+          <p className="text-text-secondary">No hay disposiciones destacadas hoy.</p>
         </div>
       ) : (
-        <div className="flex flex-col gap-6">
-          {highlights.map((item, index) => (
-            <article
-              key={item.id}
-              className={`pb-6 ${index !== highlights.length - 1 ? 'border-b border-border-heavy hidden sm:block' : ''}`}
-            >
-              {/* Header */}
-              <div className="mb-3 flex items-center justify-between border-b border-border-heavy pb-2">
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-xs font-bold text-text-primary px-1 border border-text-primary">
-                    {item.section}
-                  </span>
-                  <span className="font-mono text-[10px] uppercase tracking-widest text-text-secondary truncate max-w-[150px]">
-                    {item.department}
-                  </span>
-                </div>
+        <div className="flex flex-col gap-5">
+          {highlights.map((item) => (
+            <article key={item.id} className="portal-card p-6">
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <p className="truncate text-sm font-bold text-text-secondary">
+                  Sección {item.section} · {item.department}
+                </p>
                 <PriorityBadge priority={item.priority} />
               </div>
 
-              {/* Title */}
-              <h3 className="mb-3 font-serif text-2xl font-bold leading-tight text-text-primary tracking-tight">
-                {item.title}
-              </h3>
+              <h3 className="mb-3 text-lg font-extrabold leading-snug">{item.title}</h3>
 
-              {/* AI Summary */}
-              <div className="mb-4 text-sm font-sans text-text-secondary leading-relaxed border-l-2 border-border-heavy pl-4 italic">
+              <p className="mb-4 rounded-2xl bg-bg-primary px-4 py-3 text-[0.95rem] leading-relaxed text-text-secondary">
                 {item.aiSummary}
-              </div>
+              </p>
 
-              {/* Info grid */}
-              <div className="grid grid-cols-2 gap-px bg-border-light border border-border-light text-[10px] font-mono uppercase tracking-widest">
-                <div className="bg-bg-elevated p-2">
-                  <p className="text-text-muted mb-0.5">Vigente desde</p>
-                  <p className="text-text-primary font-bold">{item.effectiveDate ? formatDate(item.effectiveDate) : 'Inmediata'}</p>
+              <div className="grid grid-cols-2 gap-3 text-sm">
+                <div className="rounded-2xl bg-bg-primary px-4 py-2">
+                  <p className="text-text-muted">Vigente desde</p>
+                  <p className="font-bold">{item.effectiveDate ? formatDate(item.effectiveDate) : 'Inmediata'}</p>
                 </div>
-                <div className="bg-bg-elevated p-2">
-                  <p className="text-text-muted mb-0.5">Plazo Max.</p>
-                  <p className={`${item.deadline ? 'text-accent-warning font-bold' : 'text-text-primary font-bold'}`}>
+                <div className="rounded-2xl bg-bg-primary px-4 py-2">
+                  <p className="text-text-muted">Plazo máximo</p>
+                  <p className={`font-bold ${item.deadline ? 'text-accent-warning' : ''}`}>
                     {item.deadline ? formatDate(item.deadline) : 'Sin plazo'}
                   </p>
                 </div>
               </div>
 
-              {/* Info Bottom */}
-              <div className="mt-3 flex items-center justify-between">
-                <p className="font-mono text-[10px] bg-bg-elevated text-text-primary border border-border-heavy px-1">{item.boeRef}</p>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
+                <span className="rounded-full bg-bg-secondary px-3 py-0.5 font-bold text-text-secondary">{item.boeRef}</span>
                 {boeUrl(item.boeRef) && (
                   <a
                     href={boeUrl(item.boeRef)!}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-mono text-[10px] uppercase tracking-widest font-bold text-text-primary border-b border-text-primary hover:text-accent-danger hover:border-accent-danger transition-colors"
+                    className="font-bold text-brand hover:text-brand-deep"
                   >
                     Ver en BOE ↗
                   </a>
                 )}
-                {item.affectedSectors.length > 0 && (
-                  <div className="flex gap-1 overflow-hidden ml-4 justify-end">
-                    {item.affectedSectors.slice(0, 2).map((sector) => (
-                      <span key={sector} className="font-mono text-[9px] border border-border-light px-1 text-text-secondary">
-                        CNAE {sector}
-                      </span>
-                    ))}
-                  </div>
-                )}
+                {item.affectedSectors.slice(0, 2).map((sector) => (
+                  <span key={sector} className="rounded-full bg-brand-soft px-3 py-0.5 font-bold text-brand-deep">
+                    CNAE {sector}
+                  </span>
+                ))}
               </div>
             </article>
           ))}
         </div>
       )}
 
-      {/* Expand toggle */}
       {otherItems.length > 0 && (
-        <div className="mt-8 border-t-[3px] border-border-heavy pt-4">
+        <div className="mt-6">
           <button
             onClick={() => setShowAll(!showAll)}
             aria-expanded={showAll}
-            className="w-full font-mono text-xs font-bold uppercase tracking-widest text-text-primary border border-text-primary py-3 hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
+            className="w-full rounded-full bg-bg-secondary py-3 font-bold text-text-primary transition-colors hover:bg-brand hover:text-white"
           >
-            {showAll
-              ? 'Ocultar resto del BOE'
-              : `Ver el resto del BOE (${otherItems.length})`}
+            {showAll ? 'Ocultar resto del BOE' : `Ver el resto del BOE (${otherItems.length})`}
           </button>
 
           {showAll && (
-            <div className="mt-4 border border-border-heavy border-t-0 p-4 bg-bg-elevated">
-              <ul className="divide-y divide-border-light flex flex-col">
+            <div className="portal-card mt-4 p-5">
+              <ul className="flex flex-col divide-y divide-border-light">
                 {otherItems.map((item) => (
-                  <li key={item.id} className="py-3 group cursor-pointer">
-                    <div className="flex justify-between items-start mb-1">
-                      <span className="font-mono text-[10px] uppercase text-text-secondary group-hover:text-text-primary">
+                  <li key={item.id} className="py-3">
+                    <div className="mb-1 flex items-start justify-between gap-3">
+                      <span className="text-sm font-bold text-text-secondary">
                         {boeUrl(item.boeRef) ? (
-                          <a href={boeUrl(item.boeRef)!} target="_blank" rel="noopener noreferrer" className="border-b border-border-light hover:border-text-primary">
+                          <a href={boeUrl(item.boeRef)!} target="_blank" rel="noopener noreferrer" className="text-brand hover:text-brand-deep">
                             {item.boeRef} ↗
                           </a>
                         ) : item.boeRef}
                       </span>
                       <PriorityBadge priority={item.priority} />
                     </div>
-                    <p className="font-sans text-sm text-text-primary line-clamp-2">
-                      {item.title}
-                    </p>
+                    <p className="line-clamp-2 text-[0.95rem]">{item.title}</p>
                   </li>
                 ))}
               </ul>

@@ -123,14 +123,14 @@ export default function Onboarding() {
             <button
               onClick={() => fileRef.current?.click()}
               disabled={busy}
-              className="font-mono text-xs uppercase font-bold bg-text-primary text-bg-elevated px-4 py-2 border border-text-primary hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer disabled:opacity-50"
+              className="font-mono text-xs uppercase font-bold bg-brand text-bg-elevated px-4 py-2 border border-text-primary hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer disabled:opacity-50"
             >
               {busy ? 'Importando...' : 'Subir CSV'}
             </button>
             <button
               onClick={() => importRows(SAMPLE_CLIENTS)}
               disabled={busy}
-              className="font-mono text-xs uppercase font-bold border border-border-heavy px-4 py-2 text-text-primary hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer disabled:opacity-50"
+              className="font-mono text-xs uppercase font-bold border border-border-heavy px-4 py-2 text-text-primary hover:bg-brand hover:text-bg-elevated transition-colors cursor-pointer disabled:opacity-50"
             >
               Usar datos de ejemplo
             </button>

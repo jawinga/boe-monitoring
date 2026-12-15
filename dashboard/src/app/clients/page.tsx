@@ -1,12 +1,17 @@
 'use client'
+import ClientAvatar from '@/components/ClientAvatar'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import ClientFormModal from '@/components/ClientFormModal'
 import ClientImportModal from '@/components/ClientImportModal'
+import ClientSheet from '@/components/ClientSheet'
+import WorkloadChip from '@/components/WorkloadChip'
 import type { ClientProfile } from '@/lib/queries'
+import type { ClientMatch } from '@/lib/mock-data'
+import { workloadFor, compareWorkloads, type ClientWorkload } from '@/lib/portal'
 
 // ─── Entity type label ────────────────────────────────────────────────────────
 
@@ -37,56 +42,7 @@ function regimeLabel(regime: string | null): string {
   return REGIME_LABELS[regime] ?? regime
 }
 
-// ─── Workload ─────────────────────────────────────────────────────────────────
-
-interface Workload {
-  open: number
-  overdue: number
-  nextDeadline: string | null
-}
-
-function formatShortDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '')
-}
-
-function WorkloadBadge({ workload }: { workload?: Workload }) {
-  if (!workload || workload.open === 0) {
-    return (
-      <span className="font-mono text-[10px] uppercase font-bold tracking-widest text-text-muted border border-border-light border-dashed px-2 py-1">
-        Sin acciones
-      </span>
-    )
-  }
-  const label = `${workload.open} ${workload.open === 1 ? 'acción' : 'acciones'}`
-  const due = workload.nextDeadline ? ` · vence ${formatShortDate(workload.nextDeadline)}` : ''
-  return (
-    <span
-      className={`font-mono text-[10px] uppercase font-bold tracking-widest px-2 py-1 border ${workload.overdue > 0 ? 'bg-accent-danger text-bg-elevated border-accent-danger' : 'bg-bg-primary text-text-primary border-border-heavy'}`}
-    >
-      {label}{due}
-      {workload.overdue > 0 && ` · ${workload.overdue} vencida${workload.overdue === 1 ? '' : 's'}`}
-    </span>
-  )
-}
-
 // ─── Avatar ───────────────────────────────────────────────────────────────────
-
-function ClientAvatar({ name }: { name: string }) {
-  const initials = name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() ?? '')
-    .join('')
-
-  return (
-    <div
-      className="flex h-12 w-12 flex-shrink-0 items-center justify-center font-serif text-xl border-4 border-text-primary bg-text-primary text-bg-primary select-none mt-1"
-      aria-hidden="true"
-    >
-      {initials}
-    </div>
-  )
-}
 
 // ─── Delete confirmation ──────────────────────────────────────────────────────
 
@@ -149,18 +105,21 @@ function DeleteConfirm({
 function ClientCard({
   client,
   workload,
+  onOpen,
   onEdit,
 }: {
   client: ClientProfile
-  workload?: Workload
+  /** null while loading or when the actions could not be loaded */
+  workload: ClientWorkload | null
+  onOpen: () => void
   onEdit: () => void
 }) {
   return (
-    <div className="group border-[2px] border-border-heavy bg-bg-elevated relative transition-transform hover:-translate-y-1 hover:shadow-[6px_6px_0_0_rgba(10,10,10,1)] flex flex-col justify-between">
+    <div className="group portal-card relative transition-transform portal-card-hover flex flex-col justify-between">
       {/* Header */}
       <div className="p-5">
         <div className="mb-4 flex items-start gap-4">
-          <ClientAvatar name={client.name} />
+          <ClientAvatar name={client.name} colorKey={client.cif} size="lg" />
           <div className="min-w-0 flex-1">
             <h3 className="font-serif text-2xl font-bold leading-tight uppercase line-clamp-2" title={client.name}>
               {client.name}
@@ -170,7 +129,13 @@ function ClientCard({
         </div>
 
         <div className="mb-4">
-          <WorkloadBadge workload={workload} />
+          {workload ? (
+            <WorkloadChip workload={workload} />
+          ) : (
+            <span className="inline-block border border-dashed border-border-light px-2 py-1 font-mono text-[11px] text-text-muted">
+              Acciones no disponibles
+            </span>
+          )}
         </div>
 
         {/* Details grid */}
@@ -218,13 +183,19 @@ function ClientCard({
       </div>
       
       {/* Actions footer */}
-      <div className="border-t-2 border-border-heavy mt-2 font-mono text-[10px] uppercase font-bold tracking-widest bg-bg-primary">
-          <button
-            onClick={onEdit}
-            className="w-full py-2 hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
-          >
-            Modificar
-          </button>
+      <div className="grid grid-cols-2 border-t-2 border-border-heavy mt-2 font-mono text-[10px] uppercase font-bold tracking-widest bg-bg-primary">
+        <button
+          onClick={onOpen}
+          className="py-2 border-r border-border-heavy bg-brand text-bg-elevated hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer"
+        >
+          Ver ficha
+        </button>
+        <button
+          onClick={onEdit}
+          className="py-2 hover:bg-brand hover:text-bg-elevated transition-colors cursor-pointer"
+        >
+          Modificar
+        </button>
       </div>
     </div>
   )
@@ -243,13 +214,13 @@ function EmptyClients({ onAdd, onImport }: { onAdd: () => void; onImport: () => 
       <div className="flex flex-wrap items-center justify-center gap-4">
         <button
           onClick={onImport}
-          className="font-mono text-sm uppercase font-bold bg-text-primary text-bg-elevated px-8 py-3 border border-text-primary hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer"
+          className="font-mono text-sm uppercase font-bold bg-brand text-bg-elevated px-8 py-3 border border-text-primary hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer"
         >
           Importar clientes desde CSV
         </button>
         <button
           onClick={onAdd}
-          className="font-mono text-sm uppercase font-bold bg-bg-elevated text-text-primary px-8 py-3 border border-text-primary hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
+          className="font-mono text-sm uppercase font-bold bg-bg-elevated text-text-primary px-8 py-3 border border-text-primary hover:bg-brand hover:text-bg-elevated transition-colors cursor-pointer"
         >
           [+] Añadir uno a uno
         </button>
@@ -257,8 +228,6 @@ function EmptyClients({ onAdd, onImport }: { onAdd: () => void; onImport: () => 
     </div>
   )
 }
-
-const PAGE_SIZE = 48
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
@@ -270,10 +239,12 @@ export default function ClientsPage() {
   const [deleteError, setDeleteError] = useState(false)
   const [search, setSearch] = useState('')
   const [entityFilter, setEntityFilter] = useState<string>('all')
-  const [overdueOnly, setOverdueOnly] = useState(false)
-  const [workloads, setWorkloads] = useState<Record<string, Workload>>({})
-  const [visible, setVisible] = useState(PAGE_SIZE)
-
+  const [workFilter, setWorkFilter] = useState<'all' | 'open' | 'overdue'>('all')
+  const [sortBy, setSortBy] = useState<'urgency' | 'name'>('urgency')
+  const [matches, setMatches] = useState<ClientMatch[]>([])
+  const [matchesFailed, setMatchesFailed] = useState(false)
+  const [matchesLoaded, setMatchesLoaded] = useState(false)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
 
   // Modal state
   const [showForm, setShowForm] = useState(false)
@@ -300,24 +271,43 @@ export default function ClientsPage() {
     }
   }, [router])
 
+  const loadMatches = useCallback(async () => {
+    setMatchesFailed(false)
+    try {
+      const res = await fetch('/api/matches')
+      if (res.status === 401) {
+        router.push('/login')
+        return
+      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const data = await res.json()
+      setMatches(Array.isArray(data) ? data : [])
+    } catch {
+      setMatchesFailed(true)
+    } finally {
+      setMatchesLoaded(true)
+    }
+  }, [router])
+
   useEffect(() => {
     loadClients()
-  }, [loadClients])
+    loadMatches()
+  }, [loadClients, loadMatches])
 
+  // Deep link from the briefing / queue: /clients?cif=B12345678 opens that client's sheet
+  const deepLinkApplied = useRef(false)
   useEffect(() => {
-    fetch('/api/matches/stats')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.byClient) setWorkloads(data.byClient)
-      })
-      .catch(() => {})
-  }, [])
+    if (deepLinkApplied.current || loading || clients.length === 0) return
+    deepLinkApplied.current = true
+    const cif = new URLSearchParams(window.location.search).get('cif')
+    const target = cif ? clients.find((c) => c.cif.toUpperCase() === cif.toUpperCase()) : null
+    if (target) setSelectedId(target.id)
+  }, [loading, clients])
+
+  const workloadOf = (c: ClientProfile): ClientWorkload | null =>
+    matchesLoaded && !matchesFailed ? workloadFor(c.cif, c.name, matches) : null
 
   // Filtering
-  useEffect(() => {
-    setVisible(PAGE_SIZE)
-  }, [search, entityFilter])
-
   const filtered = clients.filter((c) => {
     const matchesSearch =
       !search ||
@@ -328,12 +318,21 @@ export default function ClientsPage() {
 
     const matchesEntity = entityFilter === 'all' || (c.entityType ?? 'otros') === entityFilter
 
-    const matchesOverdue = !overdueOnly || (workloads[c.cif.toUpperCase()]?.overdue ?? 0) > 0
+    const w = workloadOf(c)
+    const matchesWork =
+      workFilter === 'all' || (w !== null && (workFilter === 'open' ? w.open.length > 0 : w.overdue > 0))
 
-    return matchesSearch && matchesEntity && matchesOverdue
+    return matchesSearch && matchesEntity && matchesWork
   })
+  if (sortBy === 'name') {
+    filtered.sort((a, b) => a.name.localeCompare(b.name, 'es'))
+  } else if (matchesLoaded && !matchesFailed) {
+    filtered.sort((a, b) => compareWorkloads(workloadFor(a.cif, a.name, matches), workloadFor(b.cif, b.name, matches)))
+  }
 
-  const overdueClients = clients.filter((c) => (workloads[c.cif.toUpperCase()]?.overdue ?? 0) > 0).length
+  const withOpen = clients.filter((c) => (workloadOf(c)?.open.length ?? 0) > 0).length
+  const withOverdue = clients.filter((c) => (workloadOf(c)?.overdue ?? 0) > 0).length
+  const selected = clients.find((c) => c.id === selectedId) ?? null
 
   // Entity type counts for filter pills
   const typeCount: Record<string, number> = {}
@@ -379,37 +378,37 @@ export default function ClientsPage() {
   const navUser = { email: '', fullName: null, role: 'member' as const }
 
   return (
-    <main id="main-content" className="min-h-screen border-t-[8px] border-border-heavy bg-bg-primary">
+    <main className="min-h-screen bg-bg-primary">
       <Navbar user={navUser} />
 
       <div className="mx-auto max-w-[1200px] px-6 py-12">
         {/* Header */}
-        <header className="mb-10 flex flex-col md:flex-row md:items-end justify-between border-b-2 border-border-heavy pb-6 gap-6">
+        <header className="mb-10 flex flex-col md:flex-row md:items-end justify-between pb-2 gap-6">
           <div>
-             <p className="font-mono text-xs uppercase tracking-widest text-text-secondary mb-3">
-                Registros · Directorio
+             <p className="text-sm font-bold text-brand mb-2">
+                Su cartera
               </p>
-            <h1 className="font-serif text-5xl font-bold tracking-tight text-text-primary uppercase">
-              Cartera Activa
+            <h1 className="text-4xl md:text-5xl font-extrabold">
+              Clientes
             </h1>
           </div>
-          <div className="flex items-center gap-4 border-l border-border-light pl-4 font-mono text-[10px] uppercase tracking-widest">
+          <div className="flex items-center gap-4 font-sans text-sm">
             <div className="text-right">
               <p className="text-text-secondary mb-1">Volumen</p>
               <p className="font-bold text-text-primary">{clients.length} {clients.length === 1 ? 'cliente' : 'clientes'}</p>
             </div>
             <button
               onClick={handleAdd}
-              className="bg-text-primary text-bg-elevated px-4 py-2 border border-text-primary hover:bg-bg-primary hover:text-text-primary transition-colors cursor-pointer"
+              className="bg-brand text-bg-elevated px-4 py-2 border border-text-primary hover:bg-bg-primary hover:text-text-primary transition-colors cursor-pointer"
             >
-              [+] NUEVO
+              Añadir cliente
             </button>
           </div>
         </header>
 
         {/* Search + Filters */}
         {clients.length > 0 && (
-          <div className="mb-10 p-4 border border-border-heavy bg-bg-elevated gap-4 flex flex-col lg:flex-row justify-between lg:items-center">
+          <div className="mb-10 portal-card p-5 gap-4 flex flex-col lg:flex-row justify-between lg:items-center">
             {/* Search */}
             <div className="font-mono text-sm w-full lg:w-1/3">
               <input
@@ -417,30 +416,48 @@ export default function ClientsPage() {
                 placeholder="Buscar por nombre, CIF, provincia o CNAE"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full border-b-2 border-border-heavy bg-transparent py-2 placeholder-text-muted text-text-primary outline-none focus:border-text-primary transition-colors uppercase"
+                className="w-full rounded-full border border-border-heavy bg-bg-primary px-5 py-2.5 placeholder-text-muted text-text-primary outline-none focus:border-brand transition-colors"
               />
+            </div>
+
+            {/* Workload filter + sort */}
+            <div className="flex flex-wrap gap-2">
+              {([
+                ['all', 'Todos'],
+                ['open', `Con acciones (${matchesLoaded && !matchesFailed ? withOpen : '—'})`],
+                ['overdue', `Con plazo vencido (${matchesLoaded && !matchesFailed ? withOverdue : '—'})`],
+              ] as const).map(([v, label]) => (
+                <button
+                  key={v}
+                  onClick={() => setWorkFilter(v)}
+                  aria-pressed={workFilter === v}
+                  disabled={v !== 'all' && (matchesFailed || !matchesLoaded)}
+                  className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors disabled:opacity-40 ${workFilter === v ? 'bg-brand text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
+                >
+                  {label}
+                </button>
+              ))}
+              <button
+                onClick={() => setSortBy(sortBy === 'urgency' ? 'name' : 'urgency')}
+                className="font-mono text-[10px] uppercase font-bold px-2 py-1 border border-border-heavy hover:bg-brand hover:text-bg-elevated"
+              >
+                Orden: {sortBy === 'urgency' ? 'más urgentes primero' : 'por nombre'}
+              </button>
             </div>
 
             {/* Entity type filter */}
             <div className="flex flex-wrap gap-2">
               <button 
                 onClick={() => setEntityFilter('all')} 
-                className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${entityFilter === 'all' ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
+                className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${entityFilter === 'all' ? 'bg-brand text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
               >
                 Todos ({clients.length})
-              </button>
-              <button
-                onClick={() => setOverdueOnly((v) => !v)}
-                aria-pressed={overdueOnly}
-                className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${overdueOnly ? 'bg-accent-danger text-bg-elevated border-accent-danger' : 'border-accent-danger text-accent-danger hover:bg-accent-danger hover:text-bg-elevated'}`}
-              >
-                Con vencidas ({overdueClients})
               </button>
               {Object.entries(typeCount).map(([type, count]) => (
                 <button 
                   key={type} 
                   onClick={() => setEntityFilter(type)} 
-                  className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${entityFilter === type ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
+                  className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${entityFilter === type ? 'bg-brand text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
                 >
                   {entityLabel(type)} ({count})
                 </button>
@@ -449,10 +466,24 @@ export default function ClientsPage() {
           </div>
         )}
 
+        {clients.length > 0 && matchesFailed && (
+          <div role="alert" className="mb-8 flex flex-wrap items-center justify-between gap-3 border border-accent-danger bg-accent-danger-bg p-4">
+            <p className="font-mono text-xs font-bold text-accent-danger">
+              No se han podido cargar las acciones: los plazos de cada cliente no se muestran.
+            </p>
+            <button
+              onClick={loadMatches}
+              className="font-mono text-[10px] uppercase font-bold px-4 py-2 border border-accent-danger text-accent-danger hover:bg-accent-danger hover:text-bg-elevated cursor-pointer"
+            >
+              Reintentar
+            </button>
+          </div>
+        )}
+
         {/* Content */}
         {loading ? (
           <div className="flex items-center justify-center py-32 font-mono text-sm uppercase tracking-widest animate-pulse border border-dashed border-border-heavy">
-            Recuperando Registros...
+            Cargando clientes…
           </div>
         ) : error ? (
           <div role="alert" className="border border-accent-danger bg-accent-danger-bg p-16 text-center">
@@ -471,45 +502,47 @@ export default function ClientsPage() {
         ) : filtered.length === 0 ? (
           <div className="border border-border-heavy p-16 text-center bg-bg-elevated">
             <p className="font-mono text-xs uppercase tracking-widest text-text-secondary font-bold mb-2">
-              SIN RESULTADOS · AJUSTE LOS PARÁMETROS
+              Sin resultados
             </p>
             <p className="font-sans text-sm text-text-secondary mb-4">
-              Pruebe con otro CIF, nombre o provincia, o elija otro tipo de entidad.
+              Pruebe con otro CIF, nombre o provincia, o cambie los filtros.
             </p>
             <button
-              onClick={() => { setSearch(''); setEntityFilter('all') }}
-              className="font-mono text-[10px] uppercase font-bold px-4 py-2 border border-text-primary hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
+              onClick={() => { setSearch(''); setEntityFilter('all'); setWorkFilter('all') }}
+              className="font-mono text-[10px] uppercase font-bold px-4 py-2 border border-text-primary hover:bg-brand hover:text-bg-elevated transition-colors cursor-pointer"
             >
               Limpiar filtros
             </button>
           </div>
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {filtered.slice(0, visible).map((client) => (
+            {filtered.map((client) => (
               <ClientCard
                 key={client.id}
                 client={client}
-                workload={workloads[client.cif.toUpperCase()]}
+                workload={workloadOf(client)}
+                onOpen={() => setSelectedId(client.id)}
                 onEdit={() => handleEdit(client)}
               />
             ))}
           </div>
         )}
-        {!loading && filtered.length > visible && (
-          <div className="mt-8 flex flex-col items-center gap-3 font-mono text-[10px] uppercase font-bold tracking-widest">
-            <span className="text-text-secondary">Mostrando {visible} de {filtered.length}</span>
-            <button
-              onClick={() => setVisible((v) => v + PAGE_SIZE)}
-              className="border-2 border-border-heavy px-4 py-2 bg-bg-elevated cursor-pointer hover:bg-bg-secondary"
-            >
-              Cargar más
-            </button>
-          </div>
-        )}
-
       </div>
 
       <Footer />
+
+      {selected && matchesLoaded && (
+        <ClientSheet
+          client={selected}
+          workload={workloadFor(selected.cif, selected.name, matches)}
+          matches={matches}
+          matchesFailed={matchesFailed}
+          onRetry={loadMatches}
+          onClose={() => setSelectedId(null)}
+          onEdit={() => { setSelectedId(null); handleEdit(selected) }}
+          onDelete={() => { setSelectedId(null); setDeletingClient(selected) }}
+        />
+      )}
 
       {/* Modals */}
       {showForm && (
@@ -517,7 +550,6 @@ export default function ClientsPage() {
           client={editingClient}
           onClose={() => { setShowForm(false); setEditingClient(null) }}
           onSaved={handleSaved}
-          onDelete={editingClient ? () => { setShowForm(false); setDeletingClient(editingClient); setEditingClient(null) } : undefined}
         />
       )}
 

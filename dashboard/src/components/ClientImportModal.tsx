@@ -186,7 +186,7 @@ export default function ClientImportModal({
             </h2>
             <button
               onClick={onClose}
-              className="font-mono text-sm uppercase tracking-widest text-text-primary border border-border-heavy hover:bg-text-primary hover:text-bg-elevated transition-colors px-2 py-1"
+              className="font-mono text-sm uppercase tracking-widest text-text-primary border border-border-heavy hover:bg-brand hover:text-bg-elevated transition-colors px-2 py-1"
               aria-label="Cerrar"
             >
               [X]
@@ -283,7 +283,7 @@ export default function ClientImportModal({
             {result ? (
               <button
                 onClick={onImported}
-                className="bg-text-primary text-bg-elevated font-mono text-xs font-bold uppercase tracking-widest px-6 py-3 border border-text-primary hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer"
+                className="bg-brand text-bg-elevated font-mono text-xs font-bold uppercase tracking-widest px-6 py-3 border border-text-primary hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer"
               >
                 Ver mi cartera
               </button>
@@ -300,7 +300,7 @@ export default function ClientImportModal({
                   type="button"
                   onClick={handleConfirm}
                   disabled={saving || valid.length === 0}
-                  className="bg-text-primary text-bg-elevated font-mono text-xs font-bold uppercase tracking-widest px-6 py-3 border border-text-primary hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer disabled:opacity-50"
+                  className="bg-brand text-bg-elevated font-mono text-xs font-bold uppercase tracking-widest px-6 py-3 border border-text-primary hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {saving ? 'IMPORTANDO...' : `IMPORTAR ${valid.length} CLIENTES`}
                 </button>

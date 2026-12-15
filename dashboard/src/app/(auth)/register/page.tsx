@@ -98,7 +98,7 @@ export default function RegisterPage() {
   return (
     <div className="w-full max-w-sm border-[3px] border-border-heavy bg-bg-elevated shadow-[16px_16px_0_0_rgba(10,10,10,1)] p-8 relative">
        {/* Decorative Lines */}
-       <div className="absolute top-0 left-0 w-full h-[6px] bg-text-primary"></div>
+       <div className="absolute top-0 left-0 w-full h-[6px] bg-brand"></div>
        
        {/* Logo section */}
        <div className="mb-10 text-left border-b-2 border-border-heavy pb-6">
@@ -200,7 +200,7 @@ export default function RegisterPage() {
          <button
            type="submit"
            disabled={loading}
-           className="w-full bg-text-primary text-bg-elevated font-mono text-sm font-bold uppercase tracking-widest py-3 border border-text-primary hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer disabled:opacity-50 mt-4"
+           className="w-full bg-brand text-bg-elevated font-mono text-sm font-bold uppercase tracking-widest py-3 border border-text-primary hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer disabled:opacity-50 mt-4"
          >
            {loading ? 'EFECTUANDO...' : 'REGISTRAR OPERADOR'}
          </button>
