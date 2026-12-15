@@ -152,7 +152,7 @@ function ClientsTable({
   ]
 
   return (
-    <div className="overflow-x-auto border border-border-heavy bg-bg-elevated">
+    <div className="overflow-x-auto rounded-lg border border-border-light bg-bg-primary">
       <table className="w-full border-collapse text-left font-sans text-sm">
         <caption className="sr-only">Clientes, ordenables por columna</caption>
         <thead className="bg-bg-primary font-mono text-[10px]  tracking-normal text-text-secondary">
@@ -358,9 +358,9 @@ function ClientsPageInner() {
 
       <div className="mx-auto max-w-[1560px] px-6 py-8">
         {/* Header */}
-        <header className="mb-6 flex flex-col md:flex-row md:items-end justify-between border-b border-border-heavy pb-6 gap-6">
+        <header className="mb-6 flex flex-col md:flex-row md:items-end justify-between border-b border-border-light pb-6 gap-6">
           <div>
-             <p className="font-mono text-xs  tracking-normal text-text-secondary mb-3">
+             <p className="label-mono mb-3">
                 Cartera
               </p>
             <h1 className="font-sans text-xl font-medium tracking-tight text-text-primary ">
@@ -383,7 +383,7 @@ function ClientsPageInner() {
 
         {/* Search + Filters */}
         {clients.length > 0 && (
-          <div className="mb-4 p-4 border border-border-heavy bg-bg-elevated gap-4 flex flex-col lg:flex-row justify-between lg:items-center">
+          <div className="mb-4 p-4 rounded-lg border border-border-light bg-bg-primary gap-4 flex flex-col lg:flex-row justify-between lg:items-center">
             {/* Search */}
             <div className="font-mono text-sm w-full lg:w-1/3">
               <input
@@ -443,7 +443,7 @@ function ClientsPageInner() {
           <EmptyClients onAdd={handleAdd} onImport={() => setShowImport(true)} />
         ) : filtered.length === 0 ? (
           <div className="border border-border-heavy p-16 text-center bg-bg-elevated">
-            <p className="font-mono text-xs  tracking-normal text-text-secondary font-medium mb-2">
+            <p className="label-mono font-medium mb-2">
               Ningún cliente coincide con estos filtros
             </p>
             <p className="font-sans text-sm text-text-secondary mb-4">

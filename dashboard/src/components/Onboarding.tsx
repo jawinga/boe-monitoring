@@ -100,8 +100,8 @@ export default function Onboarding() {
   const stepTitle = 'font-sans text-xs  tracking-normal font-medium text-text-primary'
 
   return (
-    <section className="mb-12 border border-border-heavy bg-bg-elevated p-6" aria-labelledby="onboarding-title">
-      <p className="font-mono text-xs  tracking-normal text-text-secondary mb-2">Primeros pasos · 3 min</p>
+    <section className="mb-12 rounded-lg border border-border-light bg-bg-primary p-6" aria-labelledby="onboarding-title">
+      <p className="label-mono mb-2">Primeros pasos · 3 min</p>
       <h2 id="onboarding-title" className="font-sans text-3xl font-medium  text-text-primary mb-6">
         Tu primer briefing matinal
       </h2>

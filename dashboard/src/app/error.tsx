@@ -33,13 +33,13 @@ export default function Error({
           No se pudieron obtener los datos del panel. Esto puede deberse a un problema temporal con la base de datos o la conexion de red.
         </p>
         {error.message && (
-          <p className="mb-6 rounded-[5px] bg-red-50 px-4 py-2 text-xs text-red-700 font-mono">
+          <p className="mb-6 rounded-md bg-red-50 px-4 py-2 text-xs text-red-700 font-mono">
             {error.message}
           </p>
         )}
         <button
           onClick={reset}
-          className="rounded-[5px] bg-accent px-6 py-2.5 text-sm font-medium text-bg-primary  transition-colors hover:bg-accent/80 focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2"
+          className="rounded-md bg-accent px-6 py-2.5 text-sm font-medium text-bg-primary  transition-colors hover:bg-accent/80 focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2"
         >
           Reintentar
         </button>

@@ -81,7 +81,7 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-start justify-center bg-bg-dark/50 p-4 pt-[12vh]" onClick={onClose}>
+    <div className="fixed inset-0 z-[60] flex items-start justify-center bg-black/60 p-4 pt-[12vh]" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
@@ -93,7 +93,7 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
           else if (e.key === 'ArrowUp') { e.preventDefault(); setCursor((c) => Math.max(0, c - 1)) }
           else if (e.key === 'Enter') { e.preventDefault(); run(results[cursor]) }
         }}
-        className="w-full max-w-xl border-[3px] border-border-heavy bg-bg-elevated "
+        className="w-full max-w-xl overflow-hidden rounded-xl rounded-lg border border-border-light bg-bg-primary"
       >
         <label htmlFor="palette-input" className="sr-only">Buscar comandos, clientes o acciones</label>
         <input
@@ -102,7 +102,7 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Ir a… o buscar cliente, CIF, disposición"
-          className="w-full border-b border-border-heavy bg-transparent px-4 py-3 font-mono text-sm outline-none placeholder:text-text-muted"
+          className="w-full border-b border-border-light bg-transparent px-4 py-3 font-sans text-[14px] outline-none placeholder:text-text-muted"
         />
         <ul role="listbox" className="max-h-[50vh] overflow-y-auto">
           {results.map((c, i) => (
@@ -111,9 +111,9 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
                 type="button"
                 onClick={() => run(c)}
                 onMouseEnter={() => setCursor(i)}
-                className={`flex w-full items-baseline gap-3 px-4 py-2 text-left cursor-pointer ${i === cursor ? 'bg-text-primary text-bg-elevated' : ''}`}
+                className={`flex w-full items-baseline gap-3 px-4 py-2 text-left cursor-pointer ${i === cursor ? 'border-l-2 border-l-accent bg-bg-secondary text-text-primary' : 'border-l-2 border-l-transparent'}`}
               >
-                <span className={`w-28 shrink-0 font-mono text-[10px]  tracking-normal ${i === cursor ? 'text-bg-elevated/70' : 'text-text-muted'}`}>{c.group}</span>
+                <span className={`w-28 shrink-0 font-mono text-[10px]  tracking-normal ${'text-text-muted'}`}>{c.group}</span>
                 <span className="min-w-0 flex-1 truncate font-sans text-sm font-medium">{c.label}</span>
                 {c.hint && <span className="hidden max-w-[40%] truncate font-sans text-xs opacity-70 sm:block">{c.hint}</span>}
               </button>

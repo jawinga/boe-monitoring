@@ -214,9 +214,9 @@ export default function RegulatoryPage() {
 
       <div className="mx-auto max-w-[1560px] px-6 py-8">
         {/* Header */}
-        <header className="mb-10 flex flex-col md:flex-row md:items-end justify-between border-b border-border-heavy pb-6 gap-6">
+        <header className="mb-10 flex flex-col md:flex-row md:items-end justify-between border-b border-border-light pb-6 gap-6">
           <div>
-            <p className="font-mono text-xs  tracking-normal text-text-secondary mb-3">
+            <p className="label-mono mb-3">
               Archivo · BOE
             </p>
             <h1 className="font-sans text-xl font-medium tracking-tight text-text-primary ">
@@ -232,7 +232,7 @@ export default function RegulatoryPage() {
         </header>
 
         {/* Filter Controls Row */}
-        <div className="mb-10 p-5 border border-border-heavy bg-bg-elevated flex flex-col lg:flex-row justify-between gap-6">
+        <div className="mb-10 p-5 rounded-lg border border-border-light bg-bg-primary flex flex-col lg:flex-row justify-between gap-6">
            {/* Date Control */}
            <div className="flex items-center gap-4 w-full lg:w-auto">
               <button
@@ -324,7 +324,7 @@ export default function RegulatoryPage() {
           </div>
         ) : filtered.length === 0 ? (
           <div className="border border-border-heavy p-16 text-center bg-bg-elevated">
-            <p className="font-mono text-xs  tracking-normal text-text-secondary font-medium mb-2">
+            <p className="label-mono font-medium mb-2">
               {items.length === 0 ? 'No hay disposiciones para esta fecha' : 'Ninguna disposición coincide con estos filtros'}
             </p>
             <p className="font-sans text-sm text-text-secondary mb-4">
@@ -342,7 +342,7 @@ export default function RegulatoryPage() {
             )}
           </div>
         ) : (
-          <ul className="divide-y divide-border-light border border-border-heavy bg-bg-elevated" aria-label="Disposiciones">
+          <ul className="divide-y divide-border-light rounded-lg border border-border-light bg-bg-primary" aria-label="Disposiciones">
             {filtered.map((item, i) => (
               <RegulatoryRow
                 key={item.id}

@@ -61,8 +61,8 @@ export default async function Home() {
       <Navbar user={{ email: user.email, fullName: user.fullName, role: user.role }} />
 
       <div className="mx-auto max-w-[1560px] px-6 py-6">
-        <header className="mb-6 border-b border-border-heavy pb-5">
-          <p className="mb-2 font-mono text-xs  tracking-normal text-text-secondary">Resumen de la mañana · {dateLabel}</p>
+        <header className="mb-6 border-b border-border-light pb-5">
+          <p className="mb-2 label-mono">Resumen de la mañana · {dateLabel}</p>
           <h1 className="font-sans text-xl font-medium tracking-tight">Buenos días{firstName ? `, ${firstName}` : ''}.</h1>
           <p className="mt-3 max-w-2xl font-sans text-base text-text-secondary">
             {open.length === 0
@@ -72,10 +72,10 @@ export default async function Home() {
                 {mine.length > 0 && <>; <strong className="text-text-primary">{pluralActions(mine.length)}</strong> {mine.length === 1 ? 'es suya' : 'son suyas'}</>}.</>}
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
-            <Link href="/matches?view=pendientes" className="border border-border-heavy bg-text-primary rounded-[5px] px-3 py-1.5 font-sans text-[13px] font-medium text-bg-primary hover:opacity-90">
+            <Link href="/matches?view=pendientes" className="bg-text-primary rounded-full px-3 py-1.5 font-sans text-[13px] font-medium text-bg-primary hover:opacity-90">
               Empezar a revisar
             </Link>
-            <Link href="/matches?view=mis-acciones" className="rounded-[5px] border border-border-heavy px-3 py-1.5 font-sans text-[13px] hover:bg-bg-secondary">
+            <Link href="/matches?view=mis-acciones" className="rounded-full border border-border-heavy px-3 py-1.5 font-sans text-[13px] hover:bg-bg-secondary">
               Mis acciones
             </Link>
             <span className="self-center font-mono text-[11px]  tracking-normal text-text-muted">
@@ -84,7 +84,7 @@ export default async function Home() {
           </div>
         </header>
 
-        <section aria-label="Cifras de hoy" className="mb-8 grid grid-cols-2 gap-px overflow-hidden rounded-[5px] border border-border-heavy bg-border-heavy lg:grid-cols-4">
+        <section aria-label="Cifras de hoy" className="mb-8 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border-light bg-border-light lg:grid-cols-4">
           <Stat label="Disposiciones hoy" value={stats.boeItemsToday} href="/regulatory" />
           <Stat label="Pendientes" value={stats.pendingActions} href="/matches?view=pendientes" />
           <Stat label="Vencen esta semana" value={stats.dueThisWeek} href="/matches" />
@@ -93,28 +93,26 @@ export default async function Home() {
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           <section className="lg:col-span-7" aria-labelledby="primeras">
-            <h2 id="primeras" className="mb-3 border-b border-border-heavy pb-2 font-sans text-xs font-medium  tracking-normal">
+            <h2 id="primeras" className="label-mono mb-3 border-b border-border-light pb-2">
               {mine.length > 0 ? 'Sus acciones más urgentes' : 'Acciones más urgentes'}
             </h2>
             {preview.length === 0 ? (
-              <p className="border border-border-heavy bg-bg-elevated p-6 text-center font-sans text-sm text-text-secondary">
+              <p className="rounded-lg border border-border-light bg-bg-primary p-6 text-center font-sans text-sm text-text-secondary">
                 No hay acciones pendientes de revisar.
               </p>
             ) : (
-              <ul className="divide-y divide-border-light border border-border-heavy bg-bg-elevated">
+              <ul className="divide-y divide-border-light rounded-lg border border-border-light bg-bg-primary">
                 {preview.map((m) => {
                   const rel = deadlineLabel(m.deadline)
                   return (
                     <li key={m.id}>
-                      <Link href={`/matches?match=${m.id}`} className="flex items-center gap-3 border-b-0 px-3 py-2.5 hover:bg-bg-primary">
+                      <Link href={`/matches?match=${m.id}`} className="flex items-center gap-3 border-b-0 px-3 py-2.5 hover:bg-bg-secondary">
                         <PriorityBadge priority={m.priority} />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate font-sans text-sm font-medium">{m.clientName}</span>
-                          <span className="block truncate font-sans text-xs text-text-secondary">{m.regulatoryTitle}</span>
-                        </span>
+                        <span className="w-[140px] shrink-0 truncate font-sans text-[13px] font-medium">{m.clientName}</span>
+                        <span className="min-w-0 flex-1 truncate font-sans text-[13px] text-text-muted">{m.regulatoryTitle}</span>
                         <span className={`shrink-0 text-right font-mono text-[11px] ${isOverdue(m) ? 'font-medium text-accent-danger' : 'text-text-secondary'}`}>
                           {m.deadline ? formatDate(m.deadline) : 'Sin plazo'}
-                          {rel && <span className="block text-[10px]">{rel}</span>}
+                          {rel && <span className="ml-2 text-text-muted">{rel}</span>}
                         </span>
                         <span className="hidden shrink-0 font-mono text-[10px] font-medium  text-text-secondary sm:block">{STATUS_LABELS[m.status]}</span>
                       </Link>
@@ -129,7 +127,7 @@ export default async function Home() {
           </section>
 
           <aside className="lg:col-span-5" aria-labelledby="titulares">
-            <h2 id="titulares" className="mb-3 border-b border-border-heavy pb-2 font-sans text-xs font-medium  tracking-normal">
+            <h2 id="titulares" className="label-mono mb-3 border-b border-border-light pb-2">
               Disposiciones de hoy
             </h2>
             <RegulatoryHighlights items={regulatoryItems} />

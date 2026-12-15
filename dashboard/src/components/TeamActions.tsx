@@ -71,7 +71,7 @@ export default function TeamActions({ matches }: { matches: ClientMatch[] }) {
 
       {groups.length === 0 ? (
         <div className="border border-border-light p-8 text-center bg-bg-elevated">
-          <p className="font-mono text-xs  tracking-normal text-text-secondary">No hay acciones pendientes para el equipo.</p>
+          <p className="label-mono">No hay acciones pendientes para el equipo.</p>
         </div>
       ) : (
         <div className="grid gap-px bg-border-heavy border border-border-heavy sm:grid-cols-2 lg:grid-cols-2">

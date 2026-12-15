@@ -38,7 +38,7 @@ export default function UserMenu({ email, fullName, role, compact = false }: Use
     return (
       <button
         onClick={handleSignOut}
-        className="flex-shrink-0 font-mono text-[10px] font-medium  tracking-normal text-text-primary border-b border-text-primary hover:text-accent-danger hover:border-accent-danger transition-colors cursor-pointer"
+        className="flex-shrink-0 font-sans text-[12px] text-text-secondary hover:text-accent-danger transition-colors cursor-pointer"
         title={email}
       >
         Salir
@@ -47,21 +47,21 @@ export default function UserMenu({ email, fullName, role, compact = false }: Use
   }
 
   return (
-    <div className="flex items-center gap-4">
-      <div className="hidden text-right lg:block">
-        <p className="font-sans text-lg font-medium leading-none text-text-primary capitalize">{fullName ?? email.split('@')[0]}</p>
-        <p className="font-mono text-[10px]  tracking-normal text-text-secondary mt-1">{role === 'admin' ? 'Admin' : 'Miembro'}</p>
-      </div>
+    <div className="flex items-center gap-2 px-1">
       <div
-        className="flex h-10 w-10 items-center justify-center font-mono text-sm font-medium text-bg-primary bg-text-primary border border-border-heavy cursor-default select-none transition-transform hover:scale-105"
+        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent-bg font-mono text-[10px] font-medium text-accent select-none"
         title={email}
         aria-label={`Usuario: ${fullName ?? email}`}
       >
         {initials}
       </div>
+      <div className="min-w-0 flex-1">
+        <p className="truncate font-sans text-[12px] leading-tight text-text-primary">{fullName ?? email.split('@')[0]}</p>
+        <p className="font-mono text-[10px] leading-tight text-text-muted">{role === 'admin' ? 'admin' : 'miembro'}</p>
+      </div>
       <button
         onClick={handleSignOut}
-        className="font-mono text-[10px] font-medium  tracking-normal text-text-primary border-b border-text-primary hover:text-accent-danger hover:border-accent-danger transition-colors cursor-pointer ml-2"
+        className="rounded px-1.5 py-1 font-sans text-[11px] text-text-muted transition-colors cursor-pointer hover:bg-bg-secondary hover:text-accent-danger"
       >
         Salir
       </button>

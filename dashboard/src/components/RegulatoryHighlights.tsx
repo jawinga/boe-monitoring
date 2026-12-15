@@ -22,11 +22,11 @@ export default function RegulatoryHighlights({ items }: { items: RegulatoryItem[
     <section>
       {items.length === 0 ? (
         <div className="border border-border-heavy p-6 text-center">
-          <p className="font-mono text-xs  tracking-normal text-text-secondary">No hay disposiciones normativas disponibles.</p>
+          <p className="label-mono">No hay disposiciones normativas disponibles.</p>
         </div>
       ) : highlights.length === 0 ? (
         <div className="border border-border-heavy p-6 text-center">
-          <p className="font-mono text-xs  tracking-normal text-text-secondary">No hay disposiciones destacadas hoy.</p>
+          <p className="label-mono">No hay disposiciones destacadas hoy.</p>
         </div>
       ) : (
         <div className="flex flex-col gap-6">
@@ -36,7 +36,7 @@ export default function RegulatoryHighlights({ items }: { items: RegulatoryItem[
               className={`pb-6 ${index !== highlights.length - 1 ? 'border-b border-border-heavy hidden sm:block' : ''}`}
             >
               {/* Header */}
-              <div className="mb-3 flex items-center justify-between border-b border-border-heavy pb-2">
+              <div className="mb-3 flex items-center justify-between border-b border-border-light pb-2">
                 <div className="flex items-center gap-2">
                   <span className="font-mono text-xs font-medium text-text-primary px-1 border border-text-primary">
                     {item.section}

@@ -182,7 +182,7 @@ function CnaePicker({ value, onChange }: { value: string[]; onChange: (v: string
         <ul
           id="cnae-results"
           role="listbox"
-          className="absolute left-0 right-0 z-10 mt-1 max-h-56 overflow-y-auto border border-border-heavy bg-bg-elevated"
+          className="absolute left-0 right-0 z-10 mt-1 max-h-56 overflow-y-auto rounded-lg border border-border-light bg-bg-primary"
         >
           {results.map((e) => (
             <li key={e.code} role="option" aria-selected={false}>

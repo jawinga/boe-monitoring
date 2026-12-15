@@ -12,3 +12,5 @@
 ## Visual system (Version B)
 
 Version B has its own look, deliberately unlike Version A and the editorial dashboard: dark graphite surfaces (`#08090A`/`#101113`/`#141517`), 1px hairline borders and flat rows instead of cards, no shadows, Inter at 13–15px, JetBrains Mono for metadata, a single indigo accent (`#7C85F0`), priority as a coloured dot, and keyboard hints as `<kbd>` chips. Tokens live in `dashboard/src/app/globals.css`.
+
+**Look (revised against the reference captures in `docs/competitor-comparison/screenshots/`).** From Linear (01–03): near-black graphite canvas, a left sidebar app shell with icon + label items, pill-shaped filter tabs with muted mono counts, white pill primary buttons, 1px hairline panels, and tiny uppercase mono captions. From Superhuman (08–09): split-inbox style tabs with counts and single-line rows (sender · subject · metadata) with a left accent bar on the selected row. No shadows anywhere, one indigo accent.

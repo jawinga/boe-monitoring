@@ -80,7 +80,7 @@ export default function MatchDetail({
   }
 
   return (
-    <article aria-label={`Detalle de ${match.clientName}`} className="border border-border-heavy bg-bg-elevated">
+    <article aria-label={`Detalle de ${match.clientName}`} className="rounded-lg border border-border-light bg-bg-primary">
       <header className="flex items-start justify-between gap-3 border-b border-border-heavy bg-bg-primary p-4">
         <div className="min-w-0">
           <h2 className="font-sans text-xl font-medium leading-tight">{match.clientName}</h2>

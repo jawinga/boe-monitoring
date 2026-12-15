@@ -4,10 +4,10 @@ export default function Loading() {
       {/* Navbar skeleton */}
       <div className="sticky top-0 z-50 bg-accent ">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-3">
-          <div className="h-8 w-24 animate-pulse rounded-[5px] bg-white/15" />
+          <div className="h-8 w-24 animate-pulse rounded-md bg-white/15" />
           <div className="hidden gap-1 md:flex">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-7 w-20 animate-pulse rounded-[5px] bg-white/10" />
+              <div key={i} className="h-7 w-20 animate-pulse rounded-md bg-white/10" />
             ))}
           </div>
           <div className="flex items-center gap-4">
@@ -30,7 +30,7 @@ export default function Loading() {
           {[1, 2, 3, 4].map((i) => (
             <div
               key={i}
-              className="rounded-[5px] border border-slate-200 bg-white p-6 "
+              className="rounded-md border border-slate-200 bg-white p-6 "
             >
               <div className="mb-3 flex items-center justify-between">
                 <div className="h-3 w-24 animate-pulse rounded-[4px] bg-slate-200" />
@@ -49,7 +49,7 @@ export default function Loading() {
             {[1, 2, 3].map((i) => (
               <div
                 key={i}
-                className="rounded-[5px] border border-slate-200 bg-white p-4 "
+                className="rounded-md border border-slate-200 bg-white p-4 "
               >
                 <div className="mb-2 h-4 w-32 animate-pulse rounded-[4px] bg-slate-200" />
                 <div className="mb-3 h-3 w-full animate-pulse rounded-[4px] bg-slate-200" />

@@ -201,7 +201,7 @@ export default function ClientImportModal({
             )}
 
             {result ? (
-              <div className="border border-border-heavy bg-bg-elevated p-6 text-center">
+              <div className="rounded-lg border border-border-light bg-bg-primary p-6 text-center">
                 <p className="font-sans text-xl font-medium  text-text-primary">
                   {result.created} {result.created === 1 ? 'cliente importado' : 'clientes importados'}
                 </p>

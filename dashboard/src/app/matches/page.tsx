@@ -14,12 +14,12 @@ export default async function MatchesPage() {
       <Navbar user={{ email: user.email, fullName: user.fullName, role: user.role }} />
 
       <div className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6">
-        <header className="mb-4 flex items-end justify-between border-b border-border-heavy pb-3">
+        <header className="mb-4 flex items-end justify-between border-b border-border-light pb-3">
           <div>
-            <p className="mb-1 font-mono text-[11px]  tracking-normal text-text-secondary">Cola de triaje</p>
-            <h1 className="font-sans text-xl font-medium tracking-tight">Acciones</h1>
+            <p className="label-mono mb-1">Cola de triaje</p>
+            <h1 className="font-sans text-lg font-medium tracking-tight">Acciones</h1>
           </div>
-          <p className="hidden font-mono text-[11px]  tracking-normal text-text-secondary md:block">
+          <p className="hidden font-sans text-[11px] text-text-muted md:block">
             <kbd>J</kbd> <kbd>K</kbd> moverse ·{' '}
             <kbd>P E C D</kbd> estado ·{' '}
             <kbd>H</kbd> aplazar ·{' '}

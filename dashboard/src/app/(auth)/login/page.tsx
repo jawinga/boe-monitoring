@@ -53,10 +53,10 @@ export default function LoginPage() {
   return (
     <div className="w-full max-w-sm border-[3px] border-border-heavy bg-bg-elevated  p-8 relative">
        {/* Decorative Lines */}
-       <div className="absolute top-0 left-0 w-full h-[6px] bg-text-primary"></div>
+       <div className="absolute top-0 left-0 w-full h-px bg-accent"></div>
        
        {/* Logo section */}
-       <div className="mb-10 text-left border-b border-border-heavy pb-6">
+       <div className="mb-10 text-left border-b border-border-light pb-6">
          <div className="font-mono text-[10px] font-medium text-text-secondary mb-2 tracking-normal ">
            Acceso Restringido
          </div>
