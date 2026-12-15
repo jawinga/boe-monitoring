@@ -400,3 +400,39 @@ export async function updateMatchStatus(
   `
   return rows.length > 0
 }
+
+/** Bulk insert for CSV import. Skips CIFs the gestoría already has. */
+export async function importClients(
+  gestoriaId: string,
+  inputs: ClientInput[],
+): Promise<{ created: number; skipped: number } | null> {
+  if (!sql) return null
+
+  const existing = await sql`SELECT cif FROM clients WHERE gestoria_id = ${gestoriaId}`
+  const seen = new Set(existing.map((r) => String(r.cif).toUpperCase()))
+  const fresh: ClientInput[] = []
+  for (const c of inputs) {
+    if (seen.has(c.cif)) continue
+    seen.add(c.cif)
+    fresh.push(c)
+  }
+
+  if (fresh.length > 0) {
+    await sql.begin(async (trx) => {
+      const tx = trx as unknown as NonNullable<typeof sql>
+      for (const c of fresh) {
+        await tx`
+          INSERT INTO clients (
+            gestoria_id, cif, name, cnae_codes, tax_regime, entity_type,
+            provincia, comunidad, convenio_colectivo, num_employees
+          ) VALUES (
+            ${gestoriaId}, ${c.cif}, ${c.name}, ${c.cnaeCodes}, ${c.taxRegime},
+            ${c.entityType}, ${c.provincia}, ${c.comunidad},
+            ${c.convenioColectivo}, ${c.numEmployees}
+          )
+        `
+      }
+    })
+  }
+  return { created: fresh.length, skipped: inputs.length - fresh.length }
+}

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import ClientFormModal from '@/components/ClientFormModal'
+import ClientImportModal from '@/components/ClientImportModal'
 import type { ClientProfile } from '@/lib/queries'
 
 // ─── Entity type label ────────────────────────────────────────────────────────
@@ -194,22 +195,28 @@ function ClientCard({
 
 // ─── Empty state ──────────────────────────────────────────────────────────────
 
-function EmptyClients({ onAdd }: { onAdd: () => void }) {
+function EmptyClients({ onAdd, onImport }: { onAdd: () => void; onImport: () => void }) {
   return (
     <div className="flex flex-col items-center justify-center border-2 border-dashed border-border-heavy bg-bg-primary py-24 px-4 text-center">
-      <div className="mb-6 font-mono text-xs uppercase tracking-widest text-text-secondary border border-border-light px-2 py-1">
-        Bases_Vacias
-      </div>
-      <h3 className="font-serif text-4xl font-bold uppercase text-text-primary mb-4">Registro en Blanco</h3>
+      <h3 className="font-serif text-4xl font-bold uppercase text-text-primary mb-4">Aún no tiene clientes</h3>
       <p className="max-w-md font-sans text-sm text-text-secondary leading-relaxed mb-8">
-        La base de datos actual carece de expedientes a monitorizar. Ingrese los perfiles corporativos para activar el motor regulatorio.
+        Suba un archivo CSV con su cartera (CIF, nombre, CNAE, provincia…) y le avisaremos de qué cambios
+        del BOE afectan a cada cliente. También puede añadirlos uno a uno.
       </p>
-      <button
-        onClick={onAdd}
-        className="font-mono text-sm uppercase font-bold bg-text-primary text-bg-elevated px-8 py-3 border border-text-primary hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer"
-      >
-        [+] Añadir Entidad
-      </button>
+      <div className="flex flex-wrap items-center justify-center gap-4">
+        <button
+          onClick={onImport}
+          className="font-mono text-sm uppercase font-bold bg-text-primary text-bg-elevated px-8 py-3 border border-text-primary hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer"
+        >
+          Importar clientes desde CSV
+        </button>
+        <button
+          onClick={onAdd}
+          className="font-mono text-sm uppercase font-bold bg-bg-elevated text-text-primary px-8 py-3 border border-text-primary hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
+        >
+          [+] Añadir uno a uno
+        </button>
+      </div>
     </div>
   )
 }
@@ -225,6 +232,7 @@ export default function ClientsPage() {
 
   // Modal state
   const [showForm, setShowForm] = useState(false)
+  const [showImport, setShowImport] = useState(false)
   const [editingClient, setEditingClient] = useState<ClientProfile | null>(null)
   const [deletingClient, setDeletingClient] = useState<ClientProfile | null>(null)
   const [deleteLoading, setDeleteLoading] = useState(false)
@@ -378,7 +386,7 @@ export default function ClientsPage() {
             Recuperando Registros...
           </div>
         ) : clients.length === 0 ? (
-          <EmptyClients onAdd={handleAdd} />
+          <EmptyClients onAdd={handleAdd} onImport={() => setShowImport(true)} />
         ) : filtered.length === 0 ? (
           <div className="border border-border-heavy p-16 text-center bg-bg-elevated">
             <p className="font-mono text-xs uppercase tracking-widest text-text-secondary font-bold">
@@ -407,6 +415,13 @@ export default function ClientsPage() {
           client={editingClient}
           onClose={() => { setShowForm(false); setEditingClient(null) }}
           onSaved={handleSaved}
+        />
+      )}
+
+      {showImport && (
+        <ClientImportModal
+          onClose={() => setShowImport(false)}
+          onImported={() => { setShowImport(false); loadClients() }}
         />
       )}
 
