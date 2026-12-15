@@ -57,7 +57,7 @@ Título: {title}
         text_chars=len(truncated),
     )
 
-    raw, usage = call_claude_json(system, user_message, max_tokens=1024)
+    raw, usage = call_claude_json(system, user_message, max_tokens=1024, schema=ExtractionResult)
 
     try:
         result = ExtractionResult(**raw)

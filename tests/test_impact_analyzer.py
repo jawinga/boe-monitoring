@@ -274,3 +274,17 @@ def test_missing_is_affected_raises_validation_error():
     with patch("matching.impact_analyzer.call_claude_json", return_value=(bad_response, {})):
         with pytest.raises(ValidationError):
             analyze_impact(candidate, item, client)
+
+
+# ── Schema-validated call (issue #11) ─────────────────────────────────────────
+
+def test_analyzer_asks_client_to_validate_against_impact_schema():
+    from matching.models import ImpactAnalysisResult
+
+    client = _make_client()
+    item = _make_item()
+    with patch("matching.impact_analyzer.call_claude_json",
+               return_value=(_AFFECTED_RESPONSE, _MOCK_USAGE)) as mock_call:
+        analyze_impact(_make_candidate(item, client), item, client)
+
+    assert mock_call.call_args.kwargs["schema"] is ImpactAnalysisResult
