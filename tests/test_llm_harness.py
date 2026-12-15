@@ -201,7 +201,7 @@ def test_prompt_entity_vocabulary_is_understood_by_coarse_filter():
     """Every entity type the prompt allows must survive normalisation unchanged
     or map to a client-side value, otherwise the filter can never match it."""
     prompt = (PROMPTS / "extraction.txt").read_text(encoding="utf-8")
-    line = next(l for l in prompt.splitlines() if "Usa SOLO estos valores" in l)
+    line = next(ln for ln in prompt.splitlines() if "Usa SOLO estos valores" in ln)
     allowed = re.findall(r'"([^"]+)"', line)
 
     assert allowed, "entity vocabulary not found in prompt"
@@ -214,7 +214,7 @@ def test_prompt_comunidades_are_known_to_coarse_filter():
     from matching.coarse_filter import _PROVINCE_TO_CCAA
 
     prompt = (PROMPTS / "extraction.txt").read_text(encoding="utf-8")
-    line = next(l for l in prompt.splitlines() if l.strip().startswith("- Si es autonómica"))
+    line = next(ln for ln in prompt.splitlines() if ln.strip().startswith("- Si es autonómica"))
     comunidades = re.findall(r'"([^"]+)"', line.split("provincias:")[0])
 
     known = set(_PROVINCE_TO_CCAA.values())

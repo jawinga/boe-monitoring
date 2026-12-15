@@ -1,6 +1,6 @@
 """Small date helpers shared by the CLI entry points."""
 
-from datetime import datetime
+from datetime import date, datetime
 
 
 def normalize_date_arg(value: str) -> str:
@@ -20,20 +20,18 @@ def normalize_date_arg(value: str) -> str:
 _DATE_FORMATS = ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%Y%m%d", "%Y/%m/%d")
 
 
-def parse_flexible_date(value: object) -> "date | None":
+def parse_flexible_date(value: object) -> date | None:
     """Parse a date from an LLM answer, accepting the formats it tends to use.
 
     Returns None for null-like values. Raises ValueError for anything that
     looks like a date but can't be parsed, so the caller (a Pydantic
     validator) surfaces it instead of silently dropping it.
     """
-    from datetime import date as _date
-
     if value is None or isinstance(value, bool):
         return None
     if isinstance(value, datetime):
         return value.date()
-    if isinstance(value, _date):
+    if isinstance(value, date):
         return value
     text = str(value).strip()
     if not text or text.lower() in {"null", "none", "n/a", "desconocida", "sin fecha"}:
