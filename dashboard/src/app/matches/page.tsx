@@ -261,32 +261,78 @@ function MatchModal({
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
+const PAGE_SIZE = 50
+type ViewMode = 'cards' | 'table'
+type SortKey = 'priority' | 'client' | 'deadline' | 'assigned' | 'status'
+type Counts = { pendiente: number; en_curso: number; completada: number; descartada: number; overdue: number }
+const EMPTY_COUNTS: Counts = { pendiente: 0, en_curso: 0, completada: 0, descartada: 0, overdue: 0 }
+
+function toISO(d: Date): string {
+  return d.toISOString().slice(0, 10)
+}
+
 export default function MatchesPage() {
   const router = useRouter()
   const [matches, setMatches] = useState<ClientMatch[]>([])
+  const [total, setTotal] = useState(0)
+  const [counts, setCounts] = useState<Counts>(EMPTY_COUNTS)
   const [loading, setLoading] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>('all')
   const [search, setSearch] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
   const [selectedMatch, setSelectedMatch] = useState<ClientMatch | null>(null)
+  const [view, setView] = useState<ViewMode>('cards')
+  const [sort, setSort] = useState<SortKey>('priority')
+  const [dir, setDir] = useState<'asc' | 'desc'>('asc')
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [assignee, setAssignee] = useState('')
+  const [bulkBusy, setBulkBusy] = useState(false)
 
-  const loadMatches = useCallback(async () => {
-    try {
-      const res = await fetch('/api/matches')
-      if (res.status === 401) {
-        router.push('/login')
-        return
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search), 300)
+    return () => clearTimeout(t)
+  }, [search])
+
+  const buildUrl = useCallback(
+    (page: number) => {
+      const qs = new URLSearchParams({ page: String(page), limit: String(PAGE_SIZE), sort, dir })
+      if (statusFilter !== 'all') qs.set('status', statusFilter)
+      if (priorityFilter !== 'all') qs.set('priority', priorityFilter)
+      if (debouncedSearch) qs.set('q', debouncedSearch)
+      return `/api/matches?${qs}`
+    },
+    [statusFilter, priorityFilter, debouncedSearch, sort, dir],
+  )
+
+  // Loads page 1 (replace) or the next page (append).
+  const loadMatches = useCallback(
+    async (append = false, fromCount = 0) => {
+      if (append) setLoadingMore(true)
+      try {
+        const res = await fetch(buildUrl(append ? Math.floor(fromCount / PAGE_SIZE) + 1 : 1))
+        if (res.status === 401) {
+          router.push('/login')
+          return
+        }
+        if (res.ok) {
+          const data = await res.json()
+          const items: ClientMatch[] = data.items ?? []
+          setMatches((prev) => (append ? [...prev, ...items.filter((i) => !prev.some((p) => p.id === i.id))] : items))
+          setTotal(data.total ?? items.length)
+          setCounts(data.counts ?? EMPTY_COUNTS)
+          if (!append) setSelected(new Set())
+        }
+      } catch {
+        // silently fail
+      } finally {
+        setLoading(false)
+        setLoadingMore(false)
       }
-      if (res.ok) {
-        const data = await res.json()
-        setMatches(Array.isArray(data) ? data : data.matches ?? [])
-      }
-    } catch {
-      // silently fail
-    } finally {
-      setLoading(false)
-    }
-  }, [router])
+    },
+    [buildUrl, router],
+  )
 
   useEffect(() => {
     loadMatches()
@@ -313,25 +359,54 @@ export default function MatchesPage() {
     }
   }
 
-  // Filtering
-  const filtered = matches.filter((m) => {
-    const statusOk   = statusFilter   === 'all' || m.status   === statusFilter
-    const priorityOk = priorityFilter === 'all' || m.priority === priorityFilter
-    const searchOk   = !search ||
-      m.clientName.toLowerCase().includes(search.toLowerCase()) ||
-      m.clientCIF.toLowerCase().includes(search.toLowerCase()) ||
-      m.regulatoryTitle.toLowerCase().includes(search.toLowerCase()) ||
-      m.requiredAction.toLowerCase().includes(search.toLowerCase()) ||
-      m.assignedTo.toLowerCase().includes(search.toLowerCase())
+  async function bulk(payload: Record<string, unknown>) {
+    if (selected.size === 0) return
+    setBulkBusy(true)
+    try {
+      const res = await fetch('/api/matches', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: [...selected], ...payload }),
+      })
+      if (res.ok) {
+        setAssignee('')
+        await loadMatches()
+      }
+    } finally {
+      setBulkBusy(false)
+    }
+  }
 
-    return statusOk && priorityOk && searchOk
-  })
+  function toggleSort(key: SortKey) {
+    if (key === sort) setDir((d) => (d === 'asc' ? 'desc' : 'asc'))
+    else {
+      setSort(key)
+      setDir('asc')
+    }
+  }
 
-  // Counts
-  const pendingCount    = matches.filter((m) => m.status === 'pendiente').length
-  const inProgressCount = matches.filter((m) => m.status === 'en_curso').length
-  const completedCount  = matches.filter((m) => m.status === 'completada').length
-  const overdueCount    = matches.filter((m) => isOverdue(m.deadline) && m.status !== 'completada' && m.status !== 'descartada').length
+  function toggleOne(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  const allSelected = matches.length > 0 && matches.every((m) => selected.has(m.id))
+  const toggleAll = () => setSelected(allSelected ? new Set() : new Set(matches.map((m) => m.id)))
+  const snoozeDays = (days: number) => {
+    const d = new Date()
+    d.setDate(d.getDate() + days)
+    return toISO(d)
+  }
+
+  const filtered = matches
+  const pendingCount    = counts.pendiente
+  const inProgressCount = counts.en_curso
+  const completedCount  = counts.completada
+  const overdueCount    = counts.overdue
 
   const navUser = { email: '', fullName: null, role: 'member' as const }
 
@@ -353,7 +428,7 @@ export default function MatchesPage() {
           <div className="flex items-center gap-4 border-l border-border-light pl-4 font-mono text-[10px] uppercase tracking-widest">
              <div className="text-right">
                 <p className="text-text-secondary mb-1">Volumen</p>
-                <p className="font-bold text-text-primary">{matches.length} Docs</p>
+                <p className="font-bold text-text-primary">{total} Docs</p>
              </div>
              {overdueCount > 0 && (
                 <div className="text-right border-l border-border-light pl-4">
@@ -411,7 +486,7 @@ export default function MatchesPage() {
         </div>
 
         {/* Dynamic Headers based on logic state */}
-        {!loading && matches.length > 0 && (
+        {!loading && (total > 0 || matches.length > 0) && (
            <div className="mb-8 p-4 border border-border-light bg-bg-primary flex flex-wrap gap-2 text-[10px] font-mono tracking-widest uppercase">
               <span className="font-bold border px-2 py-1 bg-accent-warning-bg border-accent-warning text-accent-warning">{pendingCount} Pendientes</span>
               <span className="font-bold border px-2 py-1 bg-text-primary text-bg-elevated border-text-primary">{inProgressCount} En Curso</span>
@@ -431,11 +506,141 @@ export default function MatchesPage() {
             </p>
           </div>
         ) : (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {filtered.map((match) => (
-              <MatchCard key={match.id} match={match} onStatusChange={handleStatusChange} onClick={() => setSelectedMatch(match)} />
-            ))}
-          </div>
+          <>
+            {/* Bulk action bar */}
+            {selected.size > 0 && (
+              <div className="mb-6 flex flex-wrap items-center gap-3 border-2 border-border-heavy bg-bg-elevated p-3 font-mono text-[10px] uppercase font-bold tracking-widest">
+                <span className="bg-text-primary text-bg-elevated px-2 py-1">{selected.size} SELECCIONADAS</span>
+                <button disabled={bulkBusy} onClick={() => bulk({ action: 'status', status: 'completada' })} className="border border-border-heavy px-2 py-1 cursor-pointer hover:bg-bg-secondary disabled:opacity-50">
+                  Marcar hecha
+                </button>
+                <button disabled={bulkBusy} onClick={() => bulk({ action: 'snooze', until: snoozeDays(1) })} className="border border-border-heavy px-2 py-1 cursor-pointer hover:bg-bg-secondary disabled:opacity-50">
+                  Posponer 1 día
+                </button>
+                <button disabled={bulkBusy} onClick={() => bulk({ action: 'snooze', until: snoozeDays(7) })} className="border border-border-heavy px-2 py-1 cursor-pointer hover:bg-bg-secondary disabled:opacity-50">
+                  Posponer 1 semana
+                </button>
+                <input
+                  type="text"
+                  value={assignee}
+                  onChange={(e) => setAssignee(e.target.value)}
+                  placeholder="RESPONSABLE..."
+                  maxLength={120}
+                  className="border-b-2 border-border-heavy bg-transparent py-1 placeholder-text-muted outline-none uppercase"
+                />
+                <button disabled={bulkBusy || !assignee.trim()} onClick={() => bulk({ action: 'reassign', assignedTo: assignee.trim() })} className="border border-border-heavy px-2 py-1 cursor-pointer hover:bg-bg-secondary disabled:opacity-50">
+                  Reasignar
+                </button>
+                <button onClick={() => setSelected(new Set())} className="ml-auto text-text-secondary hover:text-text-primary cursor-pointer">
+                  Limpiar
+                </button>
+              </div>
+            )}
+
+            {/* View toggle */}
+            <div className="mb-4 flex items-center justify-between font-mono text-[10px] uppercase font-bold tracking-widest">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" checked={allSelected} onChange={toggleAll} />
+                Seleccionar visibles
+              </label>
+              <div className="flex gap-2" role="group" aria-label="Vista">
+                {(['cards', 'table'] as const).map((v) => (
+                  <button
+                    key={v}
+                    onClick={() => setView(v)}
+                    aria-pressed={view === v}
+                    className={`px-2 py-1 border transition-colors cursor-pointer ${view === v ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
+                  >
+                    {v === 'cards' ? 'Tarjetas' : 'Tabla'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {view === 'cards' ? (
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {filtered.map((match) => (
+                  <div key={match.id} className="relative">
+                    <input
+                      type="checkbox"
+                      aria-label={`Seleccionar ${match.clientName}`}
+                      checked={selected.has(match.id)}
+                      onChange={() => toggleOne(match.id)}
+                      className="absolute top-2 left-2 z-10"
+                    />
+                    <MatchCard match={match} onStatusChange={handleStatusChange} onClick={() => setSelectedMatch(match)} />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="overflow-x-auto border-2 border-border-heavy bg-bg-elevated">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b-2 border-border-heavy bg-bg-primary">
+                      <th scope="col" className="px-3 py-2 w-8" />
+                      {([
+                        ['client', 'Entidad'],
+                        [null, 'Normativa'],
+                        ['deadline', 'Plazo'],
+                        ['priority', 'Pri.'],
+                        ['assigned', 'Rsp.'],
+                        ['status', 'Est.'],
+                      ] as [SortKey | null, string][]).map(([key, label]) => (
+                        <th
+                          key={label}
+                          scope="col"
+                          aria-sort={key && key === sort ? (dir === 'asc' ? 'ascending' : 'descending') : undefined}
+                          className="whitespace-nowrap px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-widest text-text-secondary"
+                        >
+                          {key ? (
+                            <button onClick={() => toggleSort(key)} className="uppercase tracking-widest cursor-pointer hover:text-text-primary">
+                              {label}{key === sort ? (dir === 'asc' ? ' ↑' : ' ↓') : ''}
+                            </button>
+                          ) : label}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border-light">
+                    {filtered.map((m) => {
+                      const overdue = isOverdue(m.deadline) && m.status !== 'completada' && m.status !== 'descartada'
+                      return (
+                        <tr key={m.id} onClick={() => setSelectedMatch(m)} className="cursor-pointer hover:bg-bg-secondary">
+                          <td className="px-3 py-2" onClick={(e) => e.stopPropagation()}>
+                            <input type="checkbox" aria-label={`Seleccionar ${m.clientName}`} checked={selected.has(m.id)} onChange={() => toggleOne(m.id)} />
+                          </td>
+                          <td className="px-3 py-2 font-sans text-sm font-bold whitespace-nowrap">
+                            {m.clientName} <span className="font-mono text-[10px] text-text-secondary font-normal">{m.clientCIF}</span>
+                          </td>
+                          <td className="px-3 py-2 font-sans text-xs max-w-xs truncate" title={m.regulatoryTitle}>{m.regulatoryTitle}</td>
+                          <td className={`px-3 py-2 font-mono text-xs whitespace-nowrap ${overdue ? 'text-accent-danger font-bold' : ''}`}>{formatDate(m.deadline)}</td>
+                          <td className="px-3 py-2"><PriorityBadge priority={m.priority} /></td>
+                          <td className="px-3 py-2 font-mono text-[10px] uppercase">{m.assignedTo.split(' ')[0]}</td>
+                          <td className="px-3 py-2" onClick={(e) => e.stopPropagation()}>
+                            <StatusSelect matchId={m.id} currentStatus={m.status} onStatusChange={handleStatusChange} />
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {/* Pagination */}
+            <div className="mt-8 flex flex-col items-center gap-3 font-mono text-[10px] uppercase font-bold tracking-widest">
+              <span className="text-text-secondary">Mostrando {matches.length} de {total}</span>
+              {matches.length < total && (
+                <button
+                  onClick={() => loadMatches(true, matches.length)}
+                  disabled={loadingMore}
+                  className="border-2 border-border-heavy px-4 py-2 bg-bg-elevated cursor-pointer hover:bg-bg-secondary disabled:opacity-50"
+                >
+                  {loadingMore ? 'Cargando...' : 'Cargar más'}
+                </button>
+              )}
+            </div>
+          </>
         )}
       </div>
 

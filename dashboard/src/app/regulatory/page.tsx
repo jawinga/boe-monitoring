@@ -99,6 +99,8 @@ function RegulatoryCard({ item }: { item: RegulatoryItem }) {
   )
 }
 
+const PAGE_SIZE = 48
+
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 type SectionFilter = 'all' | 'I' | 'II' | 'III'
@@ -114,6 +116,8 @@ export default function RegulatoryPage() {
   const [search, setSearch] = useState('')
   const [sectionFilter, setSectionFilter] = useState<SectionFilter>('all')
   const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>('all')
+  const [visible, setVisible] = useState(PAGE_SIZE)
+
 
   const loadItems = useCallback(async (date: string) => {
     setLoading(true)
@@ -139,6 +143,10 @@ export default function RegulatoryPage() {
   }, [selectedDate, loadItems])
 
   // Client-side filtering
+  useEffect(() => {
+    setVisible(PAGE_SIZE)
+  }, [search, sectionFilter, priorityFilter, selectedDate])
+
   const filtered = items.filter((item) => {
     const matchesSearch =
       !search ||
@@ -275,11 +283,23 @@ export default function RegulatoryPage() {
           </div>
         ) : (
           <div className="grid gap-6 md:grid-cols-2">
-            {filtered.map((item) => (
+            {filtered.slice(0, visible).map((item) => (
               <RegulatoryCard key={item.id} item={item} />
             ))}
           </div>
         )}
+        {!loading && filtered.length > visible && (
+          <div className="mt-8 flex flex-col items-center gap-3 font-mono text-[10px] uppercase font-bold tracking-widest">
+            <span className="text-text-secondary">Mostrando {visible} de {filtered.length}</span>
+            <button
+              onClick={() => setVisible((v) => v + PAGE_SIZE)}
+              className="border-2 border-border-heavy px-4 py-2 bg-bg-elevated cursor-pointer hover:bg-bg-secondary"
+            >
+              Cargar más
+            </button>
+          </div>
+        )}
+
       </div>
 
       <Footer />
