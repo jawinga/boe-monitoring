@@ -139,7 +139,7 @@ System prompts live in `prompts/` as plain `.txt` files (`extraction.txt`, `impa
 | Data validation | Pydantic v2 | Strict models for API responses and Claude outputs |
 | Database | PostgreSQL 16, psycopg-pool | Array types (CNAE), GIN indexes for overlap queries |
 | Dashboard | Next.js 14 App Router, TypeScript | Server Components, Supabase Auth |
-| Styling | Tailwind CSS 4 | Custom design tokens, editorial typography |
+| Styling | Tailwind CSS 4 | Editorial design: alabaster background (`#F4F4F0`), ink-black type and heavy borders, burgundy (`#800020`) for danger/urgency, serif headlines with monospace labels. Tokens live in `dashboard/src/app/globals.css` |
 | Logging | structlog | Structured JSON logs with token usage per run |
 | Deployment | Hetzner VPS + Vercel | VPS for cron/DB workloads, Vercel for Next.js |
 
@@ -156,7 +156,7 @@ Opens with an overdue/due-this-week banner, a stats row (BOE items today, active
 Card-based action tracker. Filter by status (`pendiente / en_curso / completada / descartada`) or priority. Real-time search across client name, CIF, regulatory title, and assigned person. Inline status updates. Overdue deadlines highlighted in red.
 
 **Regulatory Archive (`/regulatory`)**
-Browse BOE items by date with a date picker. Filter by section (I/II/III) and search across title, summary, and department. Shows effective dates, deadlines, and affected sector counts.
+Browse BOE items by date with a date picker. Filter by section (I/II/III) or priority (alta/media/baja/informativa), step day by day with the date controls, and search across title, summary, and department. Shows effective dates, deadlines, and affected sector counts.
 
 **Client Portfolio (`/clients`)**
 Full CRUD for client profiles: CIF, CNAE codes, entity type, tax regime, provincia, convenio colectivo, employee count. The richer the profile, the better the matching.

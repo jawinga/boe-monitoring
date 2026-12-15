@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import type { ClientMatch } from '@/lib/mock-data'
 import PriorityBadge from './PriorityBadge'
 
@@ -12,10 +13,10 @@ const STATUS_STYLES: Record<ClientMatch['status'], string> = {
 }
 
 const STATUS_LABELS: Record<ClientMatch['status'], string> = {
-  pendiente:  'Pdte',
-  en_curso:   'Curso',
-  completada: 'Hecho',
-  descartada: 'Desc',
+  pendiente:  'Pendiente',
+  en_curso:   'En curso',
+  completada: 'Completada',
+  descartada: 'Descartada',
 }
 
 function formatDeadline(iso: string | null): string {
@@ -92,7 +93,11 @@ export default function TeamActions({ matches }: { matches: ClientMatch[] }) {
                 {group.matches.map((match) => {
                   const overdue = isOverdue(match.deadline)
                   return (
-                    <div key={match.id} className="p-4 bg-bg-elevated hover:bg-bg-secondary transition-colors group">
+                    <Link
+                      key={match.id}
+                      href={`/matches?match=${encodeURIComponent(match.id)}`}
+                      className="block p-4 bg-bg-elevated hover:bg-bg-secondary transition-colors group focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-text-primary"
+                    >
                       <div className="flex justify-between items-start mb-2">
                         <div className="pr-4">
                           <p className="font-serif text-lg font-bold text-text-primary leading-tight">
@@ -117,7 +122,7 @@ export default function TeamActions({ matches }: { matches: ClientMatch[] }) {
                           {STATUS_LABELS[match.status]}
                         </span>
                       </div>
-                    </div>
+                    </Link>
                   )
                 })}
               </div>

@@ -10,23 +10,44 @@ export default function LoginPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
+  const [info, setInfo] = useState<string | null>(null)
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
+    setInfo(null)
     setLoading(true)
 
     const supabase = createSupabaseBrowserClient()
     const { error } = await supabase.auth.signInWithPassword({ email, password })
 
     if (error) {
-      setError('CREDENCIALES DENEGADAS. VERIFIQUE IDENTIDAD.')
+      setError('Comprueba el correo y la contraseña, o restablece la contraseña.')
       setLoading(false)
       return
     }
 
     router.push('/')
     router.refresh()
+  }
+
+  async function handleReset() {
+    setError(null)
+    setInfo(null)
+    if (!email) {
+      setError('Escribe tu correo electrónico para restablecer la contraseña.')
+      return
+    }
+    const supabase = createSupabaseBrowserClient()
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/login`,
+    })
+    if (error) {
+      setError('No se pudo enviar el correo de restablecimiento. Inténtalo de nuevo.')
+      return
+    }
+    setInfo('Te hemos enviado un correo para restablecer la contraseña.')
   }
 
   return (
@@ -51,9 +72,15 @@ export default function LoginPage() {
            </div>
          )}
 
+         {info && (
+           <div className="font-mono text-xs font-bold text-text-primary border border-border-heavy p-3 bg-bg-primary tracking-wide">
+             {info}
+           </div>
+         )}
+
          <div>
            <label htmlFor="email" className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1.5">
-             Identificador_Email
+             Correo electrónico
            </label>
            <input
              id="email"
@@ -68,17 +95,34 @@ export default function LoginPage() {
 
          <div>
            <label htmlFor="password" className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1.5">
-             Clave_Acceso
+             Contraseña
            </label>
-           <input
-             id="password"
-             type="password"
-             required
-             value={password}
-             onChange={(e) => setPassword(e.target.value)}
-             className="w-full bg-bg-primary border border-border-light focus:border-border-heavy p-3 font-mono text-sm text-text-primary outline-none tracking-widest transition-colors"
-             placeholder="••••••••"
-           />
+           <div className="relative">
+             <input
+               id="password"
+               type={showPassword ? 'text' : 'password'}
+               required
+               value={password}
+               onChange={(e) => setPassword(e.target.value)}
+               className="w-full bg-bg-primary border border-border-light focus:border-border-heavy p-3 pr-24 font-mono text-sm text-text-primary outline-none tracking-widest transition-colors"
+               placeholder="••••••••"
+             />
+             <button
+               type="button"
+               onClick={() => setShowPassword((v) => !v)}
+               aria-pressed={showPassword}
+               className="absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[10px] font-bold uppercase tracking-widest text-text-secondary hover:text-text-primary cursor-pointer"
+             >
+               {showPassword ? 'Ocultar' : 'Mostrar'}
+             </button>
+           </div>
+           <button
+             type="button"
+             onClick={handleReset}
+             className="mt-2 font-mono text-[10px] uppercase tracking-widest text-text-secondary hover:text-text-primary border-b border-text-secondary cursor-pointer"
+           >
+             ¿Olvidaste la contraseña?
+           </button>
          </div>
 
          <button
@@ -92,9 +136,9 @@ export default function LoginPage() {
 
        <div className="mt-8 pt-6 border-t border-dashed border-border-light text-center">
          <p className="font-mono text-[10px] tracking-widest text-text-secondary uppercase">
-           ¿SIN IDENTIFICADOR? <br />
+           ¿Sin cuenta? <br />
            <a href="/register" className="text-text-primary font-bold border-b border-text-primary hover:border-transparent transition-colors mt-2 inline-block">
-             SOLICITAR ALTA
+             Solicitar acceso
            </a>
          </p>
        </div>

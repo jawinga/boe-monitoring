@@ -16,7 +16,7 @@
   /* Text */
   --color-text-primary:    #0A0A0A; /* Ink */
   --color-text-secondary:  #555555; /* Muted Ink */
-  --color-text-muted:      #8A8A8A; /* Light grey */
+  --color-text-muted:      #666666; /* Mid grey — 4.8:1 min on all surfaces (WCAG AA) */
   --color-text-inverse:    #FFFFFF; /* White */
 
   /* Accents */
@@ -24,7 +24,7 @@
   --color-accent-danger-bg:#FDF2F2;
   --color-accent-success:  #014421; /* Forest Green */
   --color-accent-success-bg:#F0FAF4;
-  --color-accent-warning:  #B8860B; /* Dark Goldenrod */
+  --color-accent-warning:  #7A5A00; /* Dark Bronze — 5.3:1 min on light surfaces (WCAG AA); use #B8860B only for large display text */
   --color-accent-warning-bg:#FFFBF0;
 
   /* Borders */

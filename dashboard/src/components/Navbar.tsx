@@ -72,8 +72,9 @@ export default function Navbar({ user }: NavbarProps) {
 
       {/* Mobile nav */}
       <div
-        className="flex items-center gap-4 overflow-x-auto px-6 py-3 border-t border-border-light md:hidden bg-bg-secondary"
+        className="flex items-center gap-4 border-t border-border-light md:hidden bg-bg-secondary px-6 py-3"
       >
+        <div className="flex flex-1 items-center gap-4 overflow-x-auto">
         {NAV_LINKS.map(({ label, href }) => {
           const isActive = href === '/' ? pathname === '/' : pathname.startsWith(href)
           return (
@@ -91,6 +92,8 @@ export default function Navbar({ user }: NavbarProps) {
             </Link>
           )
         })}
+        </div>
+        <UserMenu email={user.email} fullName={user.fullName} role={user.role} compact />
       </div>
     </nav>
   )

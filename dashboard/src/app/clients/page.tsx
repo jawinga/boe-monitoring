@@ -5,8 +5,8 @@ import { useRouter } from 'next/navigation'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import ClientFormModal from '@/components/ClientFormModal'
+import ClientImportModal from '@/components/ClientImportModal'
 import type { ClientProfile } from '@/lib/queries'
-import type { ClientMatch } from '@/lib/mock-data'
 
 // ─── Entity type label ────────────────────────────────────────────────────────
 
@@ -43,23 +43,6 @@ interface Workload {
   open: number
   overdue: number
   nextDeadline: string | null
-}
-
-const TODAY = new Date()
-TODAY.setHours(0, 0, 0, 0)
-
-function computeWorkloads(matches: ClientMatch[]): Record<string, Workload> {
-  const out: Record<string, Workload> = {}
-  for (const m of matches) {
-    if (m.status === 'completada' || m.status === 'descartada') continue
-    const w = (out[m.clientCIF.toUpperCase()] ??= { open: 0, overdue: 0, nextDeadline: null })
-    w.open += 1
-    if (m.deadline) {
-      if (new Date(m.deadline) < TODAY) w.overdue += 1
-      if (!w.nextDeadline || m.deadline < w.nextDeadline) w.nextDeadline = m.deadline
-    }
-  }
-  return out
 }
 
 function formatShortDate(iso: string): string {
@@ -112,7 +95,9 @@ function DeleteConfirm({
   onConfirm,
   onCancel,
   deleting,
+  error,
 }: {
+  error: boolean
   clientName: string
   onConfirm: () => void
   onCancel: () => void
@@ -134,6 +119,11 @@ function DeleteConfirm({
         <p className="mt-2 text-sm font-sans text-text-secondary leading-relaxed border-l-[3px] border-text-primary pl-3 bg-bg-primary p-2">
           ¿Confirma eliminación absoluta de entidad <strong className="text-text-primary font-bold">{clientName}</strong>? No se admiten reversiones.
         </p>
+        {error && (
+          <p role="alert" className="mt-3 font-mono text-xs font-bold text-accent-danger">
+            No se ha podido eliminar el registro. Inténtelo de nuevo.
+          </p>
+        )}
         <div className="mt-6 flex items-center justify-end gap-4">
           <button
             onClick={onCancel}
@@ -160,12 +150,10 @@ function ClientCard({
   client,
   workload,
   onEdit,
-  onDelete,
 }: {
   client: ClientProfile
   workload?: Workload
   onEdit: () => void
-  onDelete: () => void
 }) {
   return (
     <div className="group border-[2px] border-border-heavy bg-bg-elevated relative transition-transform hover:-translate-y-1 hover:shadow-[6px_6px_0_0_rgba(10,10,10,1)] flex flex-col justify-between">
@@ -230,18 +218,12 @@ function ClientCard({
       </div>
       
       {/* Actions footer */}
-      <div className="grid grid-cols-2 border-t-2 border-border-heavy mt-2 font-mono text-[10px] uppercase font-bold tracking-widest bg-bg-primary">
+      <div className="border-t-2 border-border-heavy mt-2 font-mono text-[10px] uppercase font-bold tracking-widest bg-bg-primary">
           <button
             onClick={onEdit}
-            className="py-2 border-r border-border-heavy hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
+            className="w-full py-2 hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
           >
             Modificar
-          </button>
-          <button
-            onClick={onDelete}
-            className="py-2 text-accent-danger hover:bg-accent-danger hover:text-bg-elevated transition-colors cursor-pointer"
-          >
-            Eliminar
           </button>
       </div>
     </div>
@@ -250,25 +232,33 @@ function ClientCard({
 
 // ─── Empty state ──────────────────────────────────────────────────────────────
 
-function EmptyClients({ onAdd }: { onAdd: () => void }) {
+function EmptyClients({ onAdd, onImport }: { onAdd: () => void; onImport: () => void }) {
   return (
     <div className="flex flex-col items-center justify-center border-2 border-dashed border-border-heavy bg-bg-primary py-24 px-4 text-center">
-      <div className="mb-6 font-mono text-xs uppercase tracking-widest text-text-secondary border border-border-light px-2 py-1">
-        Bases_Vacias
-      </div>
-      <h3 className="font-serif text-4xl font-bold uppercase text-text-primary mb-4">Registro en Blanco</h3>
+      <h3 className="font-serif text-4xl font-bold uppercase text-text-primary mb-4">Aún no tiene clientes</h3>
       <p className="max-w-md font-sans text-sm text-text-secondary leading-relaxed mb-8">
-        La base de datos actual carece de expedientes a monitorizar. Ingrese los perfiles corporativos para activar el motor regulatorio.
+        Suba un archivo CSV con su cartera (CIF, nombre, CNAE, provincia…) y le avisaremos de qué cambios
+        del BOE afectan a cada cliente. También puede añadirlos uno a uno.
       </p>
-      <button
-        onClick={onAdd}
-        className="font-mono text-sm uppercase font-bold bg-text-primary text-bg-elevated px-8 py-3 border border-text-primary hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer"
-      >
-        [+] Añadir Entidad
-      </button>
+      <div className="flex flex-wrap items-center justify-center gap-4">
+        <button
+          onClick={onImport}
+          className="font-mono text-sm uppercase font-bold bg-text-primary text-bg-elevated px-8 py-3 border border-text-primary hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer"
+        >
+          Importar clientes desde CSV
+        </button>
+        <button
+          onClick={onAdd}
+          className="font-mono text-sm uppercase font-bold bg-bg-elevated text-text-primary px-8 py-3 border border-text-primary hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
+        >
+          [+] Añadir uno a uno
+        </button>
+      </div>
     </div>
   )
 }
+
+const PAGE_SIZE = 48
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
@@ -276,30 +266,35 @@ export default function ClientsPage() {
   const router = useRouter()
   const [clients, setClients] = useState<ClientProfile[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
+  const [deleteError, setDeleteError] = useState(false)
   const [search, setSearch] = useState('')
   const [entityFilter, setEntityFilter] = useState<string>('all')
   const [overdueOnly, setOverdueOnly] = useState(false)
   const [workloads, setWorkloads] = useState<Record<string, Workload>>({})
+  const [visible, setVisible] = useState(PAGE_SIZE)
+
 
   // Modal state
   const [showForm, setShowForm] = useState(false)
+  const [showImport, setShowImport] = useState(false)
   const [editingClient, setEditingClient] = useState<ClientProfile | null>(null)
   const [deletingClient, setDeletingClient] = useState<ClientProfile | null>(null)
   const [deleteLoading, setDeleteLoading] = useState(false)
 
   const loadClients = useCallback(async () => {
+    setError(false)
     try {
       const res = await fetch('/api/clients')
       if (res.status === 401) {
         router.push('/login')
         return
       }
-      if (res.ok) {
-        const data = await res.json()
-        setClients(Array.isArray(data) ? data : [])
-      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const data = await res.json()
+      setClients(Array.isArray(data) ? data : [])
     } catch {
-      // silently fail
+      setError(true)
     } finally {
       setLoading(false)
     }
@@ -310,16 +305,19 @@ export default function ClientsPage() {
   }, [loadClients])
 
   useEffect(() => {
-    fetch('/api/matches')
-      .then((res) => (res.ok ? res.json() : []))
+    fetch('/api/matches/stats')
+      .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        const list: ClientMatch[] = Array.isArray(data) ? data : data.matches ?? []
-        setWorkloads(computeWorkloads(list))
+        if (data?.byClient) setWorkloads(data.byClient)
       })
       .catch(() => {})
   }, [])
 
   // Filtering
+  useEffect(() => {
+    setVisible(PAGE_SIZE)
+  }, [search, entityFilter])
+
   const filtered = clients.filter((c) => {
     const matchesSearch =
       !search ||
@@ -365,14 +363,14 @@ export default function ClientsPage() {
   async function handleDelete() {
     if (!deletingClient) return
     setDeleteLoading(true)
+    setDeleteError(false)
     try {
       const res = await fetch(`/api/clients?id=${deletingClient.id}`, { method: 'DELETE' })
-      if (res.ok) {
-        setDeletingClient(null)
-        loadClients()
-      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      setDeletingClient(null)
+      loadClients()
     } catch {
-      // silently fail
+      setDeleteError(true)
     } finally {
       setDeleteLoading(false)
     }
@@ -381,7 +379,7 @@ export default function ClientsPage() {
   const navUser = { email: '', fullName: null, role: 'member' as const }
 
   return (
-    <main className="min-h-screen border-t-[8px] border-border-heavy bg-bg-primary">
+    <main id="main-content" className="min-h-screen border-t-[8px] border-border-heavy bg-bg-primary">
       <Navbar user={navUser} />
 
       <div className="mx-auto max-w-[1200px] px-6 py-12">
@@ -398,7 +396,7 @@ export default function ClientsPage() {
           <div className="flex items-center gap-4 border-l border-border-light pl-4 font-mono text-[10px] uppercase tracking-widest">
             <div className="text-right">
               <p className="text-text-secondary mb-1">Volumen</p>
-              <p className="font-bold text-text-primary">{clients.length} Docs</p>
+              <p className="font-bold text-text-primary">{clients.length} {clients.length === 1 ? 'cliente' : 'clientes'}</p>
             </div>
             <button
               onClick={handleAdd}
@@ -416,7 +414,7 @@ export default function ClientsPage() {
             <div className="font-mono text-sm w-full lg:w-1/3">
               <input
                 type="text"
-                placeholder="BUSCAR [CIF, NOMBRE, RED...]"
+                placeholder="Buscar por nombre, CIF, provincia o CNAE"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="w-full border-b-2 border-border-heavy bg-transparent py-2 placeholder-text-muted text-text-primary outline-none focus:border-text-primary transition-colors uppercase"
@@ -456,27 +454,59 @@ export default function ClientsPage() {
           <div className="flex items-center justify-center py-32 font-mono text-sm uppercase tracking-widest animate-pulse border border-dashed border-border-heavy">
             Recuperando Registros...
           </div>
+        ) : error ? (
+          <div role="alert" className="border border-accent-danger bg-accent-danger-bg p-16 text-center">
+            <p className="font-mono text-xs uppercase tracking-widest text-accent-danger font-bold mb-4">
+              No se han podido cargar los clientes.
+            </p>
+            <button
+              onClick={() => { setLoading(true); loadClients() }}
+              className="font-mono text-[10px] uppercase font-bold px-4 py-2 border border-accent-danger text-accent-danger hover:bg-accent-danger hover:text-bg-elevated transition-colors cursor-pointer"
+            >
+              Reintentar
+            </button>
+          </div>
         ) : clients.length === 0 ? (
-          <EmptyClients onAdd={handleAdd} />
+          <EmptyClients onAdd={handleAdd} onImport={() => setShowImport(true)} />
         ) : filtered.length === 0 ? (
           <div className="border border-border-heavy p-16 text-center bg-bg-elevated">
-            <p className="font-mono text-xs uppercase tracking-widest text-text-secondary font-bold">
+            <p className="font-mono text-xs uppercase tracking-widest text-text-secondary font-bold mb-2">
               SIN RESULTADOS · AJUSTE LOS PARÁMETROS
             </p>
+            <p className="font-sans text-sm text-text-secondary mb-4">
+              Pruebe con otro CIF, nombre o provincia, o elija otro tipo de entidad.
+            </p>
+            <button
+              onClick={() => { setSearch(''); setEntityFilter('all') }}
+              className="font-mono text-[10px] uppercase font-bold px-4 py-2 border border-text-primary hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
+            >
+              Limpiar filtros
+            </button>
           </div>
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {filtered.map((client) => (
+            {filtered.slice(0, visible).map((client) => (
               <ClientCard
                 key={client.id}
                 client={client}
                 workload={workloads[client.cif.toUpperCase()]}
                 onEdit={() => handleEdit(client)}
-                onDelete={() => setDeletingClient(client)}
               />
             ))}
           </div>
         )}
+        {!loading && filtered.length > visible && (
+          <div className="mt-8 flex flex-col items-center gap-3 font-mono text-[10px] uppercase font-bold tracking-widest">
+            <span className="text-text-secondary">Mostrando {visible} de {filtered.length}</span>
+            <button
+              onClick={() => setVisible((v) => v + PAGE_SIZE)}
+              className="border-2 border-border-heavy px-4 py-2 bg-bg-elevated cursor-pointer hover:bg-bg-secondary"
+            >
+              Cargar más
+            </button>
+          </div>
+        )}
+
       </div>
 
       <Footer />
@@ -487,6 +517,14 @@ export default function ClientsPage() {
           client={editingClient}
           onClose={() => { setShowForm(false); setEditingClient(null) }}
           onSaved={handleSaved}
+          onDelete={editingClient ? () => { setShowForm(false); setDeletingClient(editingClient); setEditingClient(null) } : undefined}
+        />
+      )}
+
+      {showImport && (
+        <ClientImportModal
+          onClose={() => setShowImport(false)}
+          onImported={() => { setShowImport(false); loadClients() }}
         />
       )}
 
@@ -494,8 +532,9 @@ export default function ClientsPage() {
         <DeleteConfirm
           clientName={deletingClient.name}
           onConfirm={handleDelete}
-          onCancel={() => setDeletingClient(null)}
+          onCancel={() => { setDeletingClient(null); setDeleteError(false) }}
           deleting={deleteLoading}
+          error={deleteError}
         />
       )}
     </main>
