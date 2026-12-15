@@ -642,7 +642,7 @@ export default function MatchesPage() {
   const navUser = { email: '', fullName: null, role: 'member' as const }
 
   return (
-    <main className="min-h-screen border-t-[8px] border-border-heavy bg-bg-primary">
+    <main id="main-content" className="min-h-screen border-t-[8px] border-border-heavy bg-bg-primary">
       <Navbar user={navUser} />
 
       <div className="mx-auto max-w-[1200px] px-6 py-12">

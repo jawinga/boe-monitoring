@@ -192,7 +192,7 @@ export default function RegulatoryPage() {
   })
 
   return (
-    <main className="min-h-screen border-t-[8px] border-border-heavy bg-bg-primary">
+    <main id="main-content" className="min-h-screen border-t-[8px] border-border-heavy bg-bg-primary">
       <Navbar user={navUser} />
 
       <div className="mx-auto max-w-[1200px] px-6 py-12">
@@ -220,6 +220,7 @@ export default function RegulatoryPage() {
            <div className="flex items-center gap-4 w-full lg:w-auto">
               <button
                 onClick={() => shiftDate(-1)}
+                aria-label="Día anterior"
                 className="font-mono text-[9px] font-bold p-2 border border-border-heavy hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
               >
                  [-]
@@ -229,11 +230,16 @@ export default function RegulatoryPage() {
                 value={selectedDate}
                 onChange={(e) => setSelectedDate(e.target.value)}
                 max={toISODate(new Date())}
+                aria-label="Fecha"
                 className="font-mono text-sm bg-transparent border-b-2 border-border-heavy outline-none focus:border-text-primary uppercase"
               />
+              <span className="hidden md:inline font-mono text-[10px] uppercase tracking-widest text-text-secondary" aria-live="polite">
+                {displayDate}
+              </span>
               <button
                 onClick={() => shiftDate(1)}
                 disabled={isToday}
+                aria-label="Día siguiente"
                 className="font-mono text-[9px] font-bold p-2 border border-border-heavy hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-text-primary"
               >
                  [+]
@@ -253,7 +259,7 @@ export default function RegulatoryPage() {
               <div className="flex flex-col gap-2">
                  <span className="font-mono text-[9px] uppercase tracking-widest text-text-secondary font-bold">SECCIÓN BOE</span>
                  <div className="flex flex-wrap gap-2">
-                    <button onClick={() => setSectionFilter('all')} className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${sectionFilter === 'all' ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}>Todos</button>
+                    <button onClick={() => setSectionFilter('all')} className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${sectionFilter === 'all' ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}>Todas</button>
                     {(['I', 'II', 'III'] as const).map((s) => (
                       <button key={s} onClick={() => setSectionFilter(s)} className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${sectionFilter === s ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}>{s}</button>
                     ))}
@@ -263,11 +269,12 @@ export default function RegulatoryPage() {
               <div className="flex flex-col gap-2">
                  <span className="font-mono text-[9px] uppercase tracking-widest text-text-secondary font-bold">ALERTA/PRIORIDAD</span>
                  <div className="flex flex-wrap gap-2">
-                    <button onClick={() => setPriorityFilter('all')} className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${priorityFilter === 'all' ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}>Todos</button>
+                    <button onClick={() => setPriorityFilter('all')} className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${priorityFilter === 'all' ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}>Todas</button>
                     {([
                       { value: 'alta' as const, label: 'Alta' },
                       { value: 'media' as const, label: 'Media' },
                       { value: 'baja' as const, label: 'Baja' },
+                      { value: 'informativa' as const, label: 'Informativa' },
                     ]).map(({ value, label }) => (
                       <button key={value} onClick={() => setPriorityFilter(value)} className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${priorityFilter === value ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}>{label}</button>
                     ))}

@@ -31,7 +31,7 @@ export default async function Home() {
   })
 
   return (
-    <main className="min-h-screen border-t-[8px] border-border-heavy">
+    <main id="main-content" className="min-h-screen border-t-[8px] border-border-heavy">
       <Navbar user={{ email: user.email, fullName: user.fullName, role: user.role }} />
 
       <div className="mx-auto max-w-[1200px] px-6 py-12">
