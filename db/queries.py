@@ -37,6 +37,24 @@ def upsert_regulatory_item(conn: Connection, item: RegulatoryItem) -> None:
         cur.execute(sql, item.model_dump())
 
 
+def get_existing_identificadores(conn: Connection, identificadores: list[str]) -> set[str]:
+    """Return which of the given BOE identificadores are already stored."""
+    if not identificadores:
+        return set()
+    sql = "SELECT identificador FROM regulatory_items WHERE identificador = ANY(%(ids)s)"
+    with conn.cursor() as cur:
+        cur.execute(sql, {"ids": identificadores})
+        return {row[0] for row in cur.fetchall()}
+
+
+def get_matched_client_ids(conn: Connection, regulatory_item_id) -> set:
+    """Return client ids that already have a match row for this regulatory item."""
+    sql = "SELECT client_id FROM matches WHERE regulatory_item_id = %(item_id)s"
+    with conn.cursor() as cur:
+        cur.execute(sql, {"item_id": regulatory_item_id})
+        return {row[0] for row in cur.fetchall()}
+
+
 def get_regulatory_items_by_date(conn: Connection, date: str) -> list[RegulatoryItem]:
     sql = "SELECT * FROM regulatory_items WHERE publication_date = %(date)s"
     _fields = set(RegulatoryItem.model_fields)
@@ -96,9 +114,10 @@ def upsert_match(conn: Connection, match: Match) -> None:
             required_action   = EXCLUDED.required_action,
             deadline          = EXCLUDED.deadline,
             priority          = EXCLUDED.priority,
-            assigned_to       = EXCLUDED.assigned_to,
-            status            = EXCLUDED.status,
             updated_at        = now()
+        -- status, assigned_to and gestoria_feedback are owned by the
+        -- gestoría team once the match exists: a re-run must never reset
+        -- 'en_curso'/'completada' back to 'pendiente' or undo a reassignment.
     """
     with conn.cursor() as cur:
         cur.execute(sql, match.model_dump())

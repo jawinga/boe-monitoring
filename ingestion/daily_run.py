@@ -9,11 +9,12 @@ from dotenv import load_dotenv
 
 load_dotenv()
 from db.connection import get_pool
-from db.queries import upsert_regulatory_item
+from db.queries import get_existing_identificadores, upsert_regulatory_item
 from ingestion.boe_client import fetch_sumario, fetch_item_xml, _parse_items
 from ingestion.html_parser import parse_item_xml
 from ingestion.extractor import extract_regulatory_item
 from ingestion.models import BOEItem, BOESumario, RegulatoryItem
+from lib.dates import normalize_date_arg
 
 structlog.configure(
     processors=[
@@ -45,12 +46,18 @@ def _load_mock_xml() -> str:
         return f.read()
 
 
-def run(date_str: str, mock: bool = False) -> list[RegulatoryItem]:
+def run(date_str: str, mock: bool = False, force: bool = False) -> list[RegulatoryItem]:
     """
-    Full ingestion pipeline for a given date (YYYYMMDD).
-    Returns list of processed RegulatoryItems.
+    Full ingestion pipeline for a given date (YYYYMMDD or YYYY-MM-DD).
+    Returns list of RegulatoryItems that were saved to the database.
+
+    Each item is committed on its own: one failing item never rolls back
+    the others. Items already in the database are skipped (no second Claude
+    call) unless force=True.
     """
-    logger.info("ingestion_start", date=date_str, mock=mock)
+    date_str = normalize_date_arg(date_str)
+    pub_date = datetime.strptime(date_str, "%Y%m%d").date()
+    logger.info("ingestion_start", date=date_str, mock=mock, force=force)
 
     if mock:
         sumario = _load_mock_sumario(date_str)
@@ -59,14 +66,32 @@ def run(date_str: str, mock: bool = False) -> list[RegulatoryItem]:
     logger.info("items_to_process", count=len(sumario.items))
 
     results: list[RegulatoryItem] = []
+    skipped_existing = 0
+    failed = 0
     total_input_tokens = 0
     total_output_tokens = 0
+
+    if not sumario.items:
+        logger.info("ingestion_complete", date=date_str, processed=0, failed=0, skipped=0)
+        return results
 
     pool = get_pool()
 
     with pool.connection() as conn:
+        existing: set[str] = set()
+        if not force:
+            existing = get_existing_identificadores(
+                conn, [item.identificador for item in sumario.items]
+            )
+            conn.commit()  # end the read transaction; each item commits on its own
+
         for i, item in enumerate(sumario.items, 1):
             log = logger.bind(item=i, total=len(sumario.items), identificador=item.identificador)
+
+            if item.identificador in existing:
+                skipped_existing += 1
+                log.info("already_ingested_skipped")
+                continue
 
             try:
                 # 1. Fetch full XML (or use fixture in mock mode)
@@ -85,7 +110,6 @@ def run(date_str: str, mock: bool = False) -> list[RegulatoryItem]:
                 total_output_tokens += usage.get("output_tokens", 0)
 
                 # 4. Build RegulatoryItem
-                pub_date = datetime.strptime(date_str, "%Y%m%d").date()
                 reg_item = RegulatoryItem(
                     source="BOE",
                     publication_date=pub_date,
@@ -105,11 +129,20 @@ def run(date_str: str, mock: bool = False) -> list[RegulatoryItem]:
                     convenios_colectivos=extraction.convenios_colectivos,
                     extraction_model=usage.get("model", ""),
                 )
+
+                # 5. Save and commit this item on its own
+                try:
+                    upsert_regulatory_item(conn, reg_item)
+                    conn.commit()
+                except Exception:
+                    conn.rollback()  # keep the connection usable for the next item
+                    raise
+
                 results.append(reg_item)
                 log.info("item_processed", summary=extraction.summary[:80])
-                upsert_regulatory_item(conn, reg_item)
 
             except Exception as e:
+                failed += 1
                 log.error("item_failed", error=str(e))
                 continue
 
@@ -117,7 +150,8 @@ def run(date_str: str, mock: bool = False) -> list[RegulatoryItem]:
         "ingestion_complete",
         date=date_str,
         processed=len(results),
-        failed=len(sumario.items) - len(results),
+        skipped=skipped_existing,
+        failed=failed,
         input_tokens=total_input_tokens,
         output_tokens=total_output_tokens,
     )
@@ -129,7 +163,8 @@ def main() -> None:
     parser.add_argument(
         "--date",
         default=datetime.today().strftime("%Y%m%d"),
-        help="Date to ingest in YYYYMMDD format (default: today)",
+        type=normalize_date_arg,
+        help="Date to ingest, YYYYMMDD or YYYY-MM-DD (default: today)",
     )
     parser.add_argument(
         "--output",
@@ -142,9 +177,14 @@ def main() -> None:
         action="store_true",
         help="Use fixture data instead of live BOE API",
     )
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Re-extract items that are already in the database",
+    )
     args = parser.parse_args()
 
-    results = run(args.date, mock=args.mock)
+    results = run(args.date, mock=args.mock, force=args.force)
 
     if args.output == "json":
         print(json.dumps([r.model_dump(mode="json") for r in results], ensure_ascii=False, indent=2))
