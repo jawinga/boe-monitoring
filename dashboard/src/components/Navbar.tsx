@@ -5,10 +5,10 @@ import Link from 'next/link'
 import UserMenu from './UserMenu'
 
 const NAV_LINKS = [
-  { label: 'Resumen',       href: '/' },
-  { label: 'Normativa',     href: '/regulatory' },
-  { label: 'Coincidencias', href: '/matches' },
+  { label: 'Hoy',           href: '/' },
   { label: 'Clientes',      href: '/clients' },
+  { label: 'Acciones',      href: '/matches' },
+  { label: 'Disposiciones', href: '/regulatory' },
 ]
 
 function OpefluxLogo() {

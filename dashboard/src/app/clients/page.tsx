@@ -1,12 +1,16 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import ClientFormModal from '@/components/ClientFormModal'
 import ClientImportModal from '@/components/ClientImportModal'
+import ClientSheet from '@/components/ClientSheet'
+import WorkloadChip from '@/components/WorkloadChip'
 import type { ClientProfile } from '@/lib/queries'
+import type { ClientMatch } from '@/lib/mock-data'
+import { workloadFor, compareWorkloads, type ClientWorkload } from '@/lib/portal'
 
 // ─── Entity type label ────────────────────────────────────────────────────────
 
@@ -116,12 +120,15 @@ function DeleteConfirm({
 
 function ClientCard({
   client,
+  workload,
+  onOpen,
   onEdit,
-  onDelete,
 }: {
   client: ClientProfile
+  /** null while loading or when the actions could not be loaded */
+  workload: ClientWorkload | null
+  onOpen: () => void
   onEdit: () => void
-  onDelete: () => void
 }) {
   return (
     <div className="group border-[2px] border-border-heavy bg-bg-elevated relative transition-transform hover:-translate-y-1 hover:shadow-[6px_6px_0_0_rgba(10,10,10,1)] flex flex-col justify-between">
@@ -135,6 +142,16 @@ function ClientCard({
             </h3>
             <p className="font-mono text-sm border-b border-border-light inline-block pb-px mt-1">{client.cif}</p>
           </div>
+        </div>
+
+        <div className="mb-4">
+          {workload ? (
+            <WorkloadChip workload={workload} />
+          ) : (
+            <span className="inline-block border border-dashed border-border-light px-2 py-1 font-mono text-[11px] text-text-muted">
+              Acciones no disponibles
+            </span>
+          )}
         </div>
 
         {/* Details grid */}
@@ -183,18 +200,18 @@ function ClientCard({
       
       {/* Actions footer */}
       <div className="grid grid-cols-2 border-t-2 border-border-heavy mt-2 font-mono text-[10px] uppercase font-bold tracking-widest bg-bg-primary">
-          <button
-            onClick={onEdit}
-            className="py-2 border-r border-border-heavy hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
-          >
-            Modificar
-          </button>
-          <button
-            onClick={onDelete}
-            className="py-2 text-accent-danger hover:bg-accent-danger hover:text-bg-elevated transition-colors cursor-pointer"
-          >
-            Eliminar
-          </button>
+        <button
+          onClick={onOpen}
+          className="py-2 border-r border-border-heavy bg-text-primary text-bg-elevated hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer"
+        >
+          Ver ficha
+        </button>
+        <button
+          onClick={onEdit}
+          className="py-2 hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
+        >
+          Modificar
+        </button>
       </div>
     </div>
   )
@@ -238,6 +255,12 @@ export default function ClientsPage() {
   const [deleteError, setDeleteError] = useState(false)
   const [search, setSearch] = useState('')
   const [entityFilter, setEntityFilter] = useState<string>('all')
+  const [workFilter, setWorkFilter] = useState<'all' | 'open' | 'overdue'>('all')
+  const [sortBy, setSortBy] = useState<'urgency' | 'name'>('urgency')
+  const [matches, setMatches] = useState<ClientMatch[]>([])
+  const [matchesFailed, setMatchesFailed] = useState(false)
+  const [matchesLoaded, setMatchesLoaded] = useState(false)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
 
   // Modal state
   const [showForm, setShowForm] = useState(false)
@@ -264,9 +287,41 @@ export default function ClientsPage() {
     }
   }, [router])
 
+  const loadMatches = useCallback(async () => {
+    setMatchesFailed(false)
+    try {
+      const res = await fetch('/api/matches')
+      if (res.status === 401) {
+        router.push('/login')
+        return
+      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const data = await res.json()
+      setMatches(Array.isArray(data) ? data : [])
+    } catch {
+      setMatchesFailed(true)
+    } finally {
+      setMatchesLoaded(true)
+    }
+  }, [router])
+
   useEffect(() => {
     loadClients()
-  }, [loadClients])
+    loadMatches()
+  }, [loadClients, loadMatches])
+
+  // Deep link from the briefing / queue: /clients?cif=B12345678 opens that client's sheet
+  const deepLinkApplied = useRef(false)
+  useEffect(() => {
+    if (deepLinkApplied.current || loading || clients.length === 0) return
+    deepLinkApplied.current = true
+    const cif = new URLSearchParams(window.location.search).get('cif')
+    const target = cif ? clients.find((c) => c.cif.toUpperCase() === cif.toUpperCase()) : null
+    if (target) setSelectedId(target.id)
+  }, [loading, clients])
+
+  const workloadOf = (c: ClientProfile): ClientWorkload | null =>
+    matchesLoaded && !matchesFailed ? workloadFor(c.cif, c.name, matches) : null
 
   // Filtering
   const filtered = clients.filter((c) => {
@@ -279,8 +334,21 @@ export default function ClientsPage() {
 
     const matchesEntity = entityFilter === 'all' || (c.entityType ?? 'otros') === entityFilter
 
-    return matchesSearch && matchesEntity
+    const w = workloadOf(c)
+    const matchesWork =
+      workFilter === 'all' || (w !== null && (workFilter === 'open' ? w.open.length > 0 : w.overdue > 0))
+
+    return matchesSearch && matchesEntity && matchesWork
   })
+  if (sortBy === 'name') {
+    filtered.sort((a, b) => a.name.localeCompare(b.name, 'es'))
+  } else if (matchesLoaded && !matchesFailed) {
+    filtered.sort((a, b) => compareWorkloads(workloadFor(a.cif, a.name, matches), workloadFor(b.cif, b.name, matches)))
+  }
+
+  const withOpen = clients.filter((c) => (workloadOf(c)?.open.length ?? 0) > 0).length
+  const withOverdue = clients.filter((c) => (workloadOf(c)?.overdue ?? 0) > 0).length
+  const selected = clients.find((c) => c.id === selectedId) ?? null
 
   // Entity type counts for filter pills
   const typeCount: Record<string, number> = {}
@@ -334,10 +402,10 @@ export default function ClientsPage() {
         <header className="mb-10 flex flex-col md:flex-row md:items-end justify-between border-b-2 border-border-heavy pb-6 gap-6">
           <div>
              <p className="font-mono text-xs uppercase tracking-widest text-text-secondary mb-3">
-                Registros · Directorio
+                Su cartera
               </p>
             <h1 className="font-serif text-5xl font-bold tracking-tight text-text-primary uppercase">
-              Cartera Activa
+              Clientes
             </h1>
           </div>
           <div className="flex items-center gap-4 border-l border-border-light pl-4 font-mono text-[10px] uppercase tracking-widest">
@@ -349,7 +417,7 @@ export default function ClientsPage() {
               onClick={handleAdd}
               className="bg-text-primary text-bg-elevated px-4 py-2 border border-text-primary hover:bg-bg-primary hover:text-text-primary transition-colors cursor-pointer"
             >
-              [+] NUEVO
+              Añadir cliente
             </button>
           </div>
         </header>
@@ -366,6 +434,31 @@ export default function ClientsPage() {
                 onChange={(e) => setSearch(e.target.value)}
                 className="w-full border-b-2 border-border-heavy bg-transparent py-2 placeholder-text-muted text-text-primary outline-none focus:border-text-primary transition-colors uppercase"
               />
+            </div>
+
+            {/* Workload filter + sort */}
+            <div className="flex flex-wrap gap-2">
+              {([
+                ['all', 'Todos'],
+                ['open', `Con acciones (${matchesLoaded && !matchesFailed ? withOpen : '—'})`],
+                ['overdue', `Con plazo vencido (${matchesLoaded && !matchesFailed ? withOverdue : '—'})`],
+              ] as const).map(([v, label]) => (
+                <button
+                  key={v}
+                  onClick={() => setWorkFilter(v)}
+                  aria-pressed={workFilter === v}
+                  disabled={v !== 'all' && (matchesFailed || !matchesLoaded)}
+                  className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors disabled:opacity-40 ${workFilter === v ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
+                >
+                  {label}
+                </button>
+              ))}
+              <button
+                onClick={() => setSortBy(sortBy === 'urgency' ? 'name' : 'urgency')}
+                className="font-mono text-[10px] uppercase font-bold px-2 py-1 border border-border-heavy hover:bg-text-primary hover:text-bg-elevated"
+              >
+                Orden: {sortBy === 'urgency' ? 'más urgentes primero' : 'por nombre'}
+              </button>
             </div>
 
             {/* Entity type filter */}
@@ -389,10 +482,24 @@ export default function ClientsPage() {
           </div>
         )}
 
+        {clients.length > 0 && matchesFailed && (
+          <div role="alert" className="mb-8 flex flex-wrap items-center justify-between gap-3 border border-accent-danger bg-accent-danger-bg p-4">
+            <p className="font-mono text-xs font-bold text-accent-danger">
+              No se han podido cargar las acciones: los plazos de cada cliente no se muestran.
+            </p>
+            <button
+              onClick={loadMatches}
+              className="font-mono text-[10px] uppercase font-bold px-4 py-2 border border-accent-danger text-accent-danger hover:bg-accent-danger hover:text-bg-elevated cursor-pointer"
+            >
+              Reintentar
+            </button>
+          </div>
+        )}
+
         {/* Content */}
         {loading ? (
           <div className="flex items-center justify-center py-32 font-mono text-sm uppercase tracking-widest animate-pulse border border-dashed border-border-heavy">
-            Recuperando Registros...
+            Cargando clientes…
           </div>
         ) : error ? (
           <div role="alert" className="border border-accent-danger bg-accent-danger-bg p-16 text-center">
@@ -411,13 +518,13 @@ export default function ClientsPage() {
         ) : filtered.length === 0 ? (
           <div className="border border-border-heavy p-16 text-center bg-bg-elevated">
             <p className="font-mono text-xs uppercase tracking-widest text-text-secondary font-bold mb-2">
-              SIN RESULTADOS · AJUSTE LOS PARÁMETROS
+              Sin resultados
             </p>
             <p className="font-sans text-sm text-text-secondary mb-4">
-              Pruebe con otro CIF, nombre o provincia, o elija otro tipo de entidad.
+              Pruebe con otro CIF, nombre o provincia, o cambie los filtros.
             </p>
             <button
-              onClick={() => { setSearch(''); setEntityFilter('all') }}
+              onClick={() => { setSearch(''); setEntityFilter('all'); setWorkFilter('all') }}
               className="font-mono text-[10px] uppercase font-bold px-4 py-2 border border-text-primary hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
             >
               Limpiar filtros
@@ -429,8 +536,9 @@ export default function ClientsPage() {
               <ClientCard
                 key={client.id}
                 client={client}
+                workload={workloadOf(client)}
+                onOpen={() => setSelectedId(client.id)}
                 onEdit={() => handleEdit(client)}
-                onDelete={() => setDeletingClient(client)}
               />
             ))}
           </div>
@@ -438,6 +546,19 @@ export default function ClientsPage() {
       </div>
 
       <Footer />
+
+      {selected && matchesLoaded && (
+        <ClientSheet
+          client={selected}
+          workload={workloadFor(selected.cif, selected.name, matches)}
+          matches={matches}
+          matchesFailed={matchesFailed}
+          onRetry={loadMatches}
+          onClose={() => setSelectedId(null)}
+          onEdit={() => { setSelectedId(null); handleEdit(selected) }}
+          onDelete={() => { setSelectedId(null); setDeletingClient(selected) }}
+        />
+      )}
 
       {/* Modals */}
       {showForm && (

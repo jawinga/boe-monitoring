@@ -138,6 +138,13 @@ export const REGULATORY_ITEMS: RegulatoryItem[] = [
   },
 ]
 
+/** Demo deadlines are relative to today so a demo never renders everything overdue. */
+function inDays(days: number): string {
+  const d = new Date()
+  d.setUTCDate(d.getUTCDate() + days)
+  return d.toISOString().slice(0, 10)
+}
+
 export const CLIENT_MATCHES: ClientMatch[] = [
   {
     id: 'm1',
@@ -145,11 +152,36 @@ export const CLIENT_MATCHES: ClientMatch[] = [
     clientCIF: 'B12345678',
     regulatoryItemId: '3',
     regulatoryTitle: 'Ley facturación electrónica',
-    requiredAction: 'Adaptar sistema de facturación para cumplir con la obligación de emisión electrónica antes del 1 de julio',
-    deadline: '2026-07-01',
+    requiredAction: 'Adaptar sistema de facturación para cumplir con la obligación de emisión electrónica',
+    impactSummary: 'Como empresa con facturación a otras empresas, deberá emitir sus facturas en formato electrónico.',
+    deadline: inDays(21),
     priority: 'alta',
     assignedTo: 'María López',
     status: 'pendiente',
+  },
+  {
+    id: 'm6',
+    clientName: 'Talleres García S.L.',
+    clientCIF: 'B12345678',
+    regulatoryItemId: '6',
+    regulatoryTitle: 'Circular cotizaciones parciales',
+    requiredAction: 'Revisar los dos contratos a tiempo parcial y recalcular las bases de cotización',
+    deadline: inDays(3),
+    priority: 'media',
+    assignedTo: 'María López',
+    status: 'en_curso',
+  },
+  {
+    id: 'm7',
+    clientName: 'Talleres García S.L.',
+    clientCIF: 'B12345678',
+    regulatoryItemId: '5',
+    regulatoryTitle: 'Instrucción modelo 303',
+    requiredAction: 'Presentar el modelo 303 del trimestre con las nuevas instrucciones',
+    deadline: inDays(-12),
+    priority: 'media',
+    assignedTo: 'María López',
+    status: 'completada',
   },
   {
     id: 'm2',
@@ -158,7 +190,7 @@ export const CLIENT_MATCHES: ClientMatch[] = [
     regulatoryItemId: '2',
     regulatoryTitle: 'Convenio hostelería Cataluña',
     requiredAction: 'Revisar y actualizar tablas salariales de los empleados según el nuevo convenio colectivo de hostelería',
-    deadline: '2026-04-15',
+    deadline: inDays(10),
     priority: 'media',
     assignedTo: 'Carlos Ruiz',
     status: 'en_curso',
@@ -170,7 +202,9 @@ export const CLIENT_MATCHES: ClientMatch[] = [
     regulatoryItemId: '1',
     regulatoryTitle: 'RDL IRPF autónomos',
     requiredAction: 'Actualizar retenciones de IRPF en nóminas de socios trabajadores y recalcular pagos fraccionados del trimestre',
-    deadline: '2026-03-31',
+    impactSummary: 'Los socios trabajadores en estimación directa simplificada ven modificados sus tramos de retención.',
+    nonComplianceRisk: 'Retenciones mal practicadas pueden suponer recargos e intereses de demora.',
+    deadline: inDays(-2),
     priority: 'alta',
     assignedTo: 'María López',
     status: 'pendiente',
@@ -193,8 +227,8 @@ export const CLIENT_MATCHES: ClientMatch[] = [
     clientCIF: 'B99001122',
     regulatoryItemId: '6',
     regulatoryTitle: 'Circular cotizaciones parciales',
-    requiredAction: 'Revisar contratos a tiempo parcial vigentes y recalcular bases de cotización aplicando los nuevos tipos desde el 1 de abril',
-    deadline: '2026-03-31',
+    requiredAction: 'Revisar contratos a tiempo parcial vigentes y recalcular bases de cotización aplicando los nuevos tipos',
+    deadline: inDays(5),
     priority: 'alta',
     assignedTo: 'Carlos Ruiz',
     status: 'pendiente',
