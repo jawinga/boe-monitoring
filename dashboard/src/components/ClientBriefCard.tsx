@@ -3,30 +3,37 @@ import type { ClientWorkload } from '@/lib/portal'
 import { urgencyOf } from '@/lib/portal'
 import WorkloadChip from './WorkloadChip'
 import PriorityBadge from './PriorityBadge'
+import ClientAvatar from './ClientAvatar'
 
 /** One client in the morning briefing. The whole card opens that client's sheet. */
 export default function ClientBriefCard({ workload }: { workload: ClientWorkload }) {
   const urgency = urgencyOf(workload)
   const top = workload.open[0]
-  const border = urgency === 'vencida' ? 'border-accent-danger shadow-[6px_6px_0_0_rgba(128,0,32,1)]' : 'border-border-heavy shadow-[6px_6px_0_0_rgba(10,10,10,1)]'
+  const ring = urgency === 'vencida' ? 'ring-2 ring-accent-danger/40' : ''
 
   return (
     <Link
       href={`/clients?cif=${encodeURIComponent(workload.cif)}`}
-      className={`flex flex-col gap-3 border-[2px] bg-bg-elevated p-5 transition-transform hover:-translate-y-1 ${border}`}
+      className={`portal-card portal-card-hover flex flex-col gap-4 p-6 ${ring}`}
     >
-      <div className="flex items-start justify-between gap-3">
-        <h3 className="font-serif text-2xl font-bold leading-tight">{workload.name}</h3>
+      <div className="flex items-center gap-4">
+        <ClientAvatar name={workload.name} colorKey={workload.cif} size="lg" />
+        <div className="min-w-0">
+          <h3 className="text-xl font-extrabold leading-tight line-clamp-2">{workload.name}</h3>
+          <p className="text-sm text-text-muted">{workload.cif}</p>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <WorkloadChip workload={workload} />
         {top && <PriorityBadge priority={top.priority} />}
       </div>
-      <WorkloadChip workload={workload} />
       {top && (
-        <p className="line-clamp-2 font-sans text-sm leading-relaxed text-text-secondary">
+        <p className="line-clamp-3 text-[0.95rem] leading-relaxed text-text-secondary">
           <span className="font-bold text-text-primary">{top.regulatoryTitle}: </span>
           {top.requiredAction}
         </p>
       )}
-      <span className="mt-auto font-mono text-[10px] font-bold uppercase tracking-widest">Ver ficha del cliente →</span>
+      <span className="mt-auto text-sm font-bold text-brand">Ver ficha del cliente →</span>
     </Link>
   )
 }

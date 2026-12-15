@@ -53,7 +53,7 @@ export default function UserMenu({ email, fullName, role, compact = false }: Use
         <p className="font-mono text-[10px] uppercase tracking-widest text-text-secondary mt-1">{role === 'admin' ? 'Admin' : 'Miembro'}</p>
       </div>
       <div
-        className="flex h-10 w-10 items-center justify-center font-mono text-sm font-bold text-bg-primary bg-text-primary border border-border-heavy cursor-default select-none transition-transform hover:scale-105"
+        className="flex h-10 w-10 items-center justify-center font-mono text-sm font-bold text-bg-primary bg-brand border border-border-heavy cursor-default select-none transition-transform hover:scale-105"
         title={email}
         aria-label={`Usuario: ${fullName ?? email}`}
       >

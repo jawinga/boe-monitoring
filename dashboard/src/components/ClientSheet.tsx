@@ -7,6 +7,7 @@ import type { ClientMatch } from '@/lib/mock-data'
 import { longDate, todayISO, type ClientWorkload } from '@/lib/portal'
 import PriorityBadge from './PriorityBadge'
 import StatusBadge from './StatusBadge'
+import ClientAvatar from './ClientAvatar'
 import WorkloadChip from './WorkloadChip'
 import EmailDraft from './EmailDraft'
 
@@ -19,7 +20,7 @@ function TimelineEntry({ match }: { match: ClientMatch }) {
     <li className="relative border-l-2 border-border-heavy pb-8 pl-6 last:pb-0">
       <span
         aria-hidden="true"
-        className={`absolute -left-[7px] top-1.5 h-3 w-3 border-2 border-border-heavy ${done ? 'bg-bg-elevated' : overdue ? 'bg-accent-danger' : 'bg-text-primary'}`}
+        className={`absolute -left-[7px] top-1.5 h-3 w-3 border-2 border-border-heavy ${done ? 'bg-bg-elevated' : overdue ? 'bg-accent-danger' : 'bg-brand'}`}
       />
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <StatusBadge status={match.status} />
@@ -35,7 +36,7 @@ function TimelineEntry({ match }: { match: ClientMatch }) {
           type="button"
           onClick={() => setShowEmail((v) => !v)}
           aria-expanded={showEmail}
-          className="border-2 border-border-heavy px-3 py-1.5 hover:bg-text-primary hover:text-bg-elevated"
+          className="border-2 border-border-heavy px-3 py-1.5 hover:bg-brand hover:text-bg-elevated"
         >
           {showEmail ? 'Ocultar correo' : 'Preparar correo para el cliente'}
         </button>
@@ -95,16 +96,19 @@ export default function ClientSheet({
       <div className="absolute inset-0 bg-bg-dark/60" onClick={onClose} />
       <aside className="relative flex h-full w-full max-w-xl flex-col border-l-[3px] border-border-heavy bg-bg-elevated">
         <header className="flex items-start justify-between gap-4 border-b-[3px] border-border-heavy bg-bg-primary p-6">
-          <div className="min-w-0">
-            <p className="font-mono text-[11px] font-bold text-text-secondary">{client.cif}</p>
-            <h2 className="font-serif text-3xl font-bold leading-tight">{client.name}</h2>
-            {!matchesFailed && <div className="mt-3"><WorkloadChip workload={workload} /></div>}
+          <div className="flex min-w-0 items-center gap-4">
+            <ClientAvatar name={client.name} colorKey={client.cif} size="lg" />
+            <div className="min-w-0">
+              <h2 className="text-2xl font-extrabold leading-tight">{client.name}</h2>
+              <p className="text-sm font-semibold text-text-secondary">{client.cif}</p>
+              {!matchesFailed && <div className="mt-2"><WorkloadChip workload={workload} /></div>}
+            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Cerrar ficha"
-            className="border-2 border-border-heavy px-3 py-1 font-mono text-xs font-bold hover:bg-text-primary hover:text-bg-elevated"
+            className="border-2 border-border-heavy px-3 py-1 font-mono text-xs font-bold hover:bg-brand hover:text-bg-elevated"
           >
             Cerrar
           </button>
@@ -154,7 +158,7 @@ export default function ClientSheet({
         </div>
 
         <footer className="flex items-center justify-between border-t-[3px] border-border-heavy bg-bg-primary p-4 font-mono text-[10px] font-bold uppercase tracking-widest">
-          <button type="button" onClick={onEdit} className="border-2 border-border-heavy px-4 py-2 hover:bg-text-primary hover:text-bg-elevated">
+          <button type="button" onClick={onEdit} className="border-2 border-border-heavy px-4 py-2 hover:bg-brand hover:text-bg-elevated">
             Modificar datos
           </button>
           <button type="button" onClick={onDelete} className="px-4 py-2 text-accent-danger hover:bg-accent-danger hover:text-bg-elevated">

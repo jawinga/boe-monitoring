@@ -13,7 +13,7 @@ import { plural } from '@/lib/portal'
 // ─── Section styles ──────────────────────────────────────────────────────────
 
 const SECTION_STYLES: Record<string, string> = {
-  I:   'border-text-primary font-bold text-text-primary bg-text-primary text-bg-elevated',
+  I:   'border-text-primary font-bold text-text-primary bg-brand text-bg-elevated',
   II:  'border-border-heavy text-text-primary bg-bg-primary',
   III: 'border-border-light text-text-secondary bg-transparent',
 }
@@ -53,7 +53,7 @@ function RegulatoryCard({ item, affected }: { item: RegulatoryItem; affected: Cl
     ? [...new Map(affected.map((m) => [m.clientCIF, m.clientName])).entries()]
     : []
   return (
-    <div className="border-[2px] border-border-heavy bg-bg-elevated transition-transform hover:-translate-y-1 relative shadow-[6px_6px_0_0_rgba(10,10,10,1)]">
+    <div className="portal-card portal-card-hover relative shadow-[6px_6px_0_0_rgba(10,10,10,1)]">
       <div className="p-6">
         {/* Header row */}
         <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -116,7 +116,7 @@ function RegulatoryCard({ item, affected }: { item: RegulatoryItem; affected: Cl
                 <li key={cif}>
                   <Link
                     href={`/clients?cif=${encodeURIComponent(cif)}`}
-                    className="inline-block border border-border-heavy px-2 py-1 font-sans text-xs font-bold hover:bg-text-primary hover:text-bg-elevated"
+                    className="inline-block border border-border-heavy px-2 py-1 font-sans text-xs font-bold hover:bg-brand hover:text-bg-elevated"
                   >
                     {name}
                   </Link>
@@ -131,7 +131,7 @@ function RegulatoryCard({ item, affected }: { item: RegulatoryItem; affected: Cl
           href={boeUrl(item.boeRef)!}
           target="_blank"
           rel="noopener noreferrer"
-          className="block border-t-2 border-border-heavy p-3 font-mono text-[10px] font-bold uppercase tracking-widest text-text-primary hover:bg-text-primary hover:text-bg-elevated transition-colors"
+          className="block border-t-2 border-border-heavy p-3 font-mono text-[10px] font-bold uppercase tracking-widest text-text-primary hover:bg-brand hover:text-bg-elevated transition-colors"
         >
           Ver en BOE ↗
         </a>
@@ -223,21 +223,21 @@ export default function RegulatoryPage() {
   })
 
   return (
-    <main className="min-h-screen border-t-[8px] border-border-heavy bg-bg-primary">
+    <main className="min-h-screen bg-bg-primary">
       <Navbar user={navUser} />
 
       <div className="mx-auto max-w-[1200px] px-6 py-12">
         {/* Header */}
-        <header className="mb-10 flex flex-col md:flex-row md:items-end justify-between border-b-2 border-border-heavy pb-6 gap-6">
+        <header className="mb-10 flex flex-col md:flex-row md:items-end justify-between pb-2 gap-6">
           <div>
-            <p className="font-mono text-xs uppercase tracking-widest text-text-secondary mb-3">
+            <p className="text-sm font-bold text-brand mb-2">
               Archivo · BOE
             </p>
-            <h1 className="font-serif text-5xl font-bold tracking-tight text-text-primary uppercase">
+            <h1 className="text-4xl md:text-5xl font-extrabold">
               Disposiciones
             </h1>
           </div>
-          <div className="flex items-center gap-4 border-l border-border-light pl-4 font-mono text-[10px] uppercase tracking-widest">
+          <div className="flex items-center gap-4 font-sans text-sm">
             <div className="text-right">
               <p className="text-text-secondary mb-1">Publicadas</p>
               <p className="font-bold text-text-primary">{items.length} {items.length === 1 ? 'disposición' : 'disposiciones'}</p>
@@ -246,13 +246,13 @@ export default function RegulatoryPage() {
         </header>
 
         {/* Filter Controls Row */}
-        <div className="mb-10 p-5 border border-border-heavy bg-bg-elevated flex flex-col lg:flex-row justify-between gap-6">
+        <div className="mb-10 portal-card p-5 flex flex-col lg:flex-row justify-between gap-6">
            {/* Date Control */}
            <div className="flex items-center gap-4 w-full lg:w-auto">
               <button
                 onClick={() => shiftDate(-1)}
                 aria-label="Día anterior"
-                className="font-mono text-[9px] font-bold p-2 border border-border-heavy hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
+                className="font-mono text-[9px] font-bold p-2 border border-border-heavy hover:bg-brand hover:text-bg-elevated transition-colors cursor-pointer"
               >
                  [-]
               </button>
@@ -267,7 +267,7 @@ export default function RegulatoryPage() {
                 onClick={() => shiftDate(1)}
                 aria-label="Día siguiente"
                 disabled={isToday}
-                className="font-mono text-[9px] font-bold p-2 border border-border-heavy hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-text-primary"
+                className="font-mono text-[9px] font-bold p-2 border border-border-heavy hover:bg-brand hover:text-bg-elevated transition-colors cursor-pointer disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-text-primary"
               >
                  [+]
               </button>
@@ -300,9 +300,9 @@ export default function RegulatoryPage() {
               <div className="flex flex-col gap-2">
                  <span className="font-mono text-[9px] uppercase tracking-widest text-text-secondary font-bold">Sección</span>
                  <div className="flex flex-wrap gap-2">
-                    <button onClick={() => setSectionFilter('all')} className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${sectionFilter === 'all' ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}>Todos</button>
+                    <button onClick={() => setSectionFilter('all')} className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${sectionFilter === 'all' ? 'bg-brand text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}>Todos</button>
                     {(['I', 'II', 'III'] as const).map((s) => (
-                      <button key={s} onClick={() => setSectionFilter(s)} className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${sectionFilter === s ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}>{s}</button>
+                      <button key={s} onClick={() => setSectionFilter(s)} className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${sectionFilter === s ? 'bg-brand text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}>{s}</button>
                     ))}
                  </div>
               </div>
@@ -310,14 +310,14 @@ export default function RegulatoryPage() {
               <div className="flex flex-col gap-2">
                  <span className="font-mono text-[9px] uppercase tracking-widest text-text-secondary font-bold">Prioridad</span>
                  <div className="flex flex-wrap gap-2">
-                    <button onClick={() => setPriorityFilter('all')} className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${priorityFilter === 'all' ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}>Todos</button>
+                    <button onClick={() => setPriorityFilter('all')} className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${priorityFilter === 'all' ? 'bg-brand text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}>Todos</button>
                     {([
                       { value: 'alta' as const, label: 'Alta' },
                       { value: 'media' as const, label: 'Media' },
                       { value: 'baja' as const, label: 'Baja' },
                       { value: 'informativa' as const, label: 'Informativa' },
                     ]).map(({ value, label }) => (
-                      <button key={value} onClick={() => setPriorityFilter(value)} className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${priorityFilter === value ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}>{label}</button>
+                      <button key={value} onClick={() => setPriorityFilter(value)} className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${priorityFilter === value ? 'bg-brand text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}>{label}</button>
                     ))}
                  </div>
               </div>
@@ -354,7 +354,7 @@ export default function RegulatoryPage() {
             {items.length > 0 && (
               <button
                 onClick={() => { setSearch(''); setSectionFilter('all'); setPriorityFilter('all') }}
-                className="font-mono text-[10px] uppercase font-bold px-4 py-2 border border-text-primary hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
+                className="font-mono text-[10px] uppercase font-bold px-4 py-2 border border-text-primary hover:bg-brand hover:text-bg-elevated transition-colors cursor-pointer"
               >
                 Limpiar filtros
               </button>

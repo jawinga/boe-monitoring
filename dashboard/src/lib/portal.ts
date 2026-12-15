@@ -14,10 +14,10 @@ export const STATUS_LABELS: Record<MatchStatus, string> = {
 }
 
 export const STATUS_STYLES: Record<MatchStatus, string> = {
-  pendiente: 'bg-accent-warning text-bg-elevated border-accent-warning',
-  en_curso: 'bg-text-primary text-bg-elevated border-text-primary',
-  completada: 'bg-bg-elevated text-accent-success border-accent-success',
-  descartada: 'bg-transparent text-text-muted border-border-light border-dashed',
+  pendiente: 'bg-accent-warning-bg text-accent-warning',
+  en_curso: 'bg-brand-soft text-brand-deep',
+  completada: 'bg-accent-success-bg text-accent-success',
+  descartada: 'bg-bg-secondary text-text-muted',
 }
 
 export const ALL_STATUSES: MatchStatus[] = ['pendiente', 'en_curso', 'completada', 'descartada']

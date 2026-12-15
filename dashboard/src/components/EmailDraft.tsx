@@ -41,7 +41,7 @@ export default function EmailDraft({ match }: { match: ClientMatch }) {
           <CopyButton text={draftAsText(draft)} label="Copiar correo" />
           <a
             href={mailtoHref(draft)}
-            className="border-2 border-border-heavy bg-bg-elevated px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-widest hover:bg-text-primary hover:text-bg-elevated"
+            className="border-2 border-border-heavy bg-bg-elevated px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-widest hover:bg-brand hover:text-bg-elevated"
           >
             Abrir en mi programa de correo
           </a>

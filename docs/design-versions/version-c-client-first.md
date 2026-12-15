@@ -16,3 +16,7 @@
 - The email draft has no recipient (client email is not in the data model); "Abrir en mi programa de correo" opens a blank-recipient draft.
 - Pricing story (€49–99 vs €3–7) is not in the product; this was in the brief but not in the issue's deliverables.
 - Home data comes from `lib/queries.ts`, which falls back to mock data on a database error (existing behaviour, shared with Version A); the client-side pages show visible errors.
+
+## Visual identity
+
+Version C has its own look, deliberately unlike the editorial system of Version A: sand/cream surfaces, terracotta brand, deep-teal for "completada", Nunito throughout (rounded, friendly), pill navigation, soft rounded cards with diffuse shadows, and a coloured initials avatar per client (colour derived from the CIF in `components/ClientAvatar.tsx`). Tokens live in `dashboard/src/app/globals.css`. Legacy utility classes are softened there (rounded borders, sentence case, no hard shadows) so modals and forms follow the same look.

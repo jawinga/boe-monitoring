@@ -25,11 +25,11 @@ export default function CopyButton({
   }
 
   const base =
-    'font-mono text-[10px] uppercase font-bold tracking-widest px-3 py-2 border-2 border-border-heavy cursor-pointer transition-colors'
+    'rounded-full text-sm font-bold px-4 py-2 cursor-pointer transition-colors'
   const style =
     variant === 'solid'
-      ? 'bg-text-primary text-bg-elevated hover:bg-bg-elevated hover:text-text-primary'
-      : 'bg-bg-elevated text-text-primary hover:bg-text-primary hover:text-bg-elevated'
+      ? 'bg-brand text-white hover:bg-brand-deep'
+      : 'bg-white text-brand-deep hover:bg-brand hover:text-white'
 
   return (
     <span className="inline-flex items-center gap-3">

@@ -80,7 +80,7 @@ export default function TeamActions({ matches }: { matches: ClientMatch[] }) {
               {/* Team member header */}
               <div className="p-4 border-b border-border-heavy bg-bg-elevated flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="w-2 h-6 bg-text-primary"></div>
+                  <div className="w-2 h-6 bg-brand"></div>
                   <span className="font-sans text-lg font-bold text-text-primary">{group.name || 'Sin Asignar'}</span>
                 </div>
                 <span className="font-mono text-xs font-bold px-1.5 py-0.5 border border-border-light text-text-secondary">

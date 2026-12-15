@@ -32,39 +32,44 @@ export default async function Home() {
     year: 'numeric',
   })
 
+  const firstName = user.fullName ? user.fullName.split(' ')[0] : null
+  const summary = [
+    plural(briefing.length, 'cliente', 'clientes') + ' con acciones',
+    plural(openCount, 'acción abierta', 'acciones abiertas'),
+    plural(stats.boeItemsToday, 'disposición hoy', 'disposiciones hoy'),
+  ]
+
   return (
-    <main className="min-h-screen border-t-[8px] border-border-heavy">
+    <main className="min-h-screen">
       <Navbar user={{ email: user.email, fullName: user.fullName, role: user.role }} />
 
-      <div className="mx-auto max-w-[1200px] px-6 py-12">
-        <header className="mb-12 border-b-2 border-border-heavy pb-6">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div className="mx-auto max-w-[1180px] px-6 py-12">
+        <header className="mb-14 rounded-[2rem] bg-brand px-8 py-10 text-white shadow-[0_24px_50px_-24px_rgba(143,61,32,0.7)] md:px-12 md:py-12">
+          <div className="flex flex-col justify-between gap-8 md:flex-row md:items-end">
             <div>
-              <p className="font-mono text-xs uppercase tracking-widest text-text-secondary mb-3">
-                Parte matinal · {dateLabel}
-              </p>
-              <h1 className="font-serif text-5xl md:text-6xl font-bold tracking-tight text-text-primary">
-                Buenos días{user.fullName ? `, ${user.fullName.split(' ')[0]}` : ''}.
+              <p className="mb-3 text-[0.95rem] font-semibold capitalize text-white/80">{dateLabel}</p>
+              <h1 className="text-4xl font-extrabold !text-white md:text-5xl">
+                Buenos días{firstName ? `, ${firstName}` : ''} 👋
               </h1>
-              {lastSync && (
-                <p className="mt-3 font-mono text-[11px] uppercase tracking-widest text-text-secondary">{lastSync}</p>
-              )}
-            </div>
-
-            <div className="text-right font-mono text-sm uppercase text-text-secondary">
-              <p className="border-l border-border-light py-1 pl-4">
-                <span className="block font-bold text-text-primary">
-                  {plural(briefing.length, 'cliente', 'clientes')} con acciones
-                </span>
-                <span className="block">{plural(openCount, 'acción abierta', 'acciones abiertas')}</span>
-                <span className="block">{plural(stats.boeItemsToday, 'disposición hoy', 'disposiciones hoy')}</span>
-                {overdueClients > 0 && (
-                  <span className="block font-bold text-accent-danger">{plural(overdueClients, 'cliente', 'clientes')} con plazo vencido</span>
-                )}
+              <p className="mt-3 max-w-md text-lg text-white/90">
+                Esto es lo que toca hoy con sus clientes.
               </p>
+              {lastSync && <p className="mt-3 text-sm text-white/75">{lastSync}</p>}
+            </div>
+            <div className="flex flex-col gap-4 md:items-end">
+              <ul className="flex flex-wrap gap-2 md:justify-end">
+                {summary.map((t) => (
+                  <li key={t} className="rounded-full bg-white/15 px-4 py-1.5 text-sm font-bold">{t}</li>
+                ))}
+                {overdueClients > 0 && (
+                  <li className="rounded-full bg-white px-4 py-1.5 text-sm font-bold text-accent-danger">
+                    {plural(overdueClients, 'cliente', 'clientes')} con plazo vencido
+                  </li>
+                )}
+              </ul>
               <Link
                 href="/matches?status=pendiente"
-                className="mt-4 inline-block border-2 border-border-heavy bg-text-primary px-4 py-2 font-mono text-xs font-bold uppercase tracking-widest text-bg-elevated transition-colors hover:bg-bg-elevated hover:text-text-primary"
+                className="inline-block rounded-full bg-white px-6 py-3 font-extrabold text-brand-deep shadow-lg transition-transform hover:-translate-y-0.5"
               >
                 Revisar pendientes
               </Link>
@@ -73,23 +78,23 @@ export default async function Home() {
         </header>
 
         {briefing.length === 0 ? (
-          <section className="mb-12 border-2 border-border-heavy bg-bg-elevated p-10 text-center">
-            <h2 className="font-serif text-3xl font-bold">No hay acciones abiertas</h2>
-            <p className="mx-auto mt-2 max-w-md font-sans text-sm text-text-secondary">
+          <section className="portal-card mb-14 p-12 text-center">
+            <h2 className="text-3xl font-extrabold">No hay acciones abiertas</h2>
+            <p className="mx-auto mt-3 max-w-md text-text-secondary">
               Ningún cliente tiene acciones pendientes o en curso. Puede consultar el archivo de disposiciones publicadas.
             </p>
-            <Link href="/regulatory" className="mt-5 inline-block border-2 border-border-heavy px-4 py-2 font-mono text-[10px] font-bold uppercase tracking-widest hover:bg-text-primary hover:text-bg-elevated">
+            <Link href="/regulatory" className="mt-6 inline-block rounded-full bg-brand px-6 py-3 font-bold text-white hover:bg-brand-deep">
               Ver disposiciones
             </Link>
           </section>
         ) : (
-          <section className="mb-14" aria-labelledby="clientes-hoy">
-            <div className="mb-6 flex items-end justify-between border-b border-border-heavy pb-2">
-              <h2 id="clientes-hoy" className="font-sans text-xs font-bold uppercase tracking-widest">
+          <section className="mb-16" aria-labelledby="clientes-hoy">
+            <div className="mb-6 flex items-end justify-between gap-4">
+              <h2 id="clientes-hoy" className="text-2xl font-extrabold">
                 Sus clientes, por urgencia
               </h2>
-              <Link href="/clients" className="font-mono text-[10px] font-bold uppercase tracking-widest underline">
-                Ver todos los clientes
+              <Link href="/clients" className="font-bold text-brand hover:text-brand-deep">
+                Ver todos los clientes →
               </Link>
             </div>
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -100,17 +105,13 @@ export default async function Home() {
           </section>
         )}
 
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
           <div className="lg:col-span-7">
-            <h2 className="mb-6 border-b border-border-heavy pb-2 font-sans text-xs font-bold uppercase tracking-widest">
-              Resumen que recibirá su equipo
-            </h2>
+            <h2 className="mb-5 text-2xl font-extrabold">Resumen que recibirá su equipo</h2>
             <DigestPreview matches={matches} reviewed={stats.boeItemsToday} />
           </div>
-          <aside className="border-t border-border-heavy pt-8 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
-            <h2 className="mb-6 border-b border-border-heavy pb-2 font-sans text-xs font-bold uppercase tracking-widest">
-              Titulares del BOE
-            </h2>
+          <aside className="lg:col-span-5">
+            <h2 className="mb-5 text-2xl font-extrabold">Titulares del BOE</h2>
             <RegulatoryHighlights items={regulatoryItems} />
           </aside>
         </div>

@@ -1,4 +1,5 @@
 'use client'
+import ClientAvatar from '@/components/ClientAvatar'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
@@ -104,20 +105,23 @@ function MatchCard({
   return (
     <div 
       onClick={onClick}
-      className={`cursor-pointer border-[2px] bg-bg-elevated flex flex-col justify-between transition-transform hover:-translate-y-1 ${overdue ? 'border-accent-danger shadow-[6px_6px_0_0_rgba(153,27,27,1)]' : 'border-border-heavy shadow-[6px_6px_0_0_rgba(10,10,10,1)]'}`}
+      className={`cursor-pointer portal-card flex flex-col justify-between portal-card-hover ${overdue ? 'ring-2 ring-accent-danger/40' : ''}`}
     >
       <div className="p-5">
         <div className="mb-4 flex items-start justify-between gap-4">
-          <div className="min-w-0">
-             <h3 className="font-serif text-2xl font-bold leading-tight uppercase line-clamp-2" title={match.clientName}>
+          <div className="flex min-w-0 items-center gap-3">
+             <ClientAvatar name={match.clientName} colorKey={match.clientCIF} size="sm" />
+             <div className="min-w-0">
+             <h3 className="font-serif text-xl font-extrabold leading-tight uppercase line-clamp-2" title={match.clientName}>
               {match.clientName}
             </h3>
             <p className="font-mono text-sm border-b border-border-light inline-block pb-px mt-1">{match.clientCIF}</p>
           </div>
+          </div>
           <PriorityBadge priority={match.priority} />
         </div>
 
-        <p className="mb-4 text-xs font-bold font-sans text-text-primary uppercase tracking-wide border-l-2 border-text-primary pl-2 bg-bg-primary p-2">
+        <p className="mb-4 text-xs font-bold font-sans text-text-primary rounded-2xl bg-bg-primary px-4 py-3">
           {match.regulatoryTitle}
         </p>
 
@@ -388,21 +392,21 @@ export default function MatchesPage() {
   const navUser = { email: '', fullName: null, role: 'member' as const }
 
   return (
-    <main className="min-h-screen border-t-[8px] border-border-heavy bg-bg-primary">
+    <main className="min-h-screen bg-bg-primary">
       <Navbar user={navUser} />
 
       <div className="mx-auto max-w-[1200px] px-6 py-12">
         {/* Header */}
-        <header className="mb-10 flex flex-col md:flex-row md:items-end justify-between border-b-2 border-border-heavy pb-6 gap-6">
+        <header className="mb-10 flex flex-col md:flex-row md:items-end justify-between pb-2 gap-6">
           <div>
-            <p className="font-mono text-xs uppercase tracking-widest text-text-secondary mb-3">
+            <p className="text-sm font-bold text-brand mb-2">
               Cola de trabajo
             </p>
-            <h1 className="font-serif text-5xl font-bold tracking-tight text-text-primary uppercase">
+            <h1 className="text-4xl md:text-5xl font-extrabold">
               Acciones por cliente
             </h1>
           </div>
-          <div className="flex items-center gap-4 border-l border-border-light pl-4 font-mono text-[10px] uppercase tracking-widest">
+          <div className="flex items-center gap-4 font-sans text-sm">
              <div className="text-right">
                 <p className="text-text-secondary mb-1">Volumen</p>
                 <p className="font-bold text-text-primary">{matches.length} {matches.length === 1 ? 'acción' : 'acciones'}</p>
@@ -417,7 +421,7 @@ export default function MatchesPage() {
         </header>
 
         {/* Search & Filters */}
-        <div className="mb-10 p-4 border border-border-heavy bg-bg-elevated gap-6 flex flex-col xl:flex-row xl:items-center justify-between">
+        <div className="mb-10 portal-card p-5 gap-6 flex flex-col xl:flex-row xl:items-center justify-between">
            {/* Search */}
            <div className="font-mono text-sm w-full xl:w-2/5">
               <input
@@ -425,7 +429,7 @@ export default function MatchesPage() {
                 placeholder="Buscar por cliente, CIF, disposición, acción o responsable"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full border-b-2 border-border-heavy bg-transparent py-2 placeholder-text-muted text-text-primary outline-none focus:border-text-primary transition-colors uppercase"
+                className="w-full rounded-full border border-border-heavy bg-bg-primary px-5 py-2.5 placeholder-text-muted text-text-primary outline-none focus:border-brand transition-colors"
               />
            </div>
 
@@ -439,7 +443,7 @@ export default function MatchesPage() {
                         key={label}
                         onClick={() => setGroupByClient(v)}
                         aria-pressed={groupByClient === v}
-                        className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${groupByClient === v ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
+                        className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${groupByClient === v ? 'bg-brand text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
                       >
                         {label}
                       </button>
@@ -453,7 +457,7 @@ export default function MatchesPage() {
                       <button
                         key={s}
                         onClick={() => setStatusFilter(s)}
-                        className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${statusFilter === s ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
+                        className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${statusFilter === s ? 'bg-brand text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
                       >
                         {s === 'all' ? 'Todos' : STATUS_LABELS[s]}
                       </button>
@@ -467,7 +471,7 @@ export default function MatchesPage() {
                       <button
                         key={p}
                         onClick={() => setPriorityFilter(p)}
-                        className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${priorityFilter === p ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
+                        className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${priorityFilter === p ? 'bg-brand text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
                       >
                         {p === 'all' ? 'Todos' : p.charAt(0).toUpperCase() + p.slice(1)}
                       </button>
@@ -481,7 +485,7 @@ export default function MatchesPage() {
         {!loading && matches.length > 0 && (
            <div className="mb-8 p-4 border border-border-light bg-bg-primary flex flex-wrap gap-2 text-[10px] font-mono tracking-widest uppercase">
               <span className="font-bold border px-2 py-1 bg-accent-warning-bg border-accent-warning text-accent-warning">{plural(pendingCount, 'pendiente', 'pendientes')}</span>
-              <span className="font-bold border px-2 py-1 bg-text-primary text-bg-elevated border-text-primary">{inProgressCount} en curso</span>
+              <span className="font-bold border px-2 py-1 bg-brand text-bg-elevated border-text-primary">{inProgressCount} en curso</span>
               <span className="font-bold border px-2 py-1 bg-bg-elevated text-text-primary border-border-heavy">{plural(completedCount, 'completada', 'completadas')}</span>
            </div>
         )}
@@ -515,7 +519,7 @@ export default function MatchesPage() {
                 </p>
                 <button
                   onClick={() => { setSearch(''); setStatusFilter('all'); setPriorityFilter('all') }}
-                  className="font-mono text-[10px] uppercase font-bold px-4 py-2 border border-text-primary hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
+                  className="font-mono text-[10px] uppercase font-bold px-4 py-2 border border-text-primary hover:bg-brand hover:text-bg-elevated transition-colors cursor-pointer"
                 >
                   Limpiar filtros
                 </button>
@@ -527,8 +531,9 @@ export default function MatchesPage() {
             <div className="flex flex-col gap-12">
               {groups.map((g) => (
                 <section key={g.cif} aria-label={g.name}>
-                  <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b-2 border-border-heavy pb-2">
-                    <Link href={`/clients?cif=${encodeURIComponent(g.cif)}`} className="font-serif text-3xl font-bold">
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-3 pb-2">
+                    <Link href={`/clients?cif=${encodeURIComponent(g.cif)}`} className="flex items-center gap-4 text-2xl font-extrabold hover:text-brand">
+                      <ClientAvatar name={g.name} colorKey={g.cif} size="md" />
                       {g.name}
                     </Link>
                     <WorkloadChip workload={g} />
