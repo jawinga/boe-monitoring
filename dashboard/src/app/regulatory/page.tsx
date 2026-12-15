@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import PriorityBadge from '@/components/PriorityBadge'
+import { boeUrl } from '@/lib/boe'
 import type { RegulatoryItem } from '@/lib/mock-data'
 
 // ─── Section styles ──────────────────────────────────────────────────────────
@@ -95,6 +96,16 @@ function RegulatoryCard({ item }: { item: RegulatoryItem }) {
             </p>
          </div>
       </div>
+      {boeUrl(item.boeRef) && (
+        <a
+          href={boeUrl(item.boeRef)!}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="block border-t-2 border-border-heavy p-3 font-mono text-[10px] font-bold uppercase tracking-widest text-text-primary hover:bg-text-primary hover:text-bg-elevated transition-colors"
+        >
+          Ver en BOE ↗
+        </a>
+      )}
     </div>
   )
 }
@@ -110,6 +121,7 @@ export default function RegulatoryPage() {
   const router = useRouter()
   const [items, setItems] = useState<RegulatoryItem[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
 
   // Filters
   const [selectedDate, setSelectedDate] = useState(toISODate(new Date()))
@@ -121,18 +133,18 @@ export default function RegulatoryPage() {
 
   const loadItems = useCallback(async (date: string) => {
     setLoading(true)
+    setError(false)
     try {
       const res = await fetch(`/api/regulatory?date=${date}`)
       if (res.status === 401) {
         router.push('/login')
         return
       }
-      if (res.ok) {
-        const data = await res.json()
-        setItems(Array.isArray(data) ? data : [])
-      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const data = await res.json()
+      setItems(Array.isArray(data) ? data : [])
     } catch {
-      // silently fail
+      setError(true)
     } finally {
       setLoading(false)
     }
@@ -197,14 +209,8 @@ export default function RegulatoryPage() {
           <div className="flex items-center gap-4 border-l border-border-light pl-4 font-mono text-[10px] uppercase tracking-widest">
             <div className="text-right">
               <p className="text-text-secondary mb-1">Impactos</p>
-              <p className="font-bold text-text-primary">{items.length} Docs</p>
+              <p className="font-bold text-text-primary">{items.length} {items.length === 1 ? 'disposición' : 'disposiciones'}</p>
             </div>
-            <button
-               disabled
-               className="bg-bg-elevated text-text-muted px-4 py-2 border border-border-heavy cursor-not-allowed hidden md:block"
-            >
-               SINC: AUTOMÁTICO
-            </button>
           </div>
         </header>
 
@@ -247,7 +253,7 @@ export default function RegulatoryPage() {
               <div className="flex flex-col gap-2">
                  <span className="font-mono text-[9px] uppercase tracking-widest text-text-secondary font-bold">SECCIÓN BOE</span>
                  <div className="flex flex-wrap gap-2">
-                    <button onClick={() => setSectionFilter('all')} className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${sectionFilter === 'all' ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}>TOD</button>
+                    <button onClick={() => setSectionFilter('all')} className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${sectionFilter === 'all' ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}>Todos</button>
                     {(['I', 'II', 'III'] as const).map((s) => (
                       <button key={s} onClick={() => setSectionFilter(s)} className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${sectionFilter === s ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}>{s}</button>
                     ))}
@@ -257,11 +263,11 @@ export default function RegulatoryPage() {
               <div className="flex flex-col gap-2">
                  <span className="font-mono text-[9px] uppercase tracking-widest text-text-secondary font-bold">ALERTA/PRIORIDAD</span>
                  <div className="flex flex-wrap gap-2">
-                    <button onClick={() => setPriorityFilter('all')} className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${priorityFilter === 'all' ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}>TOD</button>
+                    <button onClick={() => setPriorityFilter('all')} className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${priorityFilter === 'all' ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}>Todos</button>
                     {([
-                      { value: 'alta' as const, label: 'Alr' },
-                      { value: 'media' as const, label: 'Med' },
-                      { value: 'baja' as const, label: 'Baj' },
+                      { value: 'alta' as const, label: 'Alta' },
+                      { value: 'media' as const, label: 'Media' },
+                      { value: 'baja' as const, label: 'Baja' },
                     ]).map(({ value, label }) => (
                       <button key={value} onClick={() => setPriorityFilter(value)} className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${priorityFilter === value ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}>{label}</button>
                     ))}
@@ -275,11 +281,36 @@ export default function RegulatoryPage() {
           <div className="flex items-center justify-center py-32 font-mono text-sm uppercase tracking-widest animate-pulse border border-dashed border-border-heavy">
             Recuperando Archivo y Analizando Texto...
           </div>
+        ) : error ? (
+          <div role="alert" className="border border-accent-danger bg-accent-danger-bg p-16 text-center">
+            <p className="font-mono text-xs uppercase tracking-widest text-accent-danger font-bold mb-4">
+              No se han podido cargar las disposiciones.
+            </p>
+            <button
+              onClick={() => loadItems(selectedDate)}
+              className="font-mono text-[10px] uppercase font-bold px-4 py-2 border border-accent-danger text-accent-danger hover:bg-accent-danger hover:text-bg-elevated transition-colors cursor-pointer"
+            >
+              Reintentar
+            </button>
+          </div>
         ) : filtered.length === 0 ? (
           <div className="border border-border-heavy p-16 text-center bg-bg-elevated">
-            <p className="font-mono text-xs uppercase tracking-widest text-text-secondary font-bold">
-              SIN RESULTADOS · AJUSTE LOS PARÁMETROS O FECHA
+            <p className="font-mono text-xs uppercase tracking-widest text-text-secondary font-bold mb-2">
+              {items.length === 0 ? 'NO HAY DISPOSICIONES PARA ESTA FECHA' : 'SIN RESULTADOS · AJUSTE LOS PARÁMETROS'}
             </p>
+            <p className="font-sans text-sm text-text-secondary mb-4">
+              {items.length === 0
+                ? 'El BOE no publica domingos ni festivos. Pruebe con otra fecha.'
+                : 'Pruebe con otro término de búsqueda o amplíe los filtros de sección y prioridad.'}
+            </p>
+            {items.length > 0 && (
+              <button
+                onClick={() => { setSearch(''); setSectionFilter('all'); setPriorityFilter('all') }}
+                className="font-mono text-[10px] uppercase font-bold px-4 py-2 border border-text-primary hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
+              >
+                Limpiar filtros
+              </button>
+            )}
           </div>
         ) : (
           <div className="grid gap-6 md:grid-cols-2">

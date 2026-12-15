@@ -1,10 +1,11 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import PriorityBadge from '@/components/PriorityBadge'
+import { CommandPalette, ShortcutOverlay, type PaletteAction } from '@/components/MatchesCommandPalette'
 import type { ClientMatch } from '@/lib/mock-data'
 
 // ─── Status config ────────────────────────────────────────────────────────────
@@ -17,10 +18,10 @@ const STATUS_STYLES: Record<ClientMatch['status'], string> = {
 }
 
 const STATUS_LABELS: Record<ClientMatch['status'], string> = {
-  pendiente:  'Pdte.',
-  en_curso:   'Curso',
-  completada: 'Acl.',
-  descartada: 'X',
+  pendiente:  'Pendiente',
+  en_curso:   'En curso',
+  completada: 'Completada',
+  descartada: 'Descartada',
 }
 
 const ALL_STATUSES: ClientMatch['status'][] = ['pendiente', 'en_curso', 'completada', 'descartada']
@@ -35,6 +36,27 @@ TODAY.setHours(0, 0, 0, 0)
 
 function isOverdue(iso: string | null): boolean {
   return !!iso && new Date(iso) < TODAY
+}
+
+// Keyboard shortcuts 1-4 set the status
+const STATUS_BY_KEY: Record<string, ClientMatch['status']> = {
+  '1': 'pendiente',
+  '2': 'en_curso',
+  '3': 'completada',
+  '4': 'descartada',
+}
+
+function nextFriday(from = new Date()): Date {
+  const d = new Date(from)
+  d.setHours(8, 0, 0, 0)
+  const add = ((5 - d.getDay() + 7) % 7) || 7
+  d.setDate(d.getDate() + add)
+  return d
+}
+
+function isTypingTarget(t: EventTarget | null): boolean {
+  const el = t as HTMLElement | null
+  return !!el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))
 }
 
 function formatDate(iso: string | null): string {
@@ -109,17 +131,23 @@ function MatchCard({
   match,
   onStatusChange,
   onClick,
+  onSnooze,
+  focused,
 }: {
   match: ClientMatch
   onStatusChange: (matchId: string, newStatus: ClientMatch['status']) => void
   onClick: () => void
+  onSnooze: () => void
+  focused: boolean
 }) {
   const overdue = isOverdue(match.deadline) && match.status !== 'completada' && match.status !== 'descartada'
 
   return (
     <div 
       onClick={onClick}
-      className={`cursor-pointer border-[2px] bg-bg-elevated flex flex-col justify-between transition-transform hover:-translate-y-1 ${overdue ? 'border-accent-danger shadow-[6px_6px_0_0_rgba(153,27,27,1)]' : 'border-border-heavy shadow-[6px_6px_0_0_rgba(10,10,10,1)]'}`}
+      data-match-id={match.id}
+      aria-current={focused ? 'true' : undefined}
+      className={`${focused ? 'outline outline-4 outline-offset-4 outline-text-primary ' : ''}cursor-pointer border-[2px] bg-bg-elevated flex flex-col justify-between transition-transform hover:-translate-y-1 ${overdue ? 'border-accent-danger shadow-[6px_6px_0_0_rgba(153,27,27,1)]' : 'border-border-heavy shadow-[6px_6px_0_0_rgba(10,10,10,1)]'}`}
     >
       <div className="p-5">
         <div className="mb-4 flex items-start justify-between gap-4">
@@ -150,7 +178,14 @@ function MatchCard({
             <span className={overdue ? 'text-bg-elevated opacity-80 mb-1' : 'text-text-muted mb-1'}>PLAZO</span>
             <span className={overdue ? '' : 'text-text-primary'}>{formatDate(match.deadline)}</span>
          </div>
-         <div className="p-2 flex justify-center items-center" onClick={(e) => e.stopPropagation()}>
+         <div className="p-2 flex flex-col gap-1 justify-center items-center" onClick={(e) => e.stopPropagation()}>
+            <button
+              onClick={onSnooze}
+              className="font-mono text-[9px] uppercase font-bold tracking-widest px-2 py-0.5 border border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary cursor-pointer"
+              title="Recordar el viernes (H)"
+            >
+              Posponer
+            </button>
             <StatusSelect
               matchId={match.id}
               currentStatus={match.status}
@@ -164,19 +199,51 @@ function MatchCard({
 
 // ─── Match Modal ──────────────────────────────────────────────────────────────
 
+function buildClientEmail(match: ClientMatch): string {
+  const parts = [
+    `Asunto: ${match.regulatoryTitle}`,
+    '',
+    'Estimado cliente:',
+    '',
+    `Le informamos de una novedad normativa que puede afectar a ${match.clientName}: ${match.regulatoryTitle}.`,
+  ]
+  if (match.impactSummary) parts.push('', match.impactSummary)
+  if (match.specificObligation) parts.push('', `Obligación: ${match.specificObligation}`)
+  if (match.requiredAction) parts.push('', `Qué haremos / qué necesitamos: ${match.requiredAction}`)
+  if (match.deadline) parts.push('', `Plazo: ${formatDate(match.deadline)}`)
+  if (match.nonComplianceRisk) parts.push('', `Riesgo de incumplimiento: ${match.nonComplianceRisk}`)
+  if (match.sourceUrl) parts.push('', `Más información: ${match.sourceUrl}`)
+  parts.push('', 'Quedamos a su disposición para cualquier consulta.', '', 'Un saludo.')
+  return parts.join('\n')
+}
+
 function MatchModal({
   match,
   onClose,
   onStatusChange,
+  onSnooze,
 }: {
   match: ClientMatch
   onClose: () => void
   onStatusChange: (matchId: string, newStatus: ClientMatch['status']) => void
+  onSnooze: () => void
 }) {
   useEffect(() => {
     document.body.style.overflow = 'hidden'
     return () => { document.body.style.overflow = 'auto' }
   }, [])
+
+  const [copied, setCopied] = useState(false)
+
+  async function copyEmail() {
+    try {
+      await navigator.clipboard.writeText(buildClientEmail(match))
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      // clipboard unavailable
+    }
+  }
 
   if (!match) return null
 
@@ -226,13 +293,34 @@ function MatchModal({
             </div>
           </div>
 
+          {match.impactSummary && (
+            <div className="mb-8">
+              <p className="font-mono text-[10px] uppercase tracking-widest text-text-secondary font-bold mb-4 border-b border-border-light pb-2">Por qué le afecta</p>
+              <p className="font-sans text-base leading-relaxed text-text-primary whitespace-pre-wrap">{match.impactSummary}</p>
+            </div>
+          )}
+
+          {match.specificObligation && (
+            <div className="mb-8">
+              <p className="font-mono text-[10px] uppercase tracking-widest text-text-secondary font-bold mb-4 border-b border-border-light pb-2">Obligación Específica</p>
+              <p className="font-sans text-base leading-relaxed text-text-primary whitespace-pre-wrap">{match.specificObligation}</p>
+            </div>
+          )}
+
           <div className="mb-8">
              <p className="font-mono text-[10px] uppercase tracking-widest text-text-secondary font-bold mb-4 border-b border-border-light pb-2">Normativa Aplicable</p>
              <div className="bg-bg-primary border-l-4 border-text-primary p-4">
                 <p className="font-sans text-lg font-bold mb-2 uppercase">{match.regulatoryTitle}</p>
-                <div className="flex gap-2">
-                  <span className="font-mono text-[10px] uppercase bg-bg-elevated border border-border-light px-2 py-1 font-bold tracking-widest">ID NORMA: {match.regulatoryItemId}</span>
-                </div>
+                {match.sourceUrl && (
+                  <a
+                    href={match.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-mono text-[10px] uppercase font-bold tracking-widest underline hover:text-text-secondary"
+                  >
+                    Ver en boe.es ↗
+                  </a>
+                )}
              </div>
           </div>
 
@@ -242,6 +330,13 @@ function MatchModal({
                {match.requiredAction}
              </p>
           </div>
+
+          {match.nonComplianceRisk && (
+            <div className="mt-8">
+              <p className="font-mono text-[10px] uppercase tracking-widest text-accent-danger font-bold mb-4 border-b border-border-light pb-2">Riesgo de Incumplimiento</p>
+              <p className="font-sans text-base leading-relaxed text-text-primary whitespace-pre-wrap">{match.nonComplianceRisk}</p>
+            </div>
+          )}
         </div>
 
         {/* Footer */}
@@ -253,6 +348,19 @@ function MatchModal({
                // Wait we could close if we want, but better keep it open maybe
              }} />
            </div>
+           <button
+             onClick={onSnooze}
+             className="font-mono text-[10px] uppercase font-bold tracking-widest px-3 py-1 border border-border-heavy text-text-primary hover:bg-bg-secondary cursor-pointer"
+             title="Recordar el viernes (H)"
+           >
+             Posponer · viernes
+           </button>
+           <button
+             onClick={copyEmail}
+             className="font-mono text-[10px] uppercase font-bold tracking-widest px-3 py-2 border-2 border-border-heavy bg-text-primary text-bg-elevated cursor-pointer hover:bg-bg-elevated hover:text-text-primary transition-colors"
+           >
+             {copied ? 'Copiado ✓' : 'Copiar correo para el cliente'}
+           </button>
         </div>
       </div>
     </div>
@@ -278,6 +386,7 @@ export default function MatchesPage() {
   const [counts, setCounts] = useState<Counts>(EMPTY_COUNTS)
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
+  const [error, setError] = useState(false)
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>('all')
   const [search, setSearch] = useState('')
@@ -289,6 +398,9 @@ export default function MatchesPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [assignee, setAssignee] = useState('')
   const [bulkBusy, setBulkBusy] = useState(false)
+  const [focusedId, setFocusedId] = useState<string | null>(null)
+  const [paletteOpen, setPaletteOpen] = useState(false)
+  const [helpOpen, setHelpOpen] = useState(false)
 
   useEffect(() => {
     const t = setTimeout(() => setDebouncedSearch(search), 300)
@@ -310,13 +422,15 @@ export default function MatchesPage() {
   const loadMatches = useCallback(
     async (append = false, fromCount = 0) => {
       if (append) setLoadingMore(true)
+      else setError(false)
       try {
         const res = await fetch(buildUrl(append ? Math.floor(fromCount / PAGE_SIZE) + 1 : 1))
         if (res.status === 401) {
           router.push('/login')
           return
         }
-        if (res.ok) {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        {
           const data = await res.json()
           const items: ClientMatch[] = data.items ?? []
           setMatches((prev) => (append ? [...prev, ...items.filter((i) => !prev.some((p) => p.id === i.id))] : items))
@@ -325,7 +439,7 @@ export default function MatchesPage() {
           if (!append) setSelected(new Set())
         }
       } catch {
-        // silently fail
+        if (!append) setError(true)
       } finally {
         setLoading(false)
         setLoadingMore(false)
@@ -338,11 +452,31 @@ export default function MatchesPage() {
     loadMatches()
   }, [loadMatches])
 
+  // Deep links from the home page: ?status=pendiente and ?match=<id>
+  const deepLinkApplied = useRef(false)
+  useEffect(() => {
+    if (deepLinkApplied.current || loading) return
+    deepLinkApplied.current = true
+    const params = new URLSearchParams(window.location.search)
+    const status = params.get('status')
+    if (status && (ALL_STATUSES as string[]).includes(status)) {
+      setStatusFilter(status as ClientMatch['status'])
+    }
+    const matchId = params.get('match')
+    const target = matchId ? matches.find((m) => m.id === matchId) : null
+    if (target) {
+      // Make sure the selected match is visible under the active filter
+      if (status !== target.status) setStatusFilter('all')
+      setSelectedMatch(target)
+    }
+  }, [loading, matches])
+
   // Status update handler
   async function handleStatusChange(matchId: string, newStatus: ClientMatch['status']) {
     setMatches((prev) =>
       prev.map((m) => (m.id === matchId ? { ...m, status: newStatus } : m))
     )
+    setSelectedMatch((m) => (m && m.id === matchId ? { ...m, status: newStatus } : m))
 
     try {
       const res = await fetch('/api/matches', {
@@ -402,11 +536,108 @@ export default function MatchesPage() {
     return toISO(d)
   }
 
-  const filtered = matches
+  // The server already hides snoozed matches, so the loaded page is what is visible
+  const visible = matches
   const pendingCount    = counts.pendiente
   const inProgressCount = counts.en_curso
   const completedCount  = counts.completada
   const overdueCount    = counts.overdue
+
+  // Snooze in the database until next Friday; the server then hides the match until that date
+  async function snoozeOne(id: string) {
+    const i = visible.findIndex((m) => m.id === id)
+    if (focusedId === id) setFocusedId((visible[i + 1] ?? visible[i - 1])?.id ?? null)
+    setMatches((prev) => prev.filter((m) => m.id !== id))
+    setTotal((t) => Math.max(0, t - 1))
+    if (selectedMatch?.id === id) setSelectedMatch(null)
+    try {
+      const res = await fetch('/api/matches', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: [id], action: 'snooze', until: toISO(nextFriday()) }),
+      })
+      if (!res.ok) loadMatches()
+    } catch {
+      loadMatches()
+    }
+  }
+
+  function moveFocus(delta: number) {
+    if (visible.length === 0) return
+    const i = visible.findIndex((m) => m.id === focusedId)
+    const next = i === -1 ? (delta > 0 ? 0 : visible.length - 1) : Math.min(visible.length - 1, Math.max(0, i + delta))
+    setFocusedId(visible[next].id)
+    document.querySelector(`[data-match-id="${visible[next].id}"]`)?.scrollIntoView({ block: 'nearest' })
+  }
+
+  // Only act on a focused card that is still on screen (filters or status changes can hide it)
+  const focusedVisibleId = visible.some((m) => m.id === focusedId) ? focusedId : null
+  const targetId = selectedMatch?.id ?? focusedVisibleId
+
+  // Global keyboard shortcuts — accelerants only; every action also has a button
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setHelpOpen(false)
+        setPaletteOpen((o) => !o)
+        return
+      }
+      // The palette handles its own keys; don't let Escape also close the modal underneath
+      if (paletteOpen) return
+      if (e.key === 'Escape') {
+        if (helpOpen) setHelpOpen(false)
+        else if (selectedMatch) setSelectedMatch(null)
+        return
+      }
+      if (isTypingTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey) return
+
+      const key = e.key.toLowerCase()
+      if (e.key === '?') {
+        setHelpOpen((o) => !o)
+      } else if (helpOpen) {
+        return
+      } else if (key === 'j' && !selectedMatch) {
+        moveFocus(1)
+      } else if (key === 'k' && !selectedMatch) {
+        moveFocus(-1)
+      } else if (key === 'enter' && focusedVisibleId && !selectedMatch && !(e.target as HTMLElement).closest('button')) {
+        const m = visible.find((x) => x.id === focusedVisibleId)
+        if (m) setSelectedMatch(m)
+      } else if (key === 'h' && targetId) {
+        snoozeOne(targetId)
+      } else if (STATUS_BY_KEY[e.key] && targetId) {
+        handleStatusChange(targetId, STATUS_BY_KEY[e.key])
+      } else {
+        return
+      }
+      e.preventDefault()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  })
+
+  const paletteActions: PaletteAction[] = [
+    ...(targetId
+      ? [
+          ...ALL_STATUSES.map((s, i) => ({
+            id: `status-${s}`,
+            label: `Marcar como ${s.replace('_', ' ')}`,
+            hint: String(i + 1),
+            onSelect: () => handleStatusChange(targetId, s),
+          })),
+          { id: 'snooze', label: 'Posponer · recordar el viernes', hint: 'H', onSelect: () => snoozeOne(targetId) },
+        ]
+      : []),
+    { id: 'next', label: 'Siguiente expediente', hint: 'J', onSelect: () => moveFocus(1) },
+    { id: 'prev', label: 'Anterior expediente', hint: 'K', onSelect: () => moveFocus(-1) },
+    { id: 'help', label: 'Ver atajos de teclado', hint: '?', onSelect: () => setHelpOpen(true) },
+    ...(['all', ...ALL_STATUSES] as StatusFilter[]).map((s) => ({
+      id: `filter-${s}`,
+      label: `Filtrar: ${s === 'all' ? 'todos' : s.replace('_', ' ')}`,
+      onSelect: () => setStatusFilter(s),
+    })),
+  ]
 
   const navUser = { email: '', fullName: null, role: 'member' as const }
 
@@ -445,7 +676,7 @@ export default function MatchesPage() {
            <div className="font-mono text-sm w-full xl:w-2/5">
               <input
                 type="text"
-                placeholder="BUSCAR [CLIENTE, ACCIÓN, RES.]..."
+                placeholder="Buscar por cliente, CIF, disposición, acción o responsable"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="w-full border-b-2 border-border-heavy bg-transparent py-2 placeholder-text-muted text-text-primary outline-none focus:border-text-primary transition-colors uppercase"
@@ -463,7 +694,7 @@ export default function MatchesPage() {
                         onClick={() => setStatusFilter(s)}
                         className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${statusFilter === s ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
                       >
-                        {s === 'all' ? 'TODOS' : STATUS_LABELS[s]}
+                        {s === 'all' ? 'Todos' : STATUS_LABELS[s]}
                       </button>
                     ))}
                  </div>
@@ -491,6 +722,12 @@ export default function MatchesPage() {
               <span className="font-bold border px-2 py-1 bg-accent-warning-bg border-accent-warning text-accent-warning">{pendingCount} Pendientes</span>
               <span className="font-bold border px-2 py-1 bg-text-primary text-bg-elevated border-text-primary">{inProgressCount} En Curso</span>
               <span className="font-bold border px-2 py-1 bg-bg-elevated text-text-primary border-border-heavy">{completedCount} Completadas</span>
+              <button
+                onClick={() => setHelpOpen(true)}
+                className="ml-auto font-bold border px-2 py-1 border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary cursor-pointer"
+              >
+                ? Atajos
+              </button>
            </div>
         )}
 
@@ -499,11 +736,36 @@ export default function MatchesPage() {
            <div className="flex items-center justify-center py-32 font-mono text-sm uppercase tracking-widest animate-pulse border border-dashed border-border-heavy">
               Recuperando Acciones...
            </div>
-        ) : filtered.length === 0 ? (
-          <div className="border border-border-heavy p-16 text-center bg-bg-elevated">
-            <p className="font-mono text-xs uppercase tracking-widest text-text-secondary font-bold">
-              SIN RESULTADOS · EL REGISTRO NO ARROJA COINCIDENCIAS
+        ) : error ? (
+          <div role="alert" className="border border-accent-danger bg-accent-danger-bg p-16 text-center">
+            <p className="font-mono text-xs uppercase tracking-widest text-accent-danger font-bold mb-4">
+              No se han podido cargar las acciones.
             </p>
+            <button
+              onClick={() => { setLoading(true); loadMatches() }}
+              className="font-mono text-[10px] uppercase font-bold px-4 py-2 border border-accent-danger text-accent-danger hover:bg-accent-danger hover:text-bg-elevated transition-colors cursor-pointer"
+            >
+              Reintentar
+            </button>
+          </div>
+        ) : visible.length === 0 ? (
+          <div className="border border-border-heavy p-16 text-center bg-bg-elevated">
+            <p className="font-mono text-xs uppercase tracking-widest text-text-secondary font-bold mb-2">
+              {matches.length === 0 ? 'NO HAY ACCIONES REGISTRADAS' : 'SIN RESULTADOS · EL REGISTRO NO ARROJA COINCIDENCIAS'}
+            </p>
+            {matches.length > 0 && (
+              <>
+                <p className="font-sans text-sm text-text-secondary mb-4">
+                  Pruebe con otro término de búsqueda o amplíe los filtros de estado y prioridad.
+                </p>
+                <button
+                  onClick={() => { setSearch(''); setStatusFilter('all'); setPriorityFilter('all') }}
+                  className="font-mono text-[10px] uppercase font-bold px-4 py-2 border border-text-primary hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
+                >
+                  Limpiar filtros
+                </button>
+              </>
+            )}
           </div>
         ) : (
           <>
@@ -559,7 +821,7 @@ export default function MatchesPage() {
 
             {view === 'cards' ? (
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {filtered.map((match) => (
+                {visible.map((match) => (
                   <div key={match.id} className="relative">
                     <input
                       type="checkbox"
@@ -568,7 +830,13 @@ export default function MatchesPage() {
                       onChange={() => toggleOne(match.id)}
                       className="absolute top-2 left-2 z-10"
                     />
-                    <MatchCard match={match} onStatusChange={handleStatusChange} onClick={() => setSelectedMatch(match)} />
+                    <MatchCard
+                      match={match}
+                      onStatusChange={handleStatusChange}
+                      onClick={() => { setFocusedId(match.id); setSelectedMatch(match) }}
+                      onSnooze={() => snoozeOne(match.id)}
+                      focused={match.id === focusedId}
+                    />
                   </div>
                 ))}
               </div>
@@ -602,7 +870,7 @@ export default function MatchesPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border-light">
-                    {filtered.map((m) => {
+                    {visible.map((m) => {
                       const overdue = isOverdue(m.deadline) && m.status !== 'completada' && m.status !== 'descartada'
                       return (
                         <tr key={m.id} onClick={() => setSelectedMatch(m)} className="cursor-pointer hover:bg-bg-secondary">
@@ -650,9 +918,16 @@ export default function MatchesPage() {
         <MatchModal
           match={selectedMatch}
           onClose={() => setSelectedMatch(null)}
-          onStatusChange={handleStatusChange}
+          onStatusChange={(id, st) => {
+            handleStatusChange(id, st)
+            setSelectedMatch((m) => (m && m.id === id ? { ...m, status: st } : m))
+          }}
+          onSnooze={() => snoozeOne(selectedMatch.id)}
         />
       )}
+
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} actions={paletteActions} />
+      <ShortcutOverlay open={helpOpen} onClose={() => setHelpOpen(false)} />
     </main>
   )
 }
