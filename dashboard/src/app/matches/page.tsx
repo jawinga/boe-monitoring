@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
@@ -18,10 +18,10 @@ const STATUS_STYLES: Record<ClientMatch['status'], string> = {
 }
 
 const STATUS_LABELS: Record<ClientMatch['status'], string> = {
-  pendiente:  'Pdte.',
-  en_curso:   'Curso',
-  completada: 'Acl.',
-  descartada: 'X',
+  pendiente:  'Pendiente',
+  en_curso:   'En curso',
+  completada: 'Completada',
+  descartada: 'Descartada',
 }
 
 const ALL_STATUSES: ClientMatch['status'][] = ['pendiente', 'en_curso', 'completada', 'descartada']
@@ -210,6 +210,24 @@ function MatchCard({
 
 // ─── Match Modal ──────────────────────────────────────────────────────────────
 
+function buildClientEmail(match: ClientMatch): string {
+  const parts = [
+    `Asunto: ${match.regulatoryTitle}`,
+    '',
+    'Estimado cliente:',
+    '',
+    `Le informamos de una novedad normativa que puede afectar a ${match.clientName}: ${match.regulatoryTitle}.`,
+  ]
+  if (match.impactSummary) parts.push('', match.impactSummary)
+  if (match.specificObligation) parts.push('', `Obligación: ${match.specificObligation}`)
+  if (match.requiredAction) parts.push('', `Qué haremos / qué necesitamos: ${match.requiredAction}`)
+  if (match.deadline) parts.push('', `Plazo: ${formatDate(match.deadline)}`)
+  if (match.nonComplianceRisk) parts.push('', `Riesgo de incumplimiento: ${match.nonComplianceRisk}`)
+  if (match.sourceUrl) parts.push('', `Más información: ${match.sourceUrl}`)
+  parts.push('', 'Quedamos a su disposición para cualquier consulta.', '', 'Un saludo.')
+  return parts.join('\n')
+}
+
 function MatchModal({
   match,
   onClose,
@@ -225,6 +243,18 @@ function MatchModal({
     document.body.style.overflow = 'hidden'
     return () => { document.body.style.overflow = 'auto' }
   }, [])
+
+  const [copied, setCopied] = useState(false)
+
+  async function copyEmail() {
+    try {
+      await navigator.clipboard.writeText(buildClientEmail(match))
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      // clipboard unavailable
+    }
+  }
 
   if (!match) return null
 
@@ -274,13 +304,34 @@ function MatchModal({
             </div>
           </div>
 
+          {match.impactSummary && (
+            <div className="mb-8">
+              <p className="font-mono text-[10px] uppercase tracking-widest text-text-secondary font-bold mb-4 border-b border-border-light pb-2">Por qué le afecta</p>
+              <p className="font-sans text-base leading-relaxed text-text-primary whitespace-pre-wrap">{match.impactSummary}</p>
+            </div>
+          )}
+
+          {match.specificObligation && (
+            <div className="mb-8">
+              <p className="font-mono text-[10px] uppercase tracking-widest text-text-secondary font-bold mb-4 border-b border-border-light pb-2">Obligación Específica</p>
+              <p className="font-sans text-base leading-relaxed text-text-primary whitespace-pre-wrap">{match.specificObligation}</p>
+            </div>
+          )}
+
           <div className="mb-8">
              <p className="font-mono text-[10px] uppercase tracking-widest text-text-secondary font-bold mb-4 border-b border-border-light pb-2">Normativa Aplicable</p>
              <div className="bg-bg-primary border-l-4 border-text-primary p-4">
                 <p className="font-sans text-lg font-bold mb-2 uppercase">{match.regulatoryTitle}</p>
-                <div className="flex gap-2">
-                  <span className="font-mono text-[10px] uppercase bg-bg-elevated border border-border-light px-2 py-1 font-bold tracking-widest">ID NORMA: {match.regulatoryItemId}</span>
-                </div>
+                {match.sourceUrl && (
+                  <a
+                    href={match.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-mono text-[10px] uppercase font-bold tracking-widest underline hover:text-text-secondary"
+                  >
+                    Ver en boe.es ↗
+                  </a>
+                )}
              </div>
           </div>
 
@@ -290,6 +341,13 @@ function MatchModal({
                {match.requiredAction}
              </p>
           </div>
+
+          {match.nonComplianceRisk && (
+            <div className="mt-8">
+              <p className="font-mono text-[10px] uppercase tracking-widest text-accent-danger font-bold mb-4 border-b border-border-light pb-2">Riesgo de Incumplimiento</p>
+              <p className="font-sans text-base leading-relaxed text-text-primary whitespace-pre-wrap">{match.nonComplianceRisk}</p>
+            </div>
+          )}
         </div>
 
         {/* Footer */}
@@ -308,6 +366,12 @@ function MatchModal({
            >
              Posponer · viernes
            </button>
+           <button
+             onClick={copyEmail}
+             className="font-mono text-[10px] uppercase font-bold tracking-widest px-3 py-2 border-2 border-border-heavy bg-text-primary text-bg-elevated cursor-pointer hover:bg-bg-elevated hover:text-text-primary transition-colors"
+           >
+             {copied ? 'Copiado ✓' : 'Copiar correo para el cliente'}
+           </button>
         </div>
       </div>
     </div>
@@ -320,6 +384,7 @@ export default function MatchesPage() {
   const router = useRouter()
   const [matches, setMatches] = useState<ClientMatch[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>('all')
   const [search, setSearch] = useState('')
@@ -332,18 +397,18 @@ export default function MatchesPage() {
   const [helpOpen, setHelpOpen] = useState(false)
 
   const loadMatches = useCallback(async () => {
+    setError(false)
     try {
       const res = await fetch('/api/matches')
       if (res.status === 401) {
         router.push('/login')
         return
       }
-      if (res.ok) {
-        const data = await res.json()
-        setMatches(Array.isArray(data) ? data : data.matches ?? [])
-      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const data = await res.json()
+      setMatches(Array.isArray(data) ? data : data.matches ?? [])
     } catch {
-      // silently fail
+      setError(true)
     } finally {
       setLoading(false)
     }
@@ -373,6 +438,25 @@ export default function MatchesPage() {
       // storage unavailable: snooze lasts for this session only
     }
   }
+
+  // Deep links from the home page: ?status=pendiente and ?match=<id>
+  const deepLinkApplied = useRef(false)
+  useEffect(() => {
+    if (deepLinkApplied.current || loading) return
+    deepLinkApplied.current = true
+    const params = new URLSearchParams(window.location.search)
+    const status = params.get('status')
+    if (status && (ALL_STATUSES as string[]).includes(status)) {
+      setStatusFilter(status as ClientMatch['status'])
+    }
+    const matchId = params.get('match')
+    const target = matchId ? matches.find((m) => m.id === matchId) : null
+    if (target) {
+      // Make sure the selected match is visible under the active filter
+      if (status !== target.status) setStatusFilter('all')
+      setSelectedMatch(target)
+    }
+  }, [loading, matches])
 
   // Status update handler
   async function handleStatusChange(matchId: string, newStatus: ClientMatch['status']) {
@@ -530,7 +614,7 @@ export default function MatchesPage() {
           <div className="flex items-center gap-4 border-l border-border-light pl-4 font-mono text-[10px] uppercase tracking-widest">
              <div className="text-right">
                 <p className="text-text-secondary mb-1">Volumen</p>
-                <p className="font-bold text-text-primary">{matches.length} Docs</p>
+                <p className="font-bold text-text-primary">{matches.length} {matches.length === 1 ? 'acción' : 'acciones'}</p>
              </div>
              {overdueCount > 0 && (
                 <div className="text-right border-l border-border-light pl-4">
@@ -547,7 +631,7 @@ export default function MatchesPage() {
            <div className="font-mono text-sm w-full xl:w-2/5">
               <input
                 type="text"
-                placeholder="BUSCAR [CLIENTE, ACCIÓN, RES.]..."
+                placeholder="Buscar por cliente, CIF, disposición, acción o responsable"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="w-full border-b-2 border-border-heavy bg-transparent py-2 placeholder-text-muted text-text-primary outline-none focus:border-text-primary transition-colors uppercase"
@@ -565,7 +649,7 @@ export default function MatchesPage() {
                         onClick={() => setStatusFilter(s)}
                         className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${statusFilter === s ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
                       >
-                        {s === 'all' ? 'TODOS' : STATUS_LABELS[s]}
+                        {s === 'all' ? 'Todos' : STATUS_LABELS[s]}
                       </button>
                     ))}
                  </div>
@@ -615,11 +699,36 @@ export default function MatchesPage() {
            <div className="flex items-center justify-center py-32 font-mono text-sm uppercase tracking-widest animate-pulse border border-dashed border-border-heavy">
               Recuperando Acciones...
            </div>
+        ) : error ? (
+          <div role="alert" className="border border-accent-danger bg-accent-danger-bg p-16 text-center">
+            <p className="font-mono text-xs uppercase tracking-widest text-accent-danger font-bold mb-4">
+              No se han podido cargar las acciones.
+            </p>
+            <button
+              onClick={() => { setLoading(true); loadMatches() }}
+              className="font-mono text-[10px] uppercase font-bold px-4 py-2 border border-accent-danger text-accent-danger hover:bg-accent-danger hover:text-bg-elevated transition-colors cursor-pointer"
+            >
+              Reintentar
+            </button>
+          </div>
         ) : visible.length === 0 ? (
           <div className="border border-border-heavy p-16 text-center bg-bg-elevated">
-            <p className="font-mono text-xs uppercase tracking-widest text-text-secondary font-bold">
-              SIN RESULTADOS · EL REGISTRO NO ARROJA COINCIDENCIAS
+            <p className="font-mono text-xs uppercase tracking-widest text-text-secondary font-bold mb-2">
+              {matches.length === 0 ? 'NO HAY ACCIONES REGISTRADAS' : 'SIN RESULTADOS · EL REGISTRO NO ARROJA COINCIDENCIAS'}
             </p>
+            {matches.length > 0 && (
+              <>
+                <p className="font-sans text-sm text-text-secondary mb-4">
+                  Pruebe con otro término de búsqueda o amplíe los filtros de estado y prioridad.
+                </p>
+                <button
+                  onClick={() => { setSearch(''); setStatusFilter('all'); setPriorityFilter('all') }}
+                  className="font-mono text-[10px] uppercase font-bold px-4 py-2 border border-text-primary hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
+                >
+                  Limpiar filtros
+                </button>
+              </>
+            )}
           </div>
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

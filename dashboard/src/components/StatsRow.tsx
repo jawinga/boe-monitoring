@@ -1,16 +1,33 @@
 import type { DashboardStats } from '@/lib/mock-data'
 
+const TZ = 'Europe/Madrid'
+
+function formatLastSync(iso: string | null): string | null {
+  if (!iso) return null
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return null
+  const dayKey = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: TZ })
+  const time = date.toLocaleTimeString('es-ES', { timeZone: TZ, hour: '2-digit', minute: '2-digit' })
+  if (dayKey(date) === dayKey(new Date())) return `Actualizado hoy a las ${time}`
+  const day = date.toLocaleDateString('es-ES', { timeZone: TZ, day: '2-digit', month: 'short', year: 'numeric' })
+  return `Actualizado el ${day} a las ${time}`
+}
+
 export default function StatsRow({ stats }: { stats: DashboardStats }) {
-  const cards = [
+  const lastSync = formatLastSync(stats.lastSyncAt)
+  const cards: {
+    label: string
+    value: number
+    trend?: string
+    isWarning?: boolean
+  }[] = [
     {
       label: 'REG. DIARIO',
       value: stats.boeItemsToday,
-      trend: '+3 VS AYER',
     },
     {
       label: 'VÍNCULOS',
       value: stats.activeMatches,
-      trend: '+5 NUEVOS',
     },
     {
       label: 'TRÁMITE',
@@ -27,6 +44,7 @@ export default function StatsRow({ stats }: { stats: DashboardStats }) {
   ]
 
   return (
+    <div>
     <div className="grid grid-cols-2 gap-px bg-border-heavy border-2 border-border-heavy lg:grid-cols-4">
       {cards.map((card) => (
         <div
@@ -42,12 +60,20 @@ export default function StatsRow({ stats }: { stats: DashboardStats }) {
             <p className={`font-serif text-6xl font-bold tracking-tighter leading-none mb-4 ${card.isWarning ? 'text-accent-danger' : 'text-text-primary'}`}>
               {card.value}
             </p>
-            <p className={`font-mono text-[9px] uppercase font-bold tracking-widest inline-block border px-1.5 py-0.5 ${card.isWarning ? 'bg-accent-danger-bg text-accent-danger border-accent-danger' : 'text-text-secondary border-border-light'}`}>
-              {card.trend}
-            </p>
+            {card.trend && (
+              <p className={`font-mono text-[9px] uppercase font-bold tracking-widest inline-block border px-1.5 py-0.5 ${card.isWarning ? 'bg-accent-danger-bg text-accent-danger border-accent-danger' : 'text-text-secondary border-border-light'}`}>
+                {card.trend}
+              </p>
+            )}
           </div>
         </div>
       ))}
+    </div>
+    {lastSync && (
+      <p className="mt-3 font-mono text-[10px] uppercase tracking-widest text-text-secondary">
+        {lastSync}
+      </p>
+    )}
     </div>
   )
 }

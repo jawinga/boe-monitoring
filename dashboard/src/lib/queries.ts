@@ -111,6 +111,8 @@ export async function fetchMatches(
         m.regulatory_item_id,
         ri.title AS regulatory_title,
         m.required_action,
+        m.impact_summary,
+        ri.full_text_url AS source_url,
         m.deadline,
         m.priority,
         m.assigned_to,
@@ -140,6 +142,8 @@ export async function fetchMatches(
       regulatoryItemId: row.regulatory_item_id,
       regulatoryTitle: row.regulatory_title ?? '',
       requiredAction: row.required_action ?? '',
+      impactSummary: row.impact_summary ?? null,
+      sourceUrl: row.source_url ?? null,
       deadline: row.deadline?.toISOString?.().slice(0, 10) ?? null,
       priority: row.priority ?? 'informativa',
       assignedTo: row.assigned_to ?? '',
@@ -168,12 +172,13 @@ export async function fetchStats(gestoriaId: string): Promise<DashboardStats> {
     endOfWeek.setDate(now.getDate() + (7 - dayOfWeek))
     const endOfWeekStr = endOfWeek.toISOString().slice(0, 10)
 
-    const [boeItems, activeMatches, pendingActions, dueThisWeek, overdue] = await Promise.all([
+    const [boeItems, activeMatches, pendingActions, dueThisWeek, overdue, lastSync] = await Promise.all([
       sql`SELECT COUNT(*)::int AS count FROM regulatory_items WHERE publication_date = ${today}`,
       sql`SELECT COUNT(*)::int AS count FROM matches WHERE gestoria_id = ${gestoriaId} AND status IN ('pendiente', 'en_curso')`,
       sql`SELECT COUNT(*)::int AS count FROM matches WHERE gestoria_id = ${gestoriaId} AND status = 'pendiente'`,
       sql`SELECT COUNT(*)::int AS count FROM matches WHERE gestoria_id = ${gestoriaId} AND status IN ('pendiente', 'en_curso') AND deadline BETWEEN ${today} AND ${endOfWeekStr}`,
       sql`SELECT COUNT(*)::int AS count FROM matches WHERE gestoria_id = ${gestoriaId} AND status IN ('pendiente', 'en_curso') AND deadline < ${today}`,
+      sql`SELECT MAX(created_at) AS last_sync FROM regulatory_items`,
     ])
 
     const result: DashboardStats = {
@@ -182,6 +187,7 @@ export async function fetchStats(gestoriaId: string): Promise<DashboardStats> {
       pendingActions: pendingActions[0]?.count ?? 0,
       dueThisWeek: dueThisWeek[0]?.count ?? 0,
       overdueCount: overdue[0]?.count ?? 0,
+      lastSyncAt: lastSync[0]?.last_sync?.toISOString?.() ?? null,
     }
 
     return result
@@ -232,8 +238,16 @@ export interface ClientProfile {
   numEmployees: number
 }
 
+const MOCK_CLIENTS: ClientProfile[] = [
+  { id: 'c1', gestoriaId: 'mock', cif: 'B12345678', name: 'Talleres García S.L.', cnaeCodes: ['4520'], taxRegime: 'general', entityType: 'SL', provincia: 'Madrid', comunidad: 'Comunidad de Madrid', convenioColectivo: 'Metal', numEmployees: 12 },
+  { id: 'c2', gestoriaId: 'mock', cif: 'B87654321', name: 'Restaurante El Patio S.L.', cnaeCodes: ['5610'], taxRegime: 'general', entityType: 'SL', provincia: 'Sevilla', comunidad: 'Andalucía', convenioColectivo: 'Hostelería', numEmployees: 8 },
+  { id: 'c3', gestoriaId: 'mock', cif: 'A11223344', name: 'Consultoría Técnica S.A.', cnaeCodes: ['7022'], taxRegime: 'general', entityType: 'SA', provincia: 'Barcelona', comunidad: 'Cataluña', convenioColectivo: 'Oficinas y despachos', numEmployees: 35 },
+  { id: 'c4', gestoriaId: 'mock', cif: 'B55667788', name: 'Clínica Dental Pérez', cnaeCodes: ['8623'], taxRegime: 'general', entityType: 'SL', provincia: 'Valencia', comunidad: 'Comunitat Valenciana', convenioColectivo: 'Sanidad privada', numEmployees: 6 },
+  { id: 'c5', gestoriaId: 'mock', cif: 'B99001122', name: 'Transportes Norte S.L.', cnaeCodes: ['4941'], taxRegime: 'general', entityType: 'SL', provincia: 'Bizkaia', comunidad: 'País Vasco', convenioColectivo: 'Transporte de mercancías', numEmployees: 22 },
+]
+
 export async function fetchClients(gestoriaId: string): Promise<ClientProfile[]> {
-  if (!sql) return []
+  if (!sql) return MOCK_CLIENTS
 
   try {
     const rows = await sql`
@@ -268,8 +282,8 @@ export async function fetchClients(gestoriaId: string): Promise<ClientProfile[]>
       numEmployees: row.num_employees ?? 0,
     }))
   } catch (error) {
-    console.error('[queries] fetchClients failed:', error)
-    return []
+    console.error('[queries] fetchClients failed, falling back to mock data:', error)
+    return MOCK_CLIENTS
   }
 }
 
@@ -399,4 +413,40 @@ export async function updateMatchStatus(
     RETURNING id
   `
   return rows.length > 0
+}
+
+/** Bulk insert for CSV import. Skips CIFs the gestoría already has. */
+export async function importClients(
+  gestoriaId: string,
+  inputs: ClientInput[],
+): Promise<{ created: number; skipped: number } | null> {
+  if (!sql) return null
+
+  const existing = await sql`SELECT cif FROM clients WHERE gestoria_id = ${gestoriaId}`
+  const seen = new Set(existing.map((r) => String(r.cif).toUpperCase()))
+  const fresh: ClientInput[] = []
+  for (const c of inputs) {
+    if (seen.has(c.cif)) continue
+    seen.add(c.cif)
+    fresh.push(c)
+  }
+
+  if (fresh.length > 0) {
+    await sql.begin(async (trx) => {
+      const tx = trx as unknown as NonNullable<typeof sql>
+      for (const c of fresh) {
+        await tx`
+          INSERT INTO clients (
+            gestoria_id, cif, name, cnae_codes, tax_regime, entity_type,
+            provincia, comunidad, convenio_colectivo, num_employees
+          ) VALUES (
+            ${gestoriaId}, ${c.cif}, ${c.name}, ${c.cnaeCodes}, ${c.taxRegime},
+            ${c.entityType}, ${c.provincia}, ${c.comunidad},
+            ${c.convenioColectivo}, ${c.numEmployees}
+          )
+        `
+      }
+    })
+  }
+  return { created: fresh.length, skipped: inputs.length - fresh.length }
 }
