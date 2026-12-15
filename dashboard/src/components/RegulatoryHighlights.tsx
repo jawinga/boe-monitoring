@@ -22,11 +22,11 @@ export default function RegulatoryHighlights({ items }: { items: RegulatoryItem[
     <section>
       {items.length === 0 ? (
         <div className="border border-border-heavy p-6 text-center">
-          <p className="font-mono text-xs uppercase tracking-widest text-text-secondary">No hay disposiciones normativas disponibles.</p>
+          <p className="font-mono text-xs  tracking-normal text-text-secondary">No hay disposiciones normativas disponibles.</p>
         </div>
       ) : highlights.length === 0 ? (
         <div className="border border-border-heavy p-6 text-center">
-          <p className="font-mono text-xs uppercase tracking-widest text-text-secondary">No hay disposiciones destacadas hoy.</p>
+          <p className="font-mono text-xs  tracking-normal text-text-secondary">No hay disposiciones destacadas hoy.</p>
         </div>
       ) : (
         <div className="flex flex-col gap-6">
@@ -38,10 +38,10 @@ export default function RegulatoryHighlights({ items }: { items: RegulatoryItem[
               {/* Header */}
               <div className="mb-3 flex items-center justify-between border-b border-border-heavy pb-2">
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-xs font-bold text-text-primary px-1 border border-text-primary">
+                  <span className="font-mono text-xs font-medium text-text-primary px-1 border border-text-primary">
                     {item.section}
                   </span>
-                  <span className="font-mono text-[10px] uppercase tracking-widest text-text-secondary truncate max-w-[150px]">
+                  <span className="font-mono text-[10px]  tracking-normal text-text-secondary truncate max-w-[150px]">
                     {item.department}
                   </span>
                 </div>
@@ -49,24 +49,24 @@ export default function RegulatoryHighlights({ items }: { items: RegulatoryItem[
               </div>
 
               {/* Title */}
-              <h3 className="mb-3 font-serif text-2xl font-bold leading-tight text-text-primary tracking-tight">
+              <h3 className="mb-3 font-sans text-xl font-medium leading-tight text-text-primary tracking-tight">
                 {item.title}
               </h3>
 
               {/* AI Summary */}
-              <div className="mb-4 text-sm font-sans text-text-secondary leading-relaxed border-l-2 border-border-heavy pl-4 italic">
+              <div className="mb-4 text-sm font-sans text-text-secondary leading-relaxed border-l border-border-heavy pl-4 ">
                 {item.aiSummary}
               </div>
 
               {/* Info grid */}
-              <div className="grid grid-cols-2 gap-px bg-border-light border border-border-light text-[10px] font-mono uppercase tracking-widest">
+              <div className="grid grid-cols-2 gap-px bg-border-light border border-border-light text-[10px] font-mono  tracking-normal">
                 <div className="bg-bg-elevated p-2">
                   <p className="text-text-muted mb-0.5">Vigente desde</p>
-                  <p className="text-text-primary font-bold">{item.effectiveDate ? formatDate(item.effectiveDate) : 'Inmediata'}</p>
+                  <p className="text-text-primary font-medium">{item.effectiveDate ? formatDate(item.effectiveDate) : 'Inmediata'}</p>
                 </div>
                 <div className="bg-bg-elevated p-2">
                   <p className="text-text-muted mb-0.5">Plazo Max.</p>
-                  <p className={`${item.deadline ? 'text-accent-warning font-bold' : 'text-text-primary font-bold'}`}>
+                  <p className={`${item.deadline ? 'text-accent-warning font-medium' : 'text-text-primary font-medium'}`}>
                     {item.deadline ? formatDate(item.deadline) : 'Sin plazo'}
                   </p>
                 </div>
@@ -80,7 +80,7 @@ export default function RegulatoryHighlights({ items }: { items: RegulatoryItem[
                     href={boeUrl(item.boeRef)!}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-mono text-[10px] uppercase tracking-widest font-bold text-text-primary border-b border-text-primary hover:text-accent-danger hover:border-accent-danger transition-colors"
+                    className="font-mono text-[10px]  tracking-normal font-medium text-text-primary border-b border-text-primary hover:text-accent-danger hover:border-accent-danger transition-colors"
                   >
                     Ver en BOE ↗
                   </a>
@@ -106,7 +106,7 @@ export default function RegulatoryHighlights({ items }: { items: RegulatoryItem[
           <button
             onClick={() => setShowAll(!showAll)}
             aria-expanded={showAll}
-            className="w-full font-mono text-xs font-bold uppercase tracking-widest text-text-primary border border-text-primary py-3 hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
+            className="w-full font-mono text-xs font-medium  tracking-normal text-text-primary border border-text-primary py-3 hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
           >
             {showAll
               ? 'Ocultar resto del BOE'
@@ -119,7 +119,7 @@ export default function RegulatoryHighlights({ items }: { items: RegulatoryItem[
                 {otherItems.map((item) => (
                   <li key={item.id} className="py-3 group cursor-pointer">
                     <div className="flex justify-between items-start mb-1">
-                      <span className="font-mono text-[10px] uppercase text-text-secondary group-hover:text-text-primary">
+                      <span className="font-mono text-[10px]  text-text-secondary group-hover:text-text-primary">
                         {boeUrl(item.boeRef) ? (
                           <a href={boeUrl(item.boeRef)!} target="_blank" rel="noopener noreferrer" className="border-b border-border-light hover:border-text-primary">
                             {item.boeRef} ↗

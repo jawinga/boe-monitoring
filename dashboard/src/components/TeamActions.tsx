@@ -63,15 +63,15 @@ export default function TeamActions({ matches }: { matches: ClientMatch[] }) {
   return (
     <section>
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="font-serif text-2xl font-bold tracking-tight text-text-primary">Tareas del Equipo</h2>
-        <span className="font-mono text-xs uppercase tracking-widest text-text-primary border border-border-heavy px-2 py-1">
+        <h2 className="font-sans text-xl font-medium tracking-tight text-text-primary">Tareas del Equipo</h2>
+        <span className="font-mono text-xs  tracking-normal text-text-primary border border-border-heavy px-2 py-1">
           {activeMatches.length} Activas
         </span>
       </div>
 
       {groups.length === 0 ? (
         <div className="border border-border-light p-8 text-center bg-bg-elevated">
-          <p className="font-mono text-xs uppercase tracking-widest text-text-secondary">No hay acciones pendientes para el equipo.</p>
+          <p className="font-mono text-xs  tracking-normal text-text-secondary">No hay acciones pendientes para el equipo.</p>
         </div>
       ) : (
         <div className="grid gap-px bg-border-heavy border border-border-heavy sm:grid-cols-2 lg:grid-cols-2">
@@ -81,9 +81,9 @@ export default function TeamActions({ matches }: { matches: ClientMatch[] }) {
               <div className="p-4 border-b border-border-heavy bg-bg-elevated flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <div className="w-2 h-6 bg-text-primary"></div>
-                  <span className="font-sans text-lg font-bold text-text-primary">{group.name || 'Sin Asignar'}</span>
+                  <span className="font-sans text-lg font-medium text-text-primary">{group.name || 'Sin Asignar'}</span>
                 </div>
-                <span className="font-mono text-xs font-bold px-1.5 py-0.5 border border-border-light text-text-secondary">
+                <span className="font-mono text-xs font-medium px-1.5 py-0.5 border border-border-light text-text-secondary">
                   {group.pendingCount}
                 </span>
               </div>
@@ -100,7 +100,7 @@ export default function TeamActions({ matches }: { matches: ClientMatch[] }) {
                     >
                       <div className="flex justify-between items-start mb-2">
                         <div className="pr-4">
-                          <p className="font-serif text-lg font-bold text-text-primary leading-tight">
+                          <p className="font-sans text-lg font-medium text-text-primary leading-tight">
                             {match.clientName}
                           </p>
                           <p className="font-sans text-xs font-medium text-text-secondary mt-1 line-clamp-1">
@@ -115,10 +115,10 @@ export default function TeamActions({ matches }: { matches: ClientMatch[] }) {
                       </p>
 
                       <div className="flex items-center justify-between pt-3 border-t border-dashed border-border-light mt-auto">
-                        <span className={`font-mono text-[10px] uppercase tracking-widest ${overdue ? 'text-accent-danger font-bold' : 'text-text-secondary'}`}>
+                        <span className={`font-mono text-[10px]  tracking-normal ${overdue ? 'text-accent-danger font-medium' : 'text-text-secondary'}`}>
                           {overdue ? '¡VENCIDO! ' : 'Vence '} {formatDeadline(match.deadline)}
                         </span>
-                        <span className={`font-mono text-[10px] uppercase tracking-widest px-1.5 py-0.5 border ${STATUS_STYLES[match.status]}`}>
+                        <span className={`font-mono text-[10px]  tracking-normal px-1.5 py-0.5 border ${STATUS_STYLES[match.status]}`}>
                           {STATUS_LABELS[match.status]}
                         </span>
                       </div>

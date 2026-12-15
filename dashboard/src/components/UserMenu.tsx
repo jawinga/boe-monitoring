@@ -38,7 +38,7 @@ export default function UserMenu({ email, fullName, role, compact = false }: Use
     return (
       <button
         onClick={handleSignOut}
-        className="flex-shrink-0 font-mono text-[10px] font-bold uppercase tracking-widest text-text-primary border-b border-text-primary hover:text-accent-danger hover:border-accent-danger transition-colors cursor-pointer"
+        className="flex-shrink-0 font-mono text-[10px] font-medium  tracking-normal text-text-primary border-b border-text-primary hover:text-accent-danger hover:border-accent-danger transition-colors cursor-pointer"
         title={email}
       >
         Salir
@@ -49,11 +49,11 @@ export default function UserMenu({ email, fullName, role, compact = false }: Use
   return (
     <div className="flex items-center gap-4">
       <div className="hidden text-right lg:block">
-        <p className="font-serif text-lg font-bold leading-none text-text-primary capitalize">{fullName ?? email.split('@')[0]}</p>
-        <p className="font-mono text-[10px] uppercase tracking-widest text-text-secondary mt-1">{role === 'admin' ? 'Admin' : 'Miembro'}</p>
+        <p className="font-sans text-lg font-medium leading-none text-text-primary capitalize">{fullName ?? email.split('@')[0]}</p>
+        <p className="font-mono text-[10px]  tracking-normal text-text-secondary mt-1">{role === 'admin' ? 'Admin' : 'Miembro'}</p>
       </div>
       <div
-        className="flex h-10 w-10 items-center justify-center font-mono text-sm font-bold text-bg-primary bg-text-primary border border-border-heavy cursor-default select-none transition-transform hover:scale-105"
+        className="flex h-10 w-10 items-center justify-center font-mono text-sm font-medium text-bg-primary bg-text-primary border border-border-heavy cursor-default select-none transition-transform hover:scale-105"
         title={email}
         aria-label={`Usuario: ${fullName ?? email}`}
       >
@@ -61,7 +61,7 @@ export default function UserMenu({ email, fullName, role, compact = false }: Use
       </div>
       <button
         onClick={handleSignOut}
-        className="font-mono text-[10px] font-bold uppercase tracking-widest text-text-primary border-b border-text-primary hover:text-accent-danger hover:border-accent-danger transition-colors cursor-pointer ml-2"
+        className="font-mono text-[10px] font-medium  tracking-normal text-text-primary border-b border-text-primary hover:text-accent-danger hover:border-accent-danger transition-colors cursor-pointer ml-2"
       >
         Salir
       </button>

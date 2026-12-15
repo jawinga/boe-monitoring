@@ -60,10 +60,10 @@ export default function UrgentBanner({ matches }: { matches: ClientMatch[] }) {
         <div className="border-[2px] border-accent-danger bg-accent-danger-bg p-4 relative overflow-hidden">
           <div className="absolute top-0 left-0 w-2 h-full bg-accent-danger"></div>
           <div className="mb-4 flex items-center gap-3 pl-2">
-            <span className="font-mono text-xs font-bold text-accent-danger border border-accent-danger px-2 py-0.5">
+            <span className="font-mono text-xs font-medium text-accent-danger border border-accent-danger px-2 py-0.5">
               {overdueItems.length}
             </span>
-            <h3 className="font-serif text-xl font-bold text-accent-danger tracking-tight uppercase">
+            <h3 className="font-sans text-xl font-medium text-accent-danger tracking-tight ">
               {overdueItems.length === 1 ? 'Acción Vencida' : 'Acciones Vencidas'}
             </h3>
           </div>
@@ -79,10 +79,10 @@ export default function UrgentBanner({ matches }: { matches: ClientMatch[] }) {
         <div className="border-[2px] border-accent-warning bg-accent-warning-bg p-4 relative overflow-hidden">
           <div className="absolute top-0 left-0 w-2 h-full bg-accent-warning"></div>
           <div className="mb-4 flex items-center gap-3 pl-2">
-            <span className="font-mono text-xs font-bold text-accent-warning border border-accent-warning px-2 py-0.5">
+            <span className="font-mono text-xs font-medium text-accent-warning border border-accent-warning px-2 py-0.5">
               {dueThisWeekItems.length}
             </span>
-            <h3 className="font-serif text-xl font-bold text-accent-warning tracking-tight uppercase">
+            <h3 className="font-sans text-xl font-medium text-accent-warning tracking-tight ">
               {dueThisWeekItems.length === 1 ? 'Vence Esta Semana' : 'Vencen Esta Semana'}
             </h3>
           </div>
@@ -115,13 +115,13 @@ function UrgentItemRow({
     >
       <div className="flex items-center gap-4">
         <PriorityBadge priority={match.priority} />
-        <span className="font-serif font-bold text-text-primary text-xl leading-none pt-1">{match.clientName}</span>
+        <span className="font-sans font-medium text-text-primary text-xl leading-none pt-1">{match.clientName}</span>
       </div>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between sm:justify-end gap-3 w-full sm:w-auto">
         <span className="text-sm font-sans text-text-secondary truncate max-w-[200px] md:max-w-[400px]">
           {match.requiredAction}
         </span>
-        <span className={`font-mono whitespace-nowrap text-xs uppercase ml-auto sm:ml-4 border px-2 py-1 ${isOverdue ? 'text-accent-danger font-bold border-accent-danger bg-accent-danger-bg' : 'text-text-primary border-border-heavy'}`}>
+        <span className={`font-mono whitespace-nowrap text-xs  ml-auto sm:ml-4 border px-2 py-1 ${isOverdue ? 'text-accent-danger font-medium border-accent-danger bg-accent-danger-bg' : 'text-text-primary border-border-heavy'}`}>
           {match.deadline && formatDeadline(match.deadline)}
           {daysLeft !== undefined && daysLeft >= 0 && (
             <span className="ml-2 font-normal opacity-75 inline-block border-l border-current pl-2">

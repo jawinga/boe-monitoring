@@ -26,20 +26,20 @@ export default function Error({
             />
           </svg>
         </div>
-        <h1 className="mb-2 text-xl font-bold text-slate-900">
+        <h1 className="mb-2 text-xl font-medium text-slate-900">
           Error al cargar el panel
         </h1>
         <p className="mb-6 text-sm text-slate-500">
           No se pudieron obtener los datos del panel. Esto puede deberse a un problema temporal con la base de datos o la conexion de red.
         </p>
         {error.message && (
-          <p className="mb-6 rounded-lg bg-red-50 px-4 py-2 text-xs text-red-700 font-mono">
+          <p className="mb-6 rounded-[5px] bg-red-50 px-4 py-2 text-xs text-red-700 font-mono">
             {error.message}
           </p>
         )}
         <button
           onClick={reset}
-          className="rounded-lg bg-[#4a35c4] px-6 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#3525a0] focus:outline-none focus:ring-2 focus:ring-[#4a35c4] focus:ring-offset-2"
+          className="rounded-[5px] bg-accent px-6 py-2.5 text-sm font-medium text-bg-primary  transition-colors hover:bg-accent/80 focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2"
         >
           Reintentar
         </button>

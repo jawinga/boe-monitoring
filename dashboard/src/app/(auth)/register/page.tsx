@@ -96,29 +96,29 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="w-full max-w-sm border-[3px] border-border-heavy bg-bg-elevated shadow-[16px_16px_0_0_rgba(10,10,10,1)] p-8 relative">
+    <div className="w-full max-w-sm border-[3px] border-border-heavy bg-bg-elevated  p-8 relative">
        {/* Decorative Lines */}
        <div className="absolute top-0 left-0 w-full h-[6px] bg-text-primary"></div>
        
        {/* Logo section */}
-       <div className="mb-10 text-left border-b-2 border-border-heavy pb-6">
-         <div className="font-mono text-[10px] font-bold text-text-secondary mb-2 tracking-widest uppercase">
+       <div className="mb-10 text-left border-b border-border-heavy pb-6">
+         <div className="font-mono text-[10px] font-medium text-text-secondary mb-2 tracking-normal ">
            Registro / Alta Nueva
          </div>
-         <h1 className="font-serif text-4xl font-bold tracking-tight text-text-primary">
+         <h1 className="font-sans text-xl font-medium tracking-tight text-text-primary">
             OPE<span className="font-italic opacity-70">FLUX</span>
          </h1>
        </div>
 
        <form onSubmit={handleSubmit} className="space-y-6">
          {error && (
-           <div className="font-mono text-xs font-bold text-accent-danger border border-accent-danger p-3 bg-accent-danger-bg uppercase tracking-wide">
+           <div className="font-mono text-xs font-medium text-accent-danger border border-accent-danger p-3 bg-accent-danger-bg  tracking-wide">
              [!] {error}
            </div>
          )}
 
          <div>
-           <label htmlFor="fullName" className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1.5">
+           <label htmlFor="fullName" className="block text-[10px] font-mono font-medium text-text-secondary  tracking-normal mb-1.5">
              Identidad_Operador
            </label>
            <input
@@ -127,13 +127,13 @@ export default function RegisterPage() {
              required
              value={fullName}
              onChange={(e) => setFullName(e.target.value)}
-             className="w-full bg-bg-primary border border-border-light focus:border-border-heavy p-3 font-mono text-sm text-text-primary outline-none transition-colors uppercase"
+             className="w-full bg-bg-primary border border-border-light focus:border-border-heavy p-3 font-mono text-sm text-text-primary outline-none transition-colors "
              placeholder="IGNACIO MONTES"
            />
          </div>
 
          <div>
-           <label htmlFor="email" className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1.5">
+           <label htmlFor="email" className="block text-[10px] font-mono font-medium text-text-secondary  tracking-normal mb-1.5">
              Identificador_Email
            </label>
            <input
@@ -148,7 +148,7 @@ export default function RegisterPage() {
          </div>
 
          <div>
-           <label htmlFor="password" className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1.5">
+           <label htmlFor="password" className="block text-[10px] font-mono font-medium text-text-secondary  tracking-normal mb-1.5">
              Clave_Acceso
            </label>
            <input
@@ -158,7 +158,7 @@ export default function RegisterPage() {
              minLength={8}
              value={password}
              onChange={(e) => setPassword(e.target.value)}
-             className="w-full bg-bg-primary border border-border-light focus:border-border-heavy p-3 font-mono text-sm text-text-primary outline-none tracking-widest transition-colors mb-2"
+             className="w-full bg-bg-primary border border-border-light focus:border-border-heavy p-3 font-mono text-sm text-text-primary outline-none tracking-normal transition-colors mb-2"
              placeholder="••••••••"
            />
            {password.length > 0 && (
@@ -167,7 +167,7 @@ export default function RegisterPage() {
                  {passwordRules.map((rule) => (
                    <li
                      key={rule.label}
-                     className={`font-mono text-[9px] uppercase tracking-widest ${rule.test(password) ? 'text-accent-success font-bold' : 'text-text-muted'}`}
+                     className={`font-mono text-[9px]  tracking-normal ${rule.test(password) ? 'text-accent-success font-medium' : 'text-text-muted'}`}
                    >
                      {rule.test(password) ? '[V]' : '[X]'} {rule.label}
                    </li>
@@ -178,7 +178,7 @@ export default function RegisterPage() {
          </div>
 
          <div>
-           <label htmlFor="gestoria" className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1.5">
+           <label htmlFor="gestoria" className="block text-[10px] font-mono font-medium text-text-secondary  tracking-normal mb-1.5">
              Firma_Asignada
            </label>
            <select
@@ -200,16 +200,16 @@ export default function RegisterPage() {
          <button
            type="submit"
            disabled={loading}
-           className="w-full bg-text-primary text-bg-elevated font-mono text-sm font-bold uppercase tracking-widest py-3 border border-text-primary hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer disabled:opacity-50 mt-4"
+           className="w-full bg-text-primary text-bg-elevated font-mono text-sm font-medium  tracking-normal py-3 border border-text-primary hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer disabled:opacity-50 mt-4"
          >
            {loading ? 'EFECTUANDO...' : 'REGISTRAR OPERADOR'}
          </button>
        </form>
 
        <div className="mt-8 pt-6 border-t border-dashed border-border-light text-center">
-         <p className="font-mono text-[10px] tracking-widest text-text-secondary uppercase">
+         <p className="font-mono text-[10px] tracking-normal text-text-secondary ">
            ¿CREDENCIAL ACTIVA? <br />
-           <a href="/login" className="text-text-primary font-bold border-b border-text-primary hover:border-transparent transition-colors mt-2 inline-block">
+           <a href="/login" className="text-text-primary font-medium border-b border-text-primary hover:border-transparent transition-colors mt-2 inline-block">
              PORTAL DE ACCESO
            </a>
          </p>

@@ -42,7 +42,7 @@ export function CommandPalette({
       <Backdrop onClose={onClose} />
       <Command
         label="Paleta de comandos"
-        className="relative w-full max-w-xl border-[3px] border-border-heavy bg-bg-elevated shadow-[12px_12px_0_0_rgba(10,10,10,1)]"
+        className="relative w-full max-w-xl border-[3px] border-border-heavy bg-bg-elevated "
         onKeyDown={(e) => {
           if (e.key === 'Escape') {
             e.preventDefault()
@@ -53,10 +53,10 @@ export function CommandPalette({
         <Command.Input
           autoFocus
           placeholder="ESCRIBA UN COMANDO..."
-          className="w-full border-b-2 border-border-heavy bg-transparent p-4 font-mono text-sm uppercase text-text-primary placeholder-text-muted outline-none"
+          className="w-full border-b border-border-heavy bg-transparent p-4 font-mono text-sm  text-text-primary placeholder-text-muted outline-none"
         />
         <Command.List className="max-h-80 overflow-y-auto">
-          <Command.Empty className="p-4 font-mono text-[10px] font-bold uppercase tracking-widest text-text-secondary">
+          <Command.Empty className="p-4 font-mono text-[10px] font-medium  tracking-normal text-text-secondary">
             Sin resultados
           </Command.Empty>
           {actions.map((a) => (
@@ -67,7 +67,7 @@ export function CommandPalette({
                 onClose()
                 a.onSelect()
               }}
-              className="flex cursor-pointer items-center justify-between border-b border-border-light px-4 py-3 font-mono text-xs font-bold uppercase tracking-widest text-text-secondary data-[selected=true]:bg-bg-secondary data-[selected=true]:text-text-primary"
+              className="flex cursor-pointer items-center justify-between border-b border-border-light px-4 py-3 font-mono text-xs font-medium  tracking-normal text-text-secondary data-[selected=true]:bg-bg-secondary data-[selected=true]:text-text-primary"
             >
               <span>{a.label}</span>
               {a.hint && <span className="border border-border-light px-1.5 py-0.5 text-[10px] text-text-muted">{a.hint}</span>}
@@ -85,12 +85,12 @@ export function ShortcutOverlay({ open, onClose }: { open: boolean; onClose: () 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4" role="dialog" aria-label="Atajos de teclado">
       <Backdrop onClose={onClose} />
-      <div className="relative w-full max-w-md border-[3px] border-border-heavy bg-bg-elevated shadow-[12px_12px_0_0_rgba(10,10,10,1)]">
+      <div className="relative w-full max-w-md border-[3px] border-border-heavy bg-bg-elevated ">
         <div className="flex items-center justify-between border-b-[3px] border-border-heavy bg-bg-primary p-4">
-          <h2 className="font-serif text-2xl font-bold uppercase tracking-tight">Atajos de teclado</h2>
+          <h2 className="font-sans text-xl font-medium  tracking-tight">Atajos de teclado</h2>
           <button
             onClick={onClose}
-            className="cursor-pointer border-2 border-transparent px-2 font-mono text-xs font-bold uppercase hover:border-text-primary"
+            className="cursor-pointer border border-transparent px-2 font-mono text-xs font-medium  hover:border-text-primary"
           >
             Cerrar
           </button>
@@ -99,7 +99,7 @@ export function ShortcutOverlay({ open, onClose }: { open: boolean; onClose: () 
           {SHORTCUTS.map((s) => (
             <li key={s.keys} className="flex items-center justify-between gap-4 px-4 py-2">
               <span className="font-sans text-sm text-text-secondary">{s.label}</span>
-              <kbd className="whitespace-nowrap border border-border-heavy bg-bg-primary px-2 py-0.5 font-mono text-[10px] font-bold">
+              <kbd>
                 {s.keys}
               </kbd>
             </li>
