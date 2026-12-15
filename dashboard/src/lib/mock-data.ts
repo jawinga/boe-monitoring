@@ -22,6 +22,10 @@ export interface ClientMatch {
   regulatoryItemId: string
   regulatoryTitle: string
   requiredAction: string
+  impactSummary?: string | null
+  specificObligation?: string | null
+  nonComplianceRisk?: string | null
+  sourceUrl?: string | null
   deadline: string | null
   priority: Priority
   assignedTo: string

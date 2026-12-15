@@ -164,6 +164,24 @@ function MatchCard({
 
 // ─── Match Modal ──────────────────────────────────────────────────────────────
 
+function buildClientEmail(match: ClientMatch): string {
+  const parts = [
+    `Asunto: ${match.regulatoryTitle}`,
+    '',
+    'Estimado cliente:',
+    '',
+    `Le informamos de una novedad normativa que puede afectar a ${match.clientName}: ${match.regulatoryTitle}.`,
+  ]
+  if (match.impactSummary) parts.push('', match.impactSummary)
+  if (match.specificObligation) parts.push('', `Obligación: ${match.specificObligation}`)
+  if (match.requiredAction) parts.push('', `Qué haremos / qué necesitamos: ${match.requiredAction}`)
+  if (match.deadline) parts.push('', `Plazo: ${formatDate(match.deadline)}`)
+  if (match.nonComplianceRisk) parts.push('', `Riesgo de incumplimiento: ${match.nonComplianceRisk}`)
+  if (match.sourceUrl) parts.push('', `Más información: ${match.sourceUrl}`)
+  parts.push('', 'Quedamos a su disposición para cualquier consulta.', '', 'Un saludo.')
+  return parts.join('\n')
+}
+
 function MatchModal({
   match,
   onClose,
@@ -177,6 +195,18 @@ function MatchModal({
     document.body.style.overflow = 'hidden'
     return () => { document.body.style.overflow = 'auto' }
   }, [])
+
+  const [copied, setCopied] = useState(false)
+
+  async function copyEmail() {
+    try {
+      await navigator.clipboard.writeText(buildClientEmail(match))
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      // clipboard unavailable
+    }
+  }
 
   if (!match) return null
 
@@ -226,13 +256,34 @@ function MatchModal({
             </div>
           </div>
 
+          {match.impactSummary && (
+            <div className="mb-8">
+              <p className="font-mono text-[10px] uppercase tracking-widest text-text-secondary font-bold mb-4 border-b border-border-light pb-2">Por qué le afecta</p>
+              <p className="font-sans text-base leading-relaxed text-text-primary whitespace-pre-wrap">{match.impactSummary}</p>
+            </div>
+          )}
+
+          {match.specificObligation && (
+            <div className="mb-8">
+              <p className="font-mono text-[10px] uppercase tracking-widest text-text-secondary font-bold mb-4 border-b border-border-light pb-2">Obligación Específica</p>
+              <p className="font-sans text-base leading-relaxed text-text-primary whitespace-pre-wrap">{match.specificObligation}</p>
+            </div>
+          )}
+
           <div className="mb-8">
              <p className="font-mono text-[10px] uppercase tracking-widest text-text-secondary font-bold mb-4 border-b border-border-light pb-2">Normativa Aplicable</p>
              <div className="bg-bg-primary border-l-4 border-text-primary p-4">
                 <p className="font-sans text-lg font-bold mb-2 uppercase">{match.regulatoryTitle}</p>
-                <div className="flex gap-2">
-                  <span className="font-mono text-[10px] uppercase bg-bg-elevated border border-border-light px-2 py-1 font-bold tracking-widest">ID NORMA: {match.regulatoryItemId}</span>
-                </div>
+                {match.sourceUrl && (
+                  <a
+                    href={match.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-mono text-[10px] uppercase font-bold tracking-widest underline hover:text-text-secondary"
+                  >
+                    Ver en boe.es ↗
+                  </a>
+                )}
              </div>
           </div>
 
@@ -242,6 +293,13 @@ function MatchModal({
                {match.requiredAction}
              </p>
           </div>
+
+          {match.nonComplianceRisk && (
+            <div className="mt-8">
+              <p className="font-mono text-[10px] uppercase tracking-widest text-accent-danger font-bold mb-4 border-b border-border-light pb-2">Riesgo de Incumplimiento</p>
+              <p className="font-sans text-base leading-relaxed text-text-primary whitespace-pre-wrap">{match.nonComplianceRisk}</p>
+            </div>
+          )}
         </div>
 
         {/* Footer */}
@@ -253,6 +311,12 @@ function MatchModal({
                // Wait we could close if we want, but better keep it open maybe
              }} />
            </div>
+           <button
+             onClick={copyEmail}
+             className="font-mono text-[10px] uppercase font-bold tracking-widest px-3 py-2 border-2 border-border-heavy bg-text-primary text-bg-elevated cursor-pointer hover:bg-bg-elevated hover:text-text-primary transition-colors"
+           >
+             {copied ? 'Copiado ✓' : 'Copiar correo para el cliente'}
+           </button>
         </div>
       </div>
     </div>
