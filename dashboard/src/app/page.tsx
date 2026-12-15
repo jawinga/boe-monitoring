@@ -1,9 +1,12 @@
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import Navbar from '@/components/Navbar'
 import StatsRow from '@/components/StatsRow'
 import UrgentBanner from '@/components/UrgentBanner'
 import TeamActions from '@/components/TeamActions'
 import RegulatoryHighlights from '@/components/RegulatoryHighlights'
+import Onboarding from '@/components/Onboarding'
+import { fetchClients } from '@/lib/queries'
 import Footer from '@/components/Footer'
 import { fetchStats, fetchRegulatoryItems, fetchMatches } from '@/lib/queries'
 import { getAuthUser } from '@/lib/auth'
@@ -12,10 +15,11 @@ export default async function Home() {
   const user = await getAuthUser()
   if (!user) redirect('/login')
 
-  const [stats, regulatoryItems, matches] = await Promise.all([
+  const [stats, regulatoryItems, matches, clients] = await Promise.all([
     fetchStats(user.gestoriaId),
     fetchRegulatoryItems(),
     fetchMatches(user.gestoriaId),
+    fetchClients(user.gestoriaId),
   ])
 
   const today = new Date()
@@ -27,7 +31,7 @@ export default async function Home() {
   })
 
   return (
-    <main className="min-h-screen border-t-[8px] border-border-heavy">
+    <main id="main-content" className="min-h-screen border-t-[8px] border-border-heavy">
       <Navbar user={{ email: user.email, fullName: user.fullName, role: user.role }} />
 
       <div className="mx-auto max-w-[1200px] px-6 py-12">
@@ -42,13 +46,22 @@ export default async function Home() {
               </h1>
             </div>
             
-            <div className="text-right font-mono text-sm uppercase text-text-secondary md:max-w-[250px]">
+            <div className="text-right font-mono text-sm uppercase text-text-secondary md:max-w-none">
               <p className="border-l border-border-light pl-4 py-1">
-                {stats.boeItemsToday} disposiciones / <span className="font-bold text-text-primary">{stats.pendingActions} acciones req.</span> 
+                <span className="block">{stats.boeItemsToday} {stats.boeItemsToday === 1 ? 'disposición' : 'disposiciones'}</span>
+                <span className="block font-bold text-text-primary">{stats.pendingActions} {stats.pendingActions === 1 ? 'acción pendiente' : 'acciones pendientes'}</span>
               </p>
+              <Link
+                href="/matches?status=pendiente"
+                className="mt-4 inline-block border-2 border-border-heavy bg-text-primary px-4 py-2 font-mono text-xs font-bold uppercase tracking-widest text-bg-elevated transition-colors hover:bg-bg-elevated hover:text-text-primary"
+              >
+                Revisar pendientes
+              </Link>
             </div>
           </div>
         </header>
+
+        {clients.length === 0 && <Onboarding />}
 
         <div className="mb-8">
           <UrgentBanner matches={matches} />

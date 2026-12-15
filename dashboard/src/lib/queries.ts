@@ -96,59 +96,265 @@ export async function fetchRegulatoryItems(date?: string): Promise<RegulatoryIte
 // Client Matches
 // ---------------------------------------------------------------------------
 
-export async function fetchMatches(
-  gestoriaId: string,
+export interface MatchPageOptions {
   status?: string
-): Promise<ClientMatch[]> {
-  if (!sql) return CLIENT_MATCHES
+  priority?: string
+  search?: string | null
+  /** Only matches for this regulatory item (uuid) */
+  regulationId?: string | null
+  /** Only matches assigned to one of these names/emails (case-insensitive) */
+  assignees?: string[]
+  /** Only open matches whose deadline has passed */
+  overdueOnly?: boolean
+  /** Hide completed and discarded matches */
+  openOnly?: boolean
+  sort?: MatchSortKey
+  dir?: 'asc' | 'desc'
+  offset?: number
+  limit?: number
+}
+
+export const MATCH_SORT_KEYS = ['priority', 'client', 'deadline', 'assigned', 'status'] as const
+export type MatchSortKey = (typeof MATCH_SORT_KEYS)[number]
+
+export interface MatchPage {
+  items: ClientMatch[]
+  total: number
+  counts: { pendiente: number; en_curso: number; completada: number; descartada: number; overdue: number }
+}
+
+const PRIORITY_RANK: Record<string, number> = { alta: 0, media: 1, baja: 2, informativa: 3 }
+
+function inMemoryMatches(opts: MatchPageOptions): MatchPage {
+  const today = new Date().toISOString().slice(0, 10)
+  const term = opts.search?.toLowerCase()
+  const assignees = opts.assignees?.map((a) => a.trim().toLowerCase())
+  const base = CLIENT_MATCHES.filter(
+    (m) =>
+      (!opts.regulationId || m.regulatoryItemId === opts.regulationId) &&
+      (!assignees || assignees.includes(m.assignedTo.trim().toLowerCase())) &&
+      (!opts.openOnly || (m.status !== 'completada' && m.status !== 'descartada')) &&
+      (!term ||
+      [m.clientName, m.clientCIF, m.regulatoryTitle, m.requiredAction, m.assignedTo].some((f) =>
+        f.toLowerCase().includes(term),
+      )),
+  )
+  const counts = {
+    pendiente: base.filter((m) => m.status === 'pendiente').length,
+    en_curso: base.filter((m) => m.status === 'en_curso').length,
+    completada: base.filter((m) => m.status === 'completada').length,
+    descartada: base.filter((m) => m.status === 'descartada').length,
+    overdue: base.filter(
+      (m) => m.deadline && m.deadline < today && m.status !== 'completada' && m.status !== 'descartada',
+    ).length,
+  }
+  const rows = base.filter(
+    (m) =>
+      (!opts.status || m.status === opts.status) &&
+      (!opts.priority || m.priority === opts.priority) &&
+      (!opts.overdueOnly || (!!m.deadline && m.deadline < today && m.status !== 'completada' && m.status !== 'descartada')),
+  )
+  const dir = opts.dir === 'desc' ? -1 : 1
+  const key = opts.sort ?? 'priority'
+  rows.sort((a, b) => {
+    switch (key) {
+      case 'client': return dir * a.clientName.localeCompare(b.clientName)
+      case 'assigned': return dir * a.assignedTo.localeCompare(b.assignedTo)
+      case 'status': return dir * a.status.localeCompare(b.status)
+      case 'deadline': return dir * (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999')
+      default: return dir * ((PRIORITY_RANK[a.priority] ?? 3) - (PRIORITY_RANK[b.priority] ?? 3))
+    }
+  })
+  const offset = opts.offset ?? 0
+  return { items: rows.slice(offset, offset + (opts.limit ?? 50)), total: rows.length, counts }
+}
+
+export async function fetchMatchesPage(
+  gestoriaId: string,
+  opts: MatchPageOptions = {},
+): Promise<MatchPage> {
+  if (!sql) return inMemoryMatches(opts)
 
   try {
-    const rows = await sql`
-      SELECT
-        m.id,
-        c.name   AS client_name,
-        c.cif    AS client_cif,
-        m.regulatory_item_id,
-        ri.title AS regulatory_title,
-        m.required_action,
-        m.deadline,
-        m.priority,
-        m.assigned_to,
-        m.status
-      FROM matches m
-      JOIN clients c ON c.id = m.client_id
-      JOIN regulatory_items ri ON ri.id = m.regulatory_item_id
-      WHERE
-        m.gestoria_id = ${gestoriaId}
-        AND (${status ?? null}::text IS NULL OR m.status = ${status ?? null})
-      ORDER BY
-        CASE m.priority
-          WHEN 'alta' THEN 0
-          WHEN 'media' THEN 1
-          WHEN 'baja' THEN 2
-          ELSE 3
-        END,
-        m.deadline ASC NULLS LAST
-    `
+    const status = opts.status ?? null
+    const priority = opts.priority ?? null
+    const search = opts.search ? `%${opts.search.replace(/[\\%_]/g, '\\$&')}%` : null
+    const limit = opts.limit ?? 50
+    const offset = opts.offset ?? 0
+    const dirSql = opts.dir === 'desc' ? sql`DESC` : sql`ASC`
 
-    if (rows.length === 0) return []
+    const orderBy = (() => {
+      switch (opts.sort) {
+        case 'client': return sql`c.name ${dirSql}`
+        case 'assigned': return sql`m.assigned_to ${dirSql}`
+        case 'status': return sql`m.status ${dirSql}`
+        case 'deadline': return sql`m.deadline ${dirSql} NULLS LAST`
+        default:
+          return sql`CASE m.priority WHEN 'alta' THEN 0 WHEN 'media' THEN 1 WHEN 'baja' THEN 2 ELSE 3 END ${dirSql}, m.deadline ASC NULLS LAST`
+      }
+    })()
 
-    return rows.map((row) => ({
-      id: row.id,
-      clientName: row.client_name,
-      clientCIF: row.client_cif,
-      regulatoryItemId: row.regulatory_item_id,
-      regulatoryTitle: row.regulatory_title ?? '',
-      requiredAction: row.required_action ?? '',
-      deadline: row.deadline?.toISOString?.().slice(0, 10) ?? null,
-      priority: row.priority ?? 'informativa',
-      assignedTo: row.assigned_to ?? '',
-      status: row.status ?? 'pendiente',
-    }))
+    const searchFilter = sql`(
+      ${search}::text IS NULL
+      OR c.name ILIKE ${search} OR c.cif ILIKE ${search}
+      OR ri.title ILIKE ${search} OR m.required_action ILIKE ${search}
+      OR m.assigned_to ILIKE ${search}
+    )`
+    const notSnoozed = sql`(m.snoozed_until IS NULL OR m.snoozed_until <= CURRENT_DATE)`
+    const regulationId = opts.regulationId ?? null
+    const assignees = opts.assignees?.length ? opts.assignees.map((a) => a.trim().toLowerCase()) : null
+    const overdueOnly = opts.overdueOnly ?? false
+    const openOnly = opts.openOnly ?? false
+    // Scope filters apply to the page, the total and the per-status counts
+    const scopeFilter = sql`(${regulationId}::uuid IS NULL OR m.regulatory_item_id = ${regulationId}::uuid)
+      AND (${assignees}::text[] IS NULL OR lower(trim(m.assigned_to)) = ANY(${assignees}::text[]))
+      AND (${openOnly}::boolean IS FALSE OR m.status NOT IN ('completada','descartada'))`
+    const overdueFilter = sql`(${overdueOnly}::boolean IS FALSE
+      OR (m.deadline < CURRENT_DATE AND m.status NOT IN ('completada','descartada')))`
+
+    const [rows, totals] = await Promise.all([
+      sql`
+        SELECT m.id, c.name AS client_name, c.cif AS client_cif, m.regulatory_item_id,
+               ri.title AS regulatory_title, m.required_action, m.impact_summary,
+               ri.full_text_url AS source_url, m.deadline, m.priority,
+               m.assigned_to, m.status
+        FROM matches m
+        JOIN clients c ON c.id = m.client_id
+        JOIN regulatory_items ri ON ri.id = m.regulatory_item_id
+        WHERE m.gestoria_id = ${gestoriaId} AND ${notSnoozed} AND ${searchFilter} AND ${scopeFilter}
+          AND (${status}::text IS NULL OR m.status = ${status})
+          AND (${priority}::text IS NULL OR m.priority = ${priority})
+          AND ${overdueFilter}
+        ORDER BY ${orderBy}, m.id
+        LIMIT ${limit} OFFSET ${offset}
+      `,
+      sql`
+        SELECT
+          COUNT(*) FILTER (WHERE (${status}::text IS NULL OR m.status = ${status})
+                           AND (${priority}::text IS NULL OR m.priority = ${priority})
+                           AND ${overdueFilter})::int AS total,
+          COUNT(*) FILTER (WHERE m.status = 'pendiente')::int  AS pendiente,
+          COUNT(*) FILTER (WHERE m.status = 'en_curso')::int   AS en_curso,
+          COUNT(*) FILTER (WHERE m.status = 'completada')::int AS completada,
+          COUNT(*) FILTER (WHERE m.status = 'descartada')::int AS descartada,
+          COUNT(*) FILTER (WHERE m.deadline < CURRENT_DATE
+                           AND m.status NOT IN ('completada','descartada'))::int AS overdue
+        FROM matches m
+        JOIN clients c ON c.id = m.client_id
+        JOIN regulatory_items ri ON ri.id = m.regulatory_item_id
+        WHERE m.gestoria_id = ${gestoriaId} AND ${notSnoozed} AND ${searchFilter} AND ${scopeFilter}
+      `,
+    ])
+
+    const t = totals[0]
+    return {
+      items: rows.map((row) => ({
+        id: row.id,
+        clientName: row.client_name,
+        clientCIF: row.client_cif,
+        regulatoryItemId: row.regulatory_item_id,
+        regulatoryTitle: row.regulatory_title ?? '',
+        requiredAction: row.required_action ?? '',
+        impactSummary: row.impact_summary ?? null,
+        sourceUrl: row.source_url ?? null,
+        deadline: row.deadline?.toISOString?.().slice(0, 10) ?? null,
+        priority: row.priority ?? 'informativa',
+        assignedTo: row.assigned_to ?? '',
+        status: row.status ?? 'pendiente',
+      })),
+      total: t?.total ?? 0,
+      counts: {
+        pendiente: t?.pendiente ?? 0,
+        en_curso: t?.en_curso ?? 0,
+        completada: t?.completada ?? 0,
+        descartada: t?.descartada ?? 0,
+        overdue: t?.overdue ?? 0,
+      },
+    }
   } catch (error) {
-    console.error('[queries] fetchMatches failed, falling back to mock data:', error)
-    return CLIENT_MATCHES
+    console.error('[queries] fetchMatchesPage failed, falling back to mock data:', error)
+    return inMemoryMatches(opts)
   }
+}
+
+// ---------------------------------------------------------------------------
+// Aggregate stats (workload per client, affected clients per regulation)
+// ---------------------------------------------------------------------------
+
+export interface ClientWorkload {
+  open: number
+  overdue: number
+  nextDeadline: string | null
+}
+
+export interface MatchStats {
+  /** Keyed by upper-cased client CIF */
+  byClient: Record<string, ClientWorkload>
+  /** Distinct clients affected, keyed by regulatory item id */
+  affectedByRegulation: Record<string, number>
+}
+
+function inMemoryStats(): MatchStats {
+  const today = new Date().toISOString().slice(0, 10)
+  const byClient: Record<string, ClientWorkload> = {}
+  const clientsByReg: Record<string, Set<string>> = {}
+  for (const m of CLIENT_MATCHES) {
+    const cif = m.clientCIF.toUpperCase()
+    if (m.status !== 'descartada') (clientsByReg[m.regulatoryItemId] ??= new Set()).add(cif)
+    if (m.status === 'completada' || m.status === 'descartada') continue
+    const w = (byClient[cif] ??= { open: 0, overdue: 0, nextDeadline: null })
+    w.open += 1
+    if (m.deadline) {
+      if (m.deadline < today) w.overdue += 1
+      if (!w.nextDeadline || m.deadline < w.nextDeadline) w.nextDeadline = m.deadline
+    }
+  }
+  return {
+    byClient,
+    affectedByRegulation: Object.fromEntries(Object.entries(clientsByReg).map(([k, v]) => [k, v.size])),
+  }
+}
+
+export async function fetchMatchStats(gestoriaId: string): Promise<MatchStats> {
+  if (!sql) return inMemoryStats()
+
+  try {
+    const [clientRows, regRows] = await Promise.all([
+      sql`
+        SELECT upper(c.cif) AS cif,
+               COUNT(*)::int AS open,
+               COUNT(*) FILTER (WHERE m.deadline < CURRENT_DATE)::int AS overdue,
+               MIN(m.deadline) AS next_deadline
+        FROM matches m
+        JOIN clients c ON c.id = m.client_id
+        WHERE m.gestoria_id = ${gestoriaId} AND m.status NOT IN ('completada','descartada')
+        GROUP BY upper(c.cif)
+      `,
+      sql`
+        SELECT m.regulatory_item_id AS id, COUNT(DISTINCT m.client_id)::int AS affected
+        FROM matches m
+        WHERE m.gestoria_id = ${gestoriaId} AND m.status <> 'descartada'
+        GROUP BY m.regulatory_item_id
+      `,
+    ])
+    return {
+      byClient: Object.fromEntries(
+        clientRows.map((r) => [
+          r.cif,
+          { open: r.open, overdue: r.overdue, nextDeadline: r.next_deadline?.toISOString?.().slice(0, 10) ?? null },
+        ]),
+      ),
+      affectedByRegulation: Object.fromEntries(regRows.map((r) => [r.id, r.affected])),
+    }
+  } catch (error) {
+    console.error('[queries] fetchMatchStats failed, falling back to mock data:', error)
+    return inMemoryStats()
+  }
+}
+
+export async function fetchMatches(gestoriaId: string, status?: string): Promise<ClientMatch[]> {
+  const page = await fetchMatchesPage(gestoriaId, { status, limit: 10000 })
+  return page.items
 }
 
 // ---------------------------------------------------------------------------
@@ -168,12 +374,13 @@ export async function fetchStats(gestoriaId: string): Promise<DashboardStats> {
     endOfWeek.setDate(now.getDate() + (7 - dayOfWeek))
     const endOfWeekStr = endOfWeek.toISOString().slice(0, 10)
 
-    const [boeItems, activeMatches, pendingActions, dueThisWeek, overdue] = await Promise.all([
+    const [boeItems, activeMatches, pendingActions, dueThisWeek, overdue, lastSync] = await Promise.all([
       sql`SELECT COUNT(*)::int AS count FROM regulatory_items WHERE publication_date = ${today}`,
       sql`SELECT COUNT(*)::int AS count FROM matches WHERE gestoria_id = ${gestoriaId} AND status IN ('pendiente', 'en_curso')`,
       sql`SELECT COUNT(*)::int AS count FROM matches WHERE gestoria_id = ${gestoriaId} AND status = 'pendiente'`,
       sql`SELECT COUNT(*)::int AS count FROM matches WHERE gestoria_id = ${gestoriaId} AND status IN ('pendiente', 'en_curso') AND deadline BETWEEN ${today} AND ${endOfWeekStr}`,
       sql`SELECT COUNT(*)::int AS count FROM matches WHERE gestoria_id = ${gestoriaId} AND status IN ('pendiente', 'en_curso') AND deadline < ${today}`,
+      sql`SELECT MAX(created_at) AS last_sync FROM regulatory_items`,
     ])
 
     const result: DashboardStats = {
@@ -182,6 +389,7 @@ export async function fetchStats(gestoriaId: string): Promise<DashboardStats> {
       pendingActions: pendingActions[0]?.count ?? 0,
       dueThisWeek: dueThisWeek[0]?.count ?? 0,
       overdueCount: overdue[0]?.count ?? 0,
+      lastSyncAt: lastSync[0]?.last_sync?.toISOString?.() ?? null,
     }
 
     return result
@@ -232,8 +440,16 @@ export interface ClientProfile {
   numEmployees: number
 }
 
+const MOCK_CLIENTS: ClientProfile[] = [
+  { id: 'c1', gestoriaId: 'mock', cif: 'B12345678', name: 'Talleres García S.L.', cnaeCodes: ['4520'], taxRegime: 'general', entityType: 'SL', provincia: 'Madrid', comunidad: 'Comunidad de Madrid', convenioColectivo: 'Metal', numEmployees: 12 },
+  { id: 'c2', gestoriaId: 'mock', cif: 'B87654321', name: 'Restaurante El Patio S.L.', cnaeCodes: ['5610'], taxRegime: 'general', entityType: 'SL', provincia: 'Sevilla', comunidad: 'Andalucía', convenioColectivo: 'Hostelería', numEmployees: 8 },
+  { id: 'c3', gestoriaId: 'mock', cif: 'A11223344', name: 'Consultoría Técnica S.A.', cnaeCodes: ['7022'], taxRegime: 'general', entityType: 'SA', provincia: 'Barcelona', comunidad: 'Cataluña', convenioColectivo: 'Oficinas y despachos', numEmployees: 35 },
+  { id: 'c4', gestoriaId: 'mock', cif: 'B55667788', name: 'Clínica Dental Pérez', cnaeCodes: ['8623'], taxRegime: 'general', entityType: 'SL', provincia: 'Valencia', comunidad: 'Comunitat Valenciana', convenioColectivo: 'Sanidad privada', numEmployees: 6 },
+  { id: 'c5', gestoriaId: 'mock', cif: 'B99001122', name: 'Transportes Norte S.L.', cnaeCodes: ['4941'], taxRegime: 'general', entityType: 'SL', provincia: 'Bizkaia', comunidad: 'País Vasco', convenioColectivo: 'Transporte de mercancías', numEmployees: 22 },
+]
+
 export async function fetchClients(gestoriaId: string): Promise<ClientProfile[]> {
-  if (!sql) return []
+  if (!sql) return MOCK_CLIENTS
 
   try {
     const rows = await sql`
@@ -268,8 +484,8 @@ export async function fetchClients(gestoriaId: string): Promise<ClientProfile[]>
       numEmployees: row.num_employees ?? 0,
     }))
   } catch (error) {
-    console.error('[queries] fetchClients failed:', error)
-    return []
+    console.error('[queries] fetchClients failed, falling back to mock data:', error)
+    return MOCK_CLIENTS
   }
 }
 
@@ -399,4 +615,69 @@ export async function updateMatchStatus(
     RETURNING id
   `
   return rows.length > 0
+}
+
+// ---------------------------------------------------------------------------
+// Bulk match updates
+// ---------------------------------------------------------------------------
+
+export type BulkMatchChange =
+  | { action: 'status'; status: 'pendiente' | 'en_curso' | 'completada' | 'descartada' }
+  | { action: 'reassign'; assignedTo: string }
+  | { action: 'snooze'; until: string }
+
+/** Applies one change to many matches of a gestoría. Returns the number of rows updated. */
+export async function bulkUpdateMatches(
+  ids: string[],
+  gestoriaId: string,
+  change: BulkMatchChange,
+): Promise<number> {
+  if (!sql || ids.length === 0) return 0
+
+  const rows =
+    change.action === 'status'
+      ? await sql`UPDATE matches SET status = ${change.status}, updated_at = now()
+                  WHERE id = ANY(${ids}::uuid[]) AND gestoria_id = ${gestoriaId} RETURNING id`
+      : change.action === 'reassign'
+        ? await sql`UPDATE matches SET assigned_to = ${change.assignedTo}, updated_at = now()
+                    WHERE id = ANY(${ids}::uuid[]) AND gestoria_id = ${gestoriaId} RETURNING id`
+        : await sql`UPDATE matches SET snoozed_until = ${change.until}::date, updated_at = now()
+                    WHERE id = ANY(${ids}::uuid[]) AND gestoria_id = ${gestoriaId} RETURNING id`
+  return rows.length
+}
+
+/** Bulk insert for CSV import. Skips CIFs the gestoría already has. */
+export async function importClients(
+  gestoriaId: string,
+  inputs: ClientInput[],
+): Promise<{ created: number; skipped: number } | null> {
+  if (!sql) return null
+
+  const existing = await sql`SELECT cif FROM clients WHERE gestoria_id = ${gestoriaId}`
+  const seen = new Set(existing.map((r) => String(r.cif).toUpperCase()))
+  const fresh: ClientInput[] = []
+  for (const c of inputs) {
+    if (seen.has(c.cif)) continue
+    seen.add(c.cif)
+    fresh.push(c)
+  }
+
+  if (fresh.length > 0) {
+    await sql.begin(async (trx) => {
+      const tx = trx as unknown as NonNullable<typeof sql>
+      for (const c of fresh) {
+        await tx`
+          INSERT INTO clients (
+            gestoria_id, cif, name, cnae_codes, tax_regime, entity_type,
+            provincia, comunidad, convenio_colectivo, num_employees
+          ) VALUES (
+            ${gestoriaId}, ${c.cif}, ${c.name}, ${c.cnaeCodes}, ${c.taxRegime},
+            ${c.entityType}, ${c.provincia}, ${c.comunidad},
+            ${c.convenioColectivo}, ${c.numEmployees}
+          )
+        `
+      }
+    })
+  }
+  return { created: fresh.length, skipped: inputs.length - fresh.length }
 }

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import type { RegulatoryItem, Priority } from '@/lib/mock-data'
 import PriorityBadge from './PriorityBadge'
+import { boeUrl } from '@/lib/boe'
 
 function formatDate(iso: string | null): string {
   if (!iso) return ''
@@ -74,6 +75,16 @@ export default function RegulatoryHighlights({ items }: { items: RegulatoryItem[
               {/* Info Bottom */}
               <div className="mt-3 flex items-center justify-between">
                 <p className="font-mono text-[10px] bg-bg-elevated text-text-primary border border-border-heavy px-1">{item.boeRef}</p>
+                {boeUrl(item.boeRef) && (
+                  <a
+                    href={boeUrl(item.boeRef)!}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-mono text-[10px] uppercase tracking-widest font-bold text-text-primary border-b border-text-primary hover:text-accent-danger hover:border-accent-danger transition-colors"
+                  >
+                    Ver en BOE ↗
+                  </a>
+                )}
                 {item.affectedSectors.length > 0 && (
                   <div className="flex gap-1 overflow-hidden ml-4 justify-end">
                     {item.affectedSectors.slice(0, 2).map((sector) => (
@@ -108,7 +119,13 @@ export default function RegulatoryHighlights({ items }: { items: RegulatoryItem[
                 {otherItems.map((item) => (
                   <li key={item.id} className="py-3 group cursor-pointer">
                     <div className="flex justify-between items-start mb-1">
-                      <span className="font-mono text-[10px] uppercase text-text-secondary group-hover:text-text-primary">{item.boeRef}</span>
+                      <span className="font-mono text-[10px] uppercase text-text-secondary group-hover:text-text-primary">
+                        {boeUrl(item.boeRef) ? (
+                          <a href={boeUrl(item.boeRef)!} target="_blank" rel="noopener noreferrer" className="border-b border-border-light hover:border-text-primary">
+                            {item.boeRef} ↗
+                          </a>
+                        ) : item.boeRef}
+                      </span>
                       <PriorityBadge priority={item.priority} />
                     </div>
                     <p className="font-sans text-sm text-text-primary line-clamp-2">

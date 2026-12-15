@@ -33,11 +33,200 @@ interface ClientFormModalProps {
   client?: ClientProfile | null
   onClose: () => void
   onSaved: () => void
+  onDelete?: () => void
+}
+
+// ─── CNAE picker ─────────────────────────────────────────────────────────────
+
+interface CnaeEntry {
+  code: string // undotted, as stored on the client ("5611")
+  label: string
+  haystack: string // folded code + label for matching
+}
+
+const fold = (t: string) =>
+  t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+
+let cnaePromise: Promise<CnaeEntry[]> | null = null
+
+// Loads the official CNAE-2025 table (same XML the Python cnae_lookup parses)
+// and keeps only 4-digit clases, the level clients are matched on.
+function loadCnae(): Promise<CnaeEntry[]> {
+  if (!cnaePromise) {
+    cnaePromise = fetch('/cnae-nodes.xml')
+      .then((r) => {
+        if (!r.ok) throw new Error('cnae')
+        return r.text()
+      })
+      .then((xml) => {
+        const doc = new DOMParser().parseFromString(xml, 'text/html')
+        const out: CnaeEntry[] = []
+        doc.querySelectorAll('tr').forEach((tr) => {
+          const cells = tr.querySelectorAll('td')
+          if (cells.length < 5) return
+          const clase = (cells[2].textContent ?? '').trim()
+          const label = (cells[3].textContent ?? '').trim().replace(/\.$/, '')
+          if (!/^\d{2}\.\d{2}$/.test(clase)) return
+          const code = clase.replace('.', '')
+          out.push({ code, label, haystack: fold(`${code} ${clase} ${label}`) })
+        })
+        return out
+      })
+    cnaePromise.catch(() => {
+      cnaePromise = null
+    })
+  }
+  return cnaePromise
+}
+
+function CnaePicker({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
+  const [entries, setEntries] = useState<CnaeEntry[]>([])
+  const [failed, setFailed] = useState(false)
+  const [query, setQuery] = useState('')
+  const [open, setOpen] = useState(false)
+
+  useEffect(() => {
+    loadCnae().then(setEntries).catch(() => setFailed(true))
+  }, [])
+
+  const labels = new Map(entries.map((e) => [e.code, e.label]))
+
+  const results = (() => {
+    const terms = fold(query).split(/\s+/).filter(Boolean)
+    if (terms.length === 0) return []
+    return entries
+      .filter((e) => !value.includes(e.code) && terms.every((t) => e.haystack.includes(t)))
+      .slice(0, 8)
+  })()
+
+  function add(code: string) {
+    onChange([...value, code])
+    setQuery('')
+  }
+
+  function remove(code: string) {
+    onChange(value.filter((c) => c !== code))
+  }
+
+  // Free-typed codes must exist in the official table
+  const typed = query.replace('.', '').trim()
+  const invalidTyped = /^\d{4}$/.test(typed) && entries.length > 0 && !labels.has(typed)
+
+  return (
+    <div className="relative">
+      <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="cnae">
+        Actividad (CNAE)
+      </label>
+
+      {value.length > 0 && (
+        <ul className="flex flex-wrap gap-2 mb-2">
+          {value.map((code) => {
+            const label = labels.get(code)
+            const unknown = entries.length > 0 && !label
+            return (
+              <li
+                key={code}
+                title={label ?? (unknown ? 'Código no incluido en CNAE-2025' : undefined)}
+                className={`flex items-center gap-2 border px-2 py-1 font-mono text-[11px] ${
+                  unknown
+                    ? 'border-accent-warning bg-accent-warning-bg text-accent-warning'
+                    : 'border-border-heavy bg-bg-elevated text-text-primary'
+                }`}
+              >
+                <span className="font-bold">{code}</span>
+                {label && <span className="font-sans max-w-[16rem] truncate">{label}</span>}
+                {unknown && <span className="uppercase tracking-widest text-[9px]">Revisar</span>}
+                <button
+                  type="button"
+                  onClick={() => remove(code)}
+                  aria-label={`Quitar ${code}`}
+                  className="hover:text-accent-danger transition-colors cursor-pointer"
+                >
+                  ×
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+
+      <input
+        id="cnae"
+        type="text"
+        role="combobox"
+        aria-expanded={open && results.length > 0}
+        aria-controls="cnae-results"
+        autoComplete="off"
+        value={query}
+        onChange={(e) => {
+          setQuery(e.target.value)
+          setOpen(true)
+        }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault() // never submit the form from the picker
+            if (results.length > 0) add(results[0].code)
+          } else if (e.key === 'Escape' && open) {
+            e.stopPropagation()
+            setOpen(false)
+          }
+        }}
+        placeholder="Busca por actividad: hostelería, software, comercio…"
+        disabled={failed}
+        className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-sans text-sm text-text-primary outline-none transition-colors"
+      />
+
+      {open && results.length > 0 && (
+        <ul
+          id="cnae-results"
+          role="listbox"
+          className="absolute left-0 right-0 z-10 mt-1 max-h-56 overflow-y-auto border-2 border-border-heavy bg-bg-elevated"
+        >
+          {results.map((e) => (
+            <li key={e.code} role="option" aria-selected={false}>
+              <button
+                type="button"
+                onMouseDown={(ev) => ev.preventDefault()}
+                onClick={() => add(e.code)}
+                className="flex w-full items-baseline gap-3 px-3 py-2 text-left hover:bg-bg-secondary transition-colors cursor-pointer"
+              >
+                <span className="font-mono text-xs font-bold text-text-primary">{e.code}</span>
+                <span className="font-sans text-sm text-text-primary">{e.label}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {open && query.trim() && results.length === 0 && entries.length > 0 && (
+        <p className="mt-1 font-mono text-[9px] uppercase tracking-widest text-text-secondary">
+          Sin resultados. Prueba con otra palabra.
+        </p>
+      )}
+      {invalidTyped && (
+        <p className="mt-1 font-mono text-[9px] uppercase tracking-widest text-accent-danger">
+          El código {typed} no existe en CNAE-2025.
+        </p>
+      )}
+      {failed && (
+        <p className="mt-1 font-mono text-[9px] uppercase tracking-widest text-accent-danger">
+          No se pudo cargar el listado CNAE.
+        </p>
+      )}
+      {!failed && !invalidTyped && (
+        <p className="mt-1 font-mono text-[9px] uppercase tracking-widest text-text-secondary">
+          Escribe la actividad o el código y selecciona de la lista
+        </p>
+      )}
+    </div>
+  )
 }
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
-export default function ClientFormModal({ client, onClose, onSaved }: ClientFormModalProps) {
+export default function ClientFormModal({ client, onClose, onSaved, onDelete }: ClientFormModalProps) {
   const isEdit = !!client
   const dialogRef = useRef<HTMLDialogElement>(null)
 
@@ -53,7 +242,7 @@ export default function ClientFormModal({ client, onClose, onSaved }: ClientForm
   const [comunidad, setComunidad] = useState(client?.comunidad ?? '')
   const [convenioColectivo, setConvenioColectivo] = useState(client?.convenioColectivo ?? '')
   const [numEmployees, setNumEmployees] = useState(client?.numEmployees ?? 0)
-  const [cnaeInput, setCnaeInput] = useState(client?.cnaeCodes.join(', ') ?? '')
+  const [cnaeCodes, setCnaeCodes] = useState<string[]>(client?.cnaeCodes ?? [])
 
   useEffect(() => {
     dialogRef.current?.showModal()
@@ -67,11 +256,6 @@ export default function ClientFormModal({ client, onClose, onSaved }: ClientForm
     e.preventDefault()
     setSaving(true)
     setError(null)
-
-    const cnaeCodes = cnaeInput
-      .split(/[,;\s]+/)
-      .map((c) => c.trim())
-      .filter((c) => c.length > 0)
 
     const body = {
       ...(isEdit ? { id: client!.id } : {}),
@@ -253,24 +437,20 @@ export default function ClientFormModal({ client, onClose, onSaved }: ClientForm
             </div>
 
             {/* CNAE codes */}
-            <div>
-              <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="cnae">Códigos CNAE</label>
-              <input
-                id="cnae"
-                type="text"
-                value={cnaeInput}
-                onChange={(e) => setCnaeInput(e.target.value)}
-                placeholder="6200, 6900"
-                className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-mono text-sm text-text-primary outline-none transition-colors"
-              />
-              <p className="mt-1 font-mono text-[9px] uppercase tracking-widest text-text-secondary">
-                SEPARAR CON COMAS
-              </p>
-            </div>
+            <CnaePicker value={cnaeCodes} onChange={setCnaeCodes} />
           </form>
 
           {/* Footer */}
           <div className="flex items-center justify-end gap-4 px-6 py-4 border-t-2 border-border-heavy bg-bg-elevated">
+            {isEdit && onDelete && (
+              <button
+                type="button"
+                onClick={onDelete}
+                className="mr-auto font-mono text-xs uppercase tracking-widest font-bold text-accent-danger hover:underline transition-colors cursor-pointer"
+              >
+                Eliminar cliente
+              </button>
+            )}
             <button
               type="button"
               onClick={onClose}
@@ -288,7 +468,7 @@ export default function ClientFormModal({ client, onClose, onSaved }: ClientForm
               }}
               className="bg-text-primary text-bg-elevated font-mono text-xs font-bold uppercase tracking-widest px-6 py-3 border border-text-primary hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer disabled:opacity-50"
             >
-              {saving ? 'PROCESANDO...' : isEdit ? 'ACTUALIZAR DATOS' : 'CREAR EXPEDIENTE'}
+              {saving ? 'PROCESANDO...' : isEdit ? 'ACTUALIZAR DATOS' : 'Guardar cliente'}
             </button>
           </div>
         </div>
