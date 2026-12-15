@@ -29,6 +29,10 @@ export interface ClientMatch {
   regulatoryItemId: string
   regulatoryTitle: string
   requiredAction: string
+  impactSummary?: string | null
+  specificObligation?: string | null
+  nonComplianceRisk?: string | null
+  sourceUrl?: string | null
   deadline: string | null
   priority: Priority
   assignedTo: string
@@ -41,6 +45,8 @@ export interface DashboardStats {
   pendingActions: number
   dueThisWeek: number
   overdueCount: number
+  /** ISO timestamp of the latest ingested regulatory item; null if unknown. */
+  lastSyncAt: string | null
 }
 
 export const STATS: DashboardStats = {
@@ -49,6 +55,7 @@ export const STATS: DashboardStats = {
   pendingActions: 12,
   dueThisWeek: 3,
   overdueCount: 0,
+  lastSyncAt: null,
 }
 
 export const REGULATORY_ITEMS: RegulatoryItem[] = [
