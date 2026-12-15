@@ -6,6 +6,7 @@ import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import ClientFormModal from '@/components/ClientFormModal'
 import type { ClientProfile } from '@/lib/queries'
+import type { ClientMatch } from '@/lib/mock-data'
 
 // ─── Entity type label ────────────────────────────────────────────────────────
 
@@ -34,6 +35,55 @@ const REGIME_LABELS: Record<string, string> = {
 function regimeLabel(regime: string | null): string {
   if (!regime) return '—'
   return REGIME_LABELS[regime] ?? regime
+}
+
+// ─── Workload ─────────────────────────────────────────────────────────────────
+
+interface Workload {
+  open: number
+  overdue: number
+  nextDeadline: string | null
+}
+
+const TODAY = new Date()
+TODAY.setHours(0, 0, 0, 0)
+
+function computeWorkloads(matches: ClientMatch[]): Record<string, Workload> {
+  const out: Record<string, Workload> = {}
+  for (const m of matches) {
+    if (m.status === 'completada' || m.status === 'descartada') continue
+    const w = (out[m.clientCIF.toUpperCase()] ??= { open: 0, overdue: 0, nextDeadline: null })
+    w.open += 1
+    if (m.deadline) {
+      if (new Date(m.deadline) < TODAY) w.overdue += 1
+      if (!w.nextDeadline || m.deadline < w.nextDeadline) w.nextDeadline = m.deadline
+    }
+  }
+  return out
+}
+
+function formatShortDate(iso: string): string {
+  return new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '')
+}
+
+function WorkloadBadge({ workload }: { workload?: Workload }) {
+  if (!workload || workload.open === 0) {
+    return (
+      <span className="font-mono text-[10px] uppercase font-bold tracking-widest text-text-muted border border-border-light border-dashed px-2 py-1">
+        Sin acciones
+      </span>
+    )
+  }
+  const label = `${workload.open} ${workload.open === 1 ? 'acción' : 'acciones'}`
+  const due = workload.nextDeadline ? ` · vence ${formatShortDate(workload.nextDeadline)}` : ''
+  return (
+    <span
+      className={`font-mono text-[10px] uppercase font-bold tracking-widest px-2 py-1 border ${workload.overdue > 0 ? 'bg-accent-danger text-bg-elevated border-accent-danger' : 'bg-bg-primary text-text-primary border-border-heavy'}`}
+    >
+      {label}{due}
+      {workload.overdue > 0 && ` · ${workload.overdue} vencida${workload.overdue === 1 ? '' : 's'}`}
+    </span>
+  )
 }
 
 // ─── Avatar ───────────────────────────────────────────────────────────────────
@@ -108,10 +158,12 @@ function DeleteConfirm({
 
 function ClientCard({
   client,
+  workload,
   onEdit,
   onDelete,
 }: {
   client: ClientProfile
+  workload?: Workload
   onEdit: () => void
   onDelete: () => void
 }) {
@@ -127,6 +179,10 @@ function ClientCard({
             </h3>
             <p className="font-mono text-sm border-b border-border-light inline-block pb-px mt-1">{client.cif}</p>
           </div>
+        </div>
+
+        <div className="mb-4">
+          <WorkloadBadge workload={workload} />
         </div>
 
         {/* Details grid */}
@@ -222,6 +278,8 @@ export default function ClientsPage() {
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [entityFilter, setEntityFilter] = useState<string>('all')
+  const [overdueOnly, setOverdueOnly] = useState(false)
+  const [workloads, setWorkloads] = useState<Record<string, Workload>>({})
 
   // Modal state
   const [showForm, setShowForm] = useState(false)
@@ -251,6 +309,16 @@ export default function ClientsPage() {
     loadClients()
   }, [loadClients])
 
+  useEffect(() => {
+    fetch('/api/matches')
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => {
+        const list: ClientMatch[] = Array.isArray(data) ? data : data.matches ?? []
+        setWorkloads(computeWorkloads(list))
+      })
+      .catch(() => {})
+  }, [])
+
   // Filtering
   const filtered = clients.filter((c) => {
     const matchesSearch =
@@ -262,8 +330,12 @@ export default function ClientsPage() {
 
     const matchesEntity = entityFilter === 'all' || (c.entityType ?? 'otros') === entityFilter
 
-    return matchesSearch && matchesEntity
+    const matchesOverdue = !overdueOnly || (workloads[c.cif.toUpperCase()]?.overdue ?? 0) > 0
+
+    return matchesSearch && matchesEntity && matchesOverdue
   })
+
+  const overdueClients = clients.filter((c) => (workloads[c.cif.toUpperCase()]?.overdue ?? 0) > 0).length
 
   // Entity type counts for filter pills
   const typeCount: Record<string, number> = {}
@@ -359,6 +431,13 @@ export default function ClientsPage() {
               >
                 Todos ({clients.length})
               </button>
+              <button
+                onClick={() => setOverdueOnly((v) => !v)}
+                aria-pressed={overdueOnly}
+                className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${overdueOnly ? 'bg-accent-danger text-bg-elevated border-accent-danger' : 'border-accent-danger text-accent-danger hover:bg-accent-danger hover:text-bg-elevated'}`}
+              >
+                Con vencidas ({overdueClients})
+              </button>
               {Object.entries(typeCount).map(([type, count]) => (
                 <button 
                   key={type} 
@@ -391,6 +470,7 @@ export default function ClientsPage() {
               <ClientCard
                 key={client.id}
                 client={client}
+                workload={workloads[client.cif.toUpperCase()]}
                 onEdit={() => handleEdit(client)}
                 onDelete={() => setDeletingClient(client)}
               />

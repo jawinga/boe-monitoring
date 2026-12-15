@@ -269,6 +269,12 @@ export default function MatchesPage() {
   const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>('all')
   const [search, setSearch] = useState('')
   const [selectedMatch, setSelectedMatch] = useState<ClientMatch | null>(null)
+  const [regulationFilter, setRegulationFilter] = useState<string | null>(null)
+
+  // Optional ?regulation=<id> deep link from the archive
+  useEffect(() => {
+    setRegulationFilter(new URLSearchParams(window.location.search).get('regulation'))
+  }, [])
 
   const loadMatches = useCallback(async () => {
     try {
@@ -324,7 +330,9 @@ export default function MatchesPage() {
       m.requiredAction.toLowerCase().includes(search.toLowerCase()) ||
       m.assignedTo.toLowerCase().includes(search.toLowerCase())
 
-    return statusOk && priorityOk && searchOk
+    const regulationOk = !regulationFilter || m.regulatoryItemId === regulationFilter
+
+    return statusOk && priorityOk && searchOk && regulationOk
   })
 
   // Counts
@@ -363,6 +371,24 @@ export default function MatchesPage() {
              )}
           </div>
         </header>
+
+        {regulationFilter && (
+          <div className="mb-6 flex items-center gap-4 border border-border-heavy bg-bg-elevated p-3 font-mono text-[10px] uppercase font-bold tracking-widest">
+            <span className="text-text-secondary">Filtrado por normativa:</span>
+            <span className="text-text-primary truncate">
+              {matches.find((m) => m.regulatoryItemId === regulationFilter)?.regulatoryTitle ?? regulationFilter}
+            </span>
+            <button
+              onClick={() => {
+                setRegulationFilter(null)
+                window.history.replaceState(null, '', '/matches')
+              }}
+              className="ml-auto border border-border-light px-2 py-1 text-text-secondary hover:border-text-primary hover:text-text-primary transition-colors cursor-pointer"
+            >
+              Quitar ✕
+            </button>
+          </div>
+        )}
 
         {/* Search & Filters */}
         <div className="mb-10 p-4 border border-border-heavy bg-bg-elevated gap-6 flex flex-col xl:flex-row xl:items-center justify-between">

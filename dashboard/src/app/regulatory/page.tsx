@@ -2,10 +2,11 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import PriorityBadge from '@/components/PriorityBadge'
-import type { RegulatoryItem } from '@/lib/mock-data'
+import type { RegulatoryItem, ClientMatch } from '@/lib/mock-data'
 
 // ─── Section styles ──────────────────────────────────────────────────────────
 
@@ -45,14 +46,26 @@ function toISODate(date: Date): string {
 
 // ─── Regulatory card ─────────────────────────────────────────────────────────
 
-function RegulatoryCard({ item }: { item: RegulatoryItem }) {
+function RegulatoryCard({ item, affectedCount }: { item: RegulatoryItem; affectedCount: number }) {
   return (
     <div className="border-[2px] border-border-heavy bg-bg-elevated transition-transform hover:-translate-y-1 relative shadow-[6px_6px_0_0_rgba(10,10,10,1)]">
       <div className="p-6">
         {/* Header row */}
         <div className="mb-4 flex flex-wrap items-center gap-3">
           <SectionBadge section={item.section} />
-          <span className="font-mono text-sm font-bold border-b-2 border-border-light">{item.boeRef}</span>
+          {item.boeRef ? (
+            <a
+              href={`https://www.boe.es/diario_boe/txt.php?id=${encodeURIComponent(item.boeRef)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Ver en boe.es"
+              className="font-mono text-sm font-bold border-b-2 border-border-light hover:border-text-primary transition-colors"
+            >
+              {item.boeRef} ↗
+            </a>
+          ) : (
+            <span className="font-mono text-sm font-bold border-b-2 border-border-light">—</span>
+          )}
           <span className="ml-auto">
             <PriorityBadge priority={item.priority} />
           </span>
@@ -72,6 +85,20 @@ function RegulatoryCard({ item }: { item: RegulatoryItem }) {
             {item.aiSummary}
           </p>
         )}
+
+        {/* Affected clients */}
+        <div className="font-mono text-[10px] uppercase font-bold tracking-widest">
+          {affectedCount > 0 ? (
+            <Link
+              href={`/matches?regulation=${encodeURIComponent(item.id)}`}
+              className="inline-block border border-text-primary bg-text-primary text-bg-elevated px-3 py-1.5 hover:bg-bg-elevated hover:text-text-primary transition-colors"
+            >
+              {affectedCount} {affectedCount === 1 ? 'cliente afectado' : 'clientes afectados'} →
+            </Link>
+          ) : (
+            <span className="text-text-muted">0 clientes afectados</span>
+          )}
+        </div>
       </div>
 
       {/* Meta footer */}
@@ -108,6 +135,7 @@ export default function RegulatoryPage() {
   const router = useRouter()
   const [items, setItems] = useState<RegulatoryItem[]>([])
   const [loading, setLoading] = useState(true)
+  const [affectedByItem, setAffectedByItem] = useState<Record<string, number>>({})
 
   // Filters
   const [selectedDate, setSelectedDate] = useState(toISODate(new Date()))
@@ -133,6 +161,22 @@ export default function RegulatoryPage() {
       setLoading(false)
     }
   }, [router])
+
+  // Count distinct affected clients per regulation
+  useEffect(() => {
+    fetch('/api/matches')
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => {
+        const list: ClientMatch[] = Array.isArray(data) ? data : data.matches ?? []
+        const sets: Record<string, Set<string>> = {}
+        for (const m of list) {
+          if (m.status === 'descartada') continue
+          ;(sets[m.regulatoryItemId] ??= new Set()).add(m.clientCIF)
+        }
+        setAffectedByItem(Object.fromEntries(Object.entries(sets).map(([k, v]) => [k, v.size])))
+      })
+      .catch(() => {})
+  }, [])
 
   useEffect(() => {
     loadItems(selectedDate)
@@ -202,6 +246,17 @@ export default function RegulatoryPage() {
 
         {/* Filter Controls Row */}
         <div className="mb-10 p-5 border border-border-heavy bg-bg-elevated flex flex-col lg:flex-row justify-between gap-6">
+           {/* Search */}
+           <div className="font-mono text-sm w-full lg:w-1/4">
+              <input
+                type="text"
+                placeholder="BUSCAR [TÍTULO, REF, DEPTO...]"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full border-b-2 border-border-heavy bg-transparent py-2 placeholder-text-muted text-text-primary outline-none focus:border-text-primary transition-colors uppercase"
+              />
+           </div>
+
            {/* Date Control */}
            <div className="flex items-center gap-4 w-full lg:w-auto">
               <button
@@ -276,7 +331,7 @@ export default function RegulatoryPage() {
         ) : (
           <div className="grid gap-6 md:grid-cols-2">
             {filtered.map((item) => (
-              <RegulatoryCard key={item.id} item={item} />
+              <RegulatoryCard key={item.id} item={item} affectedCount={affectedByItem[item.id] ?? 0} />
             ))}
           </div>
         )}
