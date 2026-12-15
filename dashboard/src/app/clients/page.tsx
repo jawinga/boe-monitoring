@@ -228,6 +228,8 @@ function EmptyClients({ onAdd, onImport }: { onAdd: () => void; onImport: () => 
   )
 }
 
+const PAGE_SIZE = 48
+
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function ClientsPage() {
@@ -238,6 +240,8 @@ export default function ClientsPage() {
   const [deleteError, setDeleteError] = useState(false)
   const [search, setSearch] = useState('')
   const [entityFilter, setEntityFilter] = useState<string>('all')
+  const [visible, setVisible] = useState(PAGE_SIZE)
+
 
   // Modal state
   const [showForm, setShowForm] = useState(false)
@@ -269,6 +273,10 @@ export default function ClientsPage() {
   }, [loadClients])
 
   // Filtering
+  useEffect(() => {
+    setVisible(PAGE_SIZE)
+  }, [search, entityFilter])
+
   const filtered = clients.filter((c) => {
     const matchesSearch =
       !search ||
@@ -425,7 +433,7 @@ export default function ClientsPage() {
           </div>
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {filtered.map((client) => (
+            {filtered.slice(0, visible).map((client) => (
               <ClientCard
                 key={client.id}
                 client={client}
@@ -435,6 +443,18 @@ export default function ClientsPage() {
             ))}
           </div>
         )}
+        {!loading && filtered.length > visible && (
+          <div className="mt-8 flex flex-col items-center gap-3 font-mono text-[10px] uppercase font-bold tracking-widest">
+            <span className="text-text-secondary">Mostrando {visible} de {filtered.length}</span>
+            <button
+              onClick={() => setVisible((v) => v + PAGE_SIZE)}
+              className="border-2 border-border-heavy px-4 py-2 bg-bg-elevated cursor-pointer hover:bg-bg-secondary"
+            >
+              Cargar más
+            </button>
+          </div>
+        )}
+
       </div>
 
       <Footer />

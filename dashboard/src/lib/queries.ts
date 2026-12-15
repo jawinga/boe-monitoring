@@ -96,63 +96,163 @@ export async function fetchRegulatoryItems(date?: string): Promise<RegulatoryIte
 // Client Matches
 // ---------------------------------------------------------------------------
 
-export async function fetchMatches(
-  gestoriaId: string,
+export interface MatchPageOptions {
   status?: string
-): Promise<ClientMatch[]> {
-  if (!sql) return CLIENT_MATCHES
+  priority?: string
+  search?: string | null
+  sort?: MatchSortKey
+  dir?: 'asc' | 'desc'
+  offset?: number
+  limit?: number
+}
+
+export const MATCH_SORT_KEYS = ['priority', 'client', 'deadline', 'assigned', 'status'] as const
+export type MatchSortKey = (typeof MATCH_SORT_KEYS)[number]
+
+export interface MatchPage {
+  items: ClientMatch[]
+  total: number
+  counts: { pendiente: number; en_curso: number; completada: number; descartada: number; overdue: number }
+}
+
+const PRIORITY_RANK: Record<string, number> = { alta: 0, media: 1, baja: 2, informativa: 3 }
+
+function inMemoryMatches(opts: MatchPageOptions): MatchPage {
+  const today = new Date().toISOString().slice(0, 10)
+  const term = opts.search?.toLowerCase()
+  const base = CLIENT_MATCHES.filter(
+    (m) =>
+      !term ||
+      [m.clientName, m.clientCIF, m.regulatoryTitle, m.requiredAction, m.assignedTo].some((f) =>
+        f.toLowerCase().includes(term),
+      ),
+  )
+  const counts = {
+    pendiente: base.filter((m) => m.status === 'pendiente').length,
+    en_curso: base.filter((m) => m.status === 'en_curso').length,
+    completada: base.filter((m) => m.status === 'completada').length,
+    descartada: base.filter((m) => m.status === 'descartada').length,
+    overdue: base.filter(
+      (m) => m.deadline && m.deadline < today && m.status !== 'completada' && m.status !== 'descartada',
+    ).length,
+  }
+  const rows = base.filter(
+    (m) => (!opts.status || m.status === opts.status) && (!opts.priority || m.priority === opts.priority),
+  )
+  const dir = opts.dir === 'desc' ? -1 : 1
+  const key = opts.sort ?? 'priority'
+  rows.sort((a, b) => {
+    switch (key) {
+      case 'client': return dir * a.clientName.localeCompare(b.clientName)
+      case 'assigned': return dir * a.assignedTo.localeCompare(b.assignedTo)
+      case 'status': return dir * a.status.localeCompare(b.status)
+      case 'deadline': return dir * (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999')
+      default: return dir * ((PRIORITY_RANK[a.priority] ?? 3) - (PRIORITY_RANK[b.priority] ?? 3))
+    }
+  })
+  const offset = opts.offset ?? 0
+  return { items: rows.slice(offset, offset + (opts.limit ?? 50)), total: rows.length, counts }
+}
+
+export async function fetchMatchesPage(
+  gestoriaId: string,
+  opts: MatchPageOptions = {},
+): Promise<MatchPage> {
+  if (!sql) return inMemoryMatches(opts)
 
   try {
-    const rows = await sql`
-      SELECT
-        m.id,
-        c.name   AS client_name,
-        c.cif    AS client_cif,
-        m.regulatory_item_id,
-        ri.title AS regulatory_title,
-        m.required_action,
-        m.impact_summary,
-        ri.full_text_url AS source_url,
-        m.deadline,
-        m.priority,
-        m.assigned_to,
-        m.status
-      FROM matches m
-      JOIN clients c ON c.id = m.client_id
-      JOIN regulatory_items ri ON ri.id = m.regulatory_item_id
-      WHERE
-        m.gestoria_id = ${gestoriaId}
-        AND (${status ?? null}::text IS NULL OR m.status = ${status ?? null})
-      ORDER BY
-        CASE m.priority
-          WHEN 'alta' THEN 0
-          WHEN 'media' THEN 1
-          WHEN 'baja' THEN 2
-          ELSE 3
-        END,
-        m.deadline ASC NULLS LAST
-    `
+    const status = opts.status ?? null
+    const priority = opts.priority ?? null
+    const search = opts.search ? `%${opts.search.replace(/[\\%_]/g, '\\$&')}%` : null
+    const limit = opts.limit ?? 50
+    const offset = opts.offset ?? 0
+    const dirSql = opts.dir === 'desc' ? sql`DESC` : sql`ASC`
 
-    if (rows.length === 0) return []
+    const orderBy = (() => {
+      switch (opts.sort) {
+        case 'client': return sql`c.name ${dirSql}`
+        case 'assigned': return sql`m.assigned_to ${dirSql}`
+        case 'status': return sql`m.status ${dirSql}`
+        case 'deadline': return sql`m.deadline ${dirSql} NULLS LAST`
+        default:
+          return sql`CASE m.priority WHEN 'alta' THEN 0 WHEN 'media' THEN 1 WHEN 'baja' THEN 2 ELSE 3 END ${dirSql}, m.deadline ASC NULLS LAST`
+      }
+    })()
 
-    return rows.map((row) => ({
-      id: row.id,
-      clientName: row.client_name,
-      clientCIF: row.client_cif,
-      regulatoryItemId: row.regulatory_item_id,
-      regulatoryTitle: row.regulatory_title ?? '',
-      requiredAction: row.required_action ?? '',
-      impactSummary: row.impact_summary ?? null,
-      sourceUrl: row.source_url ?? null,
-      deadline: row.deadline?.toISOString?.().slice(0, 10) ?? null,
-      priority: row.priority ?? 'informativa',
-      assignedTo: row.assigned_to ?? '',
-      status: row.status ?? 'pendiente',
-    }))
+    const searchFilter = sql`(
+      ${search}::text IS NULL
+      OR c.name ILIKE ${search} OR c.cif ILIKE ${search}
+      OR ri.title ILIKE ${search} OR m.required_action ILIKE ${search}
+      OR m.assigned_to ILIKE ${search}
+    )`
+    const notSnoozed = sql`(m.snoozed_until IS NULL OR m.snoozed_until <= CURRENT_DATE)`
+
+    const [rows, totals] = await Promise.all([
+      sql`
+        SELECT m.id, c.name AS client_name, c.cif AS client_cif, m.regulatory_item_id,
+               ri.title AS regulatory_title, m.required_action, m.impact_summary,
+               ri.full_text_url AS source_url, m.deadline, m.priority,
+               m.assigned_to, m.status
+        FROM matches m
+        JOIN clients c ON c.id = m.client_id
+        JOIN regulatory_items ri ON ri.id = m.regulatory_item_id
+        WHERE m.gestoria_id = ${gestoriaId} AND ${notSnoozed} AND ${searchFilter}
+          AND (${status}::text IS NULL OR m.status = ${status})
+          AND (${priority}::text IS NULL OR m.priority = ${priority})
+        ORDER BY ${orderBy}, m.id
+        LIMIT ${limit} OFFSET ${offset}
+      `,
+      sql`
+        SELECT
+          COUNT(*) FILTER (WHERE (${status}::text IS NULL OR m.status = ${status})
+                           AND (${priority}::text IS NULL OR m.priority = ${priority}))::int AS total,
+          COUNT(*) FILTER (WHERE m.status = 'pendiente')::int  AS pendiente,
+          COUNT(*) FILTER (WHERE m.status = 'en_curso')::int   AS en_curso,
+          COUNT(*) FILTER (WHERE m.status = 'completada')::int AS completada,
+          COUNT(*) FILTER (WHERE m.status = 'descartada')::int AS descartada,
+          COUNT(*) FILTER (WHERE m.deadline < CURRENT_DATE
+                           AND m.status NOT IN ('completada','descartada'))::int AS overdue
+        FROM matches m
+        JOIN clients c ON c.id = m.client_id
+        JOIN regulatory_items ri ON ri.id = m.regulatory_item_id
+        WHERE m.gestoria_id = ${gestoriaId} AND ${notSnoozed} AND ${searchFilter}
+      `,
+    ])
+
+    const t = totals[0]
+    return {
+      items: rows.map((row) => ({
+        id: row.id,
+        clientName: row.client_name,
+        clientCIF: row.client_cif,
+        regulatoryItemId: row.regulatory_item_id,
+        regulatoryTitle: row.regulatory_title ?? '',
+        requiredAction: row.required_action ?? '',
+        impactSummary: row.impact_summary ?? null,
+        sourceUrl: row.source_url ?? null,
+        deadline: row.deadline?.toISOString?.().slice(0, 10) ?? null,
+        priority: row.priority ?? 'informativa',
+        assignedTo: row.assigned_to ?? '',
+        status: row.status ?? 'pendiente',
+      })),
+      total: t?.total ?? 0,
+      counts: {
+        pendiente: t?.pendiente ?? 0,
+        en_curso: t?.en_curso ?? 0,
+        completada: t?.completada ?? 0,
+        descartada: t?.descartada ?? 0,
+        overdue: t?.overdue ?? 0,
+      },
+    }
   } catch (error) {
-    console.error('[queries] fetchMatches failed, falling back to mock data:', error)
-    return CLIENT_MATCHES
+    console.error('[queries] fetchMatchesPage failed, falling back to mock data:', error)
+    return inMemoryMatches(opts)
   }
+}
+
+export async function fetchMatches(gestoriaId: string, status?: string): Promise<ClientMatch[]> {
+  const page = await fetchMatchesPage(gestoriaId, { status, limit: 10000 })
+  return page.items
 }
 
 // ---------------------------------------------------------------------------
@@ -413,6 +513,35 @@ export async function updateMatchStatus(
     RETURNING id
   `
   return rows.length > 0
+}
+
+// ---------------------------------------------------------------------------
+// Bulk match updates
+// ---------------------------------------------------------------------------
+
+export type BulkMatchChange =
+  | { action: 'status'; status: 'pendiente' | 'en_curso' | 'completada' | 'descartada' }
+  | { action: 'reassign'; assignedTo: string }
+  | { action: 'snooze'; until: string }
+
+/** Applies one change to many matches of a gestoría. Returns the number of rows updated. */
+export async function bulkUpdateMatches(
+  ids: string[],
+  gestoriaId: string,
+  change: BulkMatchChange,
+): Promise<number> {
+  if (!sql || ids.length === 0) return 0
+
+  const rows =
+    change.action === 'status'
+      ? await sql`UPDATE matches SET status = ${change.status}, updated_at = now()
+                  WHERE id = ANY(${ids}::uuid[]) AND gestoria_id = ${gestoriaId} RETURNING id`
+      : change.action === 'reassign'
+        ? await sql`UPDATE matches SET assigned_to = ${change.assignedTo}, updated_at = now()
+                    WHERE id = ANY(${ids}::uuid[]) AND gestoria_id = ${gestoriaId} RETURNING id`
+        : await sql`UPDATE matches SET snoozed_until = ${change.until}::date, updated_at = now()
+                    WHERE id = ANY(${ids}::uuid[]) AND gestoria_id = ${gestoriaId} RETURNING id`
+  return rows.length
 }
 
 /** Bulk insert for CSV import. Skips CIFs the gestoría already has. */

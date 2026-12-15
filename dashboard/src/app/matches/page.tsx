@@ -38,8 +38,7 @@ function isOverdue(iso: string | null): boolean {
   return !!iso && new Date(iso) < TODAY
 }
 
-// Snooze ("recordar el viernes"): persisted per browser, resurfaces automatically.
-const SNOOZE_KEY = 'boe.snoozedMatches'
+// Keyboard shortcuts 1-4 set the status
 const STATUS_BY_KEY: Record<string, ClientMatch['status']> = {
   '1': 'pendiente',
   '2': 'en_curso',
@@ -53,14 +52,6 @@ function nextFriday(from = new Date()): Date {
   const add = ((5 - d.getDay() + 7) % 7) || 7
   d.setDate(d.getDate() + add)
   return d
-}
-
-function loadSnoozed(): Record<string, string> {
-  try {
-    return JSON.parse(localStorage.getItem(SNOOZE_KEY) ?? '{}') as Record<string, string>
-  } catch {
-    return {}
-  }
 }
 
 function isTypingTarget(t: EventTarget | null): boolean {
@@ -142,14 +133,12 @@ function MatchCard({
   onClick,
   onSnooze,
   focused,
-  snoozed,
 }: {
   match: ClientMatch
   onStatusChange: (matchId: string, newStatus: ClientMatch['status']) => void
   onClick: () => void
   onSnooze: () => void
   focused: boolean
-  snoozed: boolean
 }) {
   const overdue = isOverdue(match.deadline) && match.status !== 'completada' && match.status !== 'descartada'
 
@@ -158,7 +147,7 @@ function MatchCard({
       onClick={onClick}
       data-match-id={match.id}
       aria-current={focused ? 'true' : undefined}
-      className={`${focused ? 'outline outline-4 outline-offset-4 outline-text-primary ' : ''}${snoozed ? 'opacity-60 ' : ''}cursor-pointer border-[2px] bg-bg-elevated flex flex-col justify-between transition-transform hover:-translate-y-1 ${overdue ? 'border-accent-danger shadow-[6px_6px_0_0_rgba(153,27,27,1)]' : 'border-border-heavy shadow-[6px_6px_0_0_rgba(10,10,10,1)]'}`}
+      className={`${focused ? 'outline outline-4 outline-offset-4 outline-text-primary ' : ''}cursor-pointer border-[2px] bg-bg-elevated flex flex-col justify-between transition-transform hover:-translate-y-1 ${overdue ? 'border-accent-danger shadow-[6px_6px_0_0_rgba(153,27,27,1)]' : 'border-border-heavy shadow-[6px_6px_0_0_rgba(10,10,10,1)]'}`}
     >
       <div className="p-5">
         <div className="mb-4 flex items-start justify-between gap-4">
@@ -195,7 +184,7 @@ function MatchCard({
               className="font-mono text-[9px] uppercase font-bold tracking-widest px-2 py-0.5 border border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary cursor-pointer"
               title="Recordar el viernes (H)"
             >
-              {snoozed ? 'Reactivar' : 'Posponer'}
+              Posponer
             </button>
             <StatusSelect
               matchId={match.id}
@@ -380,64 +369,88 @@ function MatchModal({
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
+const PAGE_SIZE = 50
+type ViewMode = 'cards' | 'table'
+type SortKey = 'priority' | 'client' | 'deadline' | 'assigned' | 'status'
+type Counts = { pendiente: number; en_curso: number; completada: number; descartada: number; overdue: number }
+const EMPTY_COUNTS: Counts = { pendiente: 0, en_curso: 0, completada: 0, descartada: 0, overdue: 0 }
+
+function toISO(d: Date): string {
+  return d.toISOString().slice(0, 10)
+}
+
 export default function MatchesPage() {
   const router = useRouter()
   const [matches, setMatches] = useState<ClientMatch[]>([])
+  const [total, setTotal] = useState(0)
+  const [counts, setCounts] = useState<Counts>(EMPTY_COUNTS)
   const [loading, setLoading] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState(false)
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>('all')
   const [search, setSearch] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
   const [selectedMatch, setSelectedMatch] = useState<ClientMatch | null>(null)
+  const [view, setView] = useState<ViewMode>('cards')
+  const [sort, setSort] = useState<SortKey>('priority')
+  const [dir, setDir] = useState<'asc' | 'desc'>('asc')
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [assignee, setAssignee] = useState('')
+  const [bulkBusy, setBulkBusy] = useState(false)
   const [focusedId, setFocusedId] = useState<string | null>(null)
-  const [snoozed, setSnoozed] = useState<Record<string, string>>({})
-  const [showSnoozed, setShowSnoozed] = useState(false)
-  const [now, setNow] = useState(() => Date.now())
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
 
-  const loadMatches = useCallback(async () => {
-    setError(false)
-    try {
-      const res = await fetch('/api/matches')
-      if (res.status === 401) {
-        router.push('/login')
-        return
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search), 300)
+    return () => clearTimeout(t)
+  }, [search])
+
+  const buildUrl = useCallback(
+    (page: number) => {
+      const qs = new URLSearchParams({ page: String(page), limit: String(PAGE_SIZE), sort, dir })
+      if (statusFilter !== 'all') qs.set('status', statusFilter)
+      if (priorityFilter !== 'all') qs.set('priority', priorityFilter)
+      if (debouncedSearch) qs.set('q', debouncedSearch)
+      return `/api/matches?${qs}`
+    },
+    [statusFilter, priorityFilter, debouncedSearch, sort, dir],
+  )
+
+  // Loads page 1 (replace) or the next page (append).
+  const loadMatches = useCallback(
+    async (append = false, fromCount = 0) => {
+      if (append) setLoadingMore(true)
+      else setError(false)
+      try {
+        const res = await fetch(buildUrl(append ? Math.floor(fromCount / PAGE_SIZE) + 1 : 1))
+        if (res.status === 401) {
+          router.push('/login')
+          return
+        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        {
+          const data = await res.json()
+          const items: ClientMatch[] = data.items ?? []
+          setMatches((prev) => (append ? [...prev, ...items.filter((i) => !prev.some((p) => p.id === i.id))] : items))
+          setTotal(data.total ?? items.length)
+          setCounts(data.counts ?? EMPTY_COUNTS)
+          if (!append) setSelected(new Set())
+        }
+      } catch {
+        if (!append) setError(true)
+      } finally {
+        setLoading(false)
+        setLoadingMore(false)
       }
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      const data = await res.json()
-      setMatches(Array.isArray(data) ? data : data.matches ?? [])
-    } catch {
-      setError(true)
-    } finally {
-      setLoading(false)
-    }
-  }, [router])
+    },
+    [buildUrl, router],
+  )
 
   useEffect(() => {
     loadMatches()
   }, [loadMatches])
-
-  // Load snoozes and re-evaluate expiry every minute so items resurface on their own
-  useEffect(() => {
-    setSnoozed(loadSnoozed())
-    const t = setInterval(() => setNow(Date.now()), 60_000)
-    return () => clearInterval(t)
-  }, [])
-
-  function isSnoozed(id: string): boolean {
-    const until = snoozed[id]
-    return !!until && new Date(until).getTime() > now
-  }
-
-  function persistSnoozed(next: Record<string, string>) {
-    setSnoozed(next)
-    try {
-      localStorage.setItem(SNOOZE_KEY, JSON.stringify(next))
-    } catch {
-      // storage unavailable: snooze lasts for this session only
-    }
-  }
 
   // Deep links from the home page: ?status=pendiente and ?match=<id>
   const deepLinkApplied = useRef(false)
@@ -463,6 +476,7 @@ export default function MatchesPage() {
     setMatches((prev) =>
       prev.map((m) => (m.id === matchId ? { ...m, status: newStatus } : m))
     )
+    setSelectedMatch((m) => (m && m.id === matchId ? { ...m, status: newStatus } : m))
 
     try {
       const res = await fetch('/api/matches', {
@@ -479,38 +493,73 @@ export default function MatchesPage() {
     }
   }
 
-  // Filtering
-  const filtered = matches.filter((m) => {
-    const statusOk   = statusFilter   === 'all' || m.status   === statusFilter
-    const priorityOk = priorityFilter === 'all' || m.priority === priorityFilter
-    const searchOk   = !search ||
-      m.clientName.toLowerCase().includes(search.toLowerCase()) ||
-      m.clientCIF.toLowerCase().includes(search.toLowerCase()) ||
-      m.regulatoryTitle.toLowerCase().includes(search.toLowerCase()) ||
-      m.requiredAction.toLowerCase().includes(search.toLowerCase()) ||
-      m.assignedTo.toLowerCase().includes(search.toLowerCase())
-
-    return statusOk && priorityOk && searchOk
-  })
-
-  const snoozedCount = filtered.filter((m) => isSnoozed(m.id)).length
-  const visible = showSnoozed ? filtered : filtered.filter((m) => !isSnoozed(m.id))
-
-  function toggleSnooze(id: string) {
-    const next = { ...snoozed }
-    if (isSnoozed(id)) {
-      delete next[id]
-    } else {
-      next[id] = nextFriday().toISOString()
-      // Move focus to a neighbour since this card leaves the queue
-      if (!showSnoozed && focusedId === id) {
-        const i = visible.findIndex((m) => m.id === id)
-        setFocusedId((visible[i + 1] ?? visible[i - 1])?.id ?? null)
+  async function bulk(payload: Record<string, unknown>) {
+    if (selected.size === 0) return
+    setBulkBusy(true)
+    try {
+      const res = await fetch('/api/matches', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: [...selected], ...payload }),
+      })
+      if (res.ok) {
+        setAssignee('')
+        await loadMatches()
       }
+    } finally {
+      setBulkBusy(false)
     }
-    persistSnoozed(next)
-    setNow(Date.now())
+  }
+
+  function toggleSort(key: SortKey) {
+    if (key === sort) setDir((d) => (d === 'asc' ? 'desc' : 'asc'))
+    else {
+      setSort(key)
+      setDir('asc')
+    }
+  }
+
+  function toggleOne(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  const allSelected = matches.length > 0 && matches.every((m) => selected.has(m.id))
+  const toggleAll = () => setSelected(allSelected ? new Set() : new Set(matches.map((m) => m.id)))
+  const snoozeDays = (days: number) => {
+    const d = new Date()
+    d.setDate(d.getDate() + days)
+    return toISO(d)
+  }
+
+  // The server already hides snoozed matches, so the loaded page is what is visible
+  const visible = matches
+  const pendingCount    = counts.pendiente
+  const inProgressCount = counts.en_curso
+  const completedCount  = counts.completada
+  const overdueCount    = counts.overdue
+
+  // Snooze in the database until next Friday; the server then hides the match until that date
+  async function snoozeOne(id: string) {
+    const i = visible.findIndex((m) => m.id === id)
+    if (focusedId === id) setFocusedId((visible[i + 1] ?? visible[i - 1])?.id ?? null)
+    setMatches((prev) => prev.filter((m) => m.id !== id))
+    setTotal((t) => Math.max(0, t - 1))
     if (selectedMatch?.id === id) setSelectedMatch(null)
+    try {
+      const res = await fetch('/api/matches', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: [id], action: 'snooze', until: toISO(nextFriday()) }),
+      })
+      if (!res.ok) loadMatches()
+    } catch {
+      loadMatches()
+    }
   }
 
   function moveFocus(delta: number) {
@@ -521,7 +570,9 @@ export default function MatchesPage() {
     document.querySelector(`[data-match-id="${visible[next].id}"]`)?.scrollIntoView({ block: 'nearest' })
   }
 
-  const targetId = selectedMatch?.id ?? focusedId
+  // Only act on a focused card that is still on screen (filters or status changes can hide it)
+  const focusedVisibleId = visible.some((m) => m.id === focusedId) ? focusedId : null
+  const targetId = selectedMatch?.id ?? focusedVisibleId
 
   // Global keyboard shortcuts — accelerants only; every action also has a button
   useEffect(() => {
@@ -532,12 +583,14 @@ export default function MatchesPage() {
         setPaletteOpen((o) => !o)
         return
       }
+      // The palette handles its own keys; don't let Escape also close the modal underneath
+      if (paletteOpen) return
       if (e.key === 'Escape') {
         if (helpOpen) setHelpOpen(false)
         else if (selectedMatch) setSelectedMatch(null)
         return
       }
-      if (paletteOpen || isTypingTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey) return
+      if (isTypingTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey) return
 
       const key = e.key.toLowerCase()
       if (e.key === '?') {
@@ -548,14 +601,13 @@ export default function MatchesPage() {
         moveFocus(1)
       } else if (key === 'k' && !selectedMatch) {
         moveFocus(-1)
-      } else if (key === 'enter' && focusedId && !selectedMatch && !(e.target as HTMLElement).closest('button')) {
-        const m = visible.find((x) => x.id === focusedId)
+      } else if (key === 'enter' && focusedVisibleId && !selectedMatch && !(e.target as HTMLElement).closest('button')) {
+        const m = visible.find((x) => x.id === focusedVisibleId)
         if (m) setSelectedMatch(m)
       } else if (key === 'h' && targetId) {
-        toggleSnooze(targetId)
+        snoozeOne(targetId)
       } else if (STATUS_BY_KEY[e.key] && targetId) {
         handleStatusChange(targetId, STATUS_BY_KEY[e.key])
-        if (selectedMatch) setSelectedMatch({ ...selectedMatch, status: STATUS_BY_KEY[e.key] })
       } else {
         return
       }
@@ -574,12 +626,11 @@ export default function MatchesPage() {
             hint: String(i + 1),
             onSelect: () => handleStatusChange(targetId, s),
           })),
-          { id: 'snooze', label: 'Posponer · recordar el viernes', hint: 'H', onSelect: () => toggleSnooze(targetId) },
+          { id: 'snooze', label: 'Posponer · recordar el viernes', hint: 'H', onSelect: () => snoozeOne(targetId) },
         ]
       : []),
     { id: 'next', label: 'Siguiente expediente', hint: 'J', onSelect: () => moveFocus(1) },
     { id: 'prev', label: 'Anterior expediente', hint: 'K', onSelect: () => moveFocus(-1) },
-    { id: 'toggle-snoozed', label: showSnoozed ? 'Ocultar pospuestas' : 'Mostrar pospuestas', onSelect: () => setShowSnoozed((v) => !v) },
     { id: 'help', label: 'Ver atajos de teclado', hint: '?', onSelect: () => setHelpOpen(true) },
     ...(['all', ...ALL_STATUSES] as StatusFilter[]).map((s) => ({
       id: `filter-${s}`,
@@ -587,12 +638,6 @@ export default function MatchesPage() {
       onSelect: () => setStatusFilter(s),
     })),
   ]
-
-  // Counts
-  const pendingCount    = matches.filter((m) => m.status === 'pendiente').length
-  const inProgressCount = matches.filter((m) => m.status === 'en_curso').length
-  const completedCount  = matches.filter((m) => m.status === 'completada').length
-  const overdueCount    = matches.filter((m) => isOverdue(m.deadline) && m.status !== 'completada' && m.status !== 'descartada').length
 
   const navUser = { email: '', fullName: null, role: 'member' as const }
 
@@ -614,7 +659,7 @@ export default function MatchesPage() {
           <div className="flex items-center gap-4 border-l border-border-light pl-4 font-mono text-[10px] uppercase tracking-widest">
              <div className="text-right">
                 <p className="text-text-secondary mb-1">Volumen</p>
-                <p className="font-bold text-text-primary">{matches.length} {matches.length === 1 ? 'acción' : 'acciones'}</p>
+                <p className="font-bold text-text-primary">{total} Docs</p>
              </div>
              {overdueCount > 0 && (
                 <div className="text-right border-l border-border-light pl-4">
@@ -672,19 +717,11 @@ export default function MatchesPage() {
         </div>
 
         {/* Dynamic Headers based on logic state */}
-        {!loading && matches.length > 0 && (
+        {!loading && (total > 0 || matches.length > 0) && (
            <div className="mb-8 p-4 border border-border-light bg-bg-primary flex flex-wrap gap-2 text-[10px] font-mono tracking-widest uppercase">
               <span className="font-bold border px-2 py-1 bg-accent-warning-bg border-accent-warning text-accent-warning">{pendingCount} Pendientes</span>
               <span className="font-bold border px-2 py-1 bg-text-primary text-bg-elevated border-text-primary">{inProgressCount} En Curso</span>
               <span className="font-bold border px-2 py-1 bg-bg-elevated text-text-primary border-border-heavy">{completedCount} Completadas</span>
-              {snoozedCount > 0 && (
-                <button
-                  onClick={() => setShowSnoozed((v) => !v)}
-                  className="font-bold border px-2 py-1 border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary cursor-pointer"
-                >
-                  {snoozedCount} Pospuestas · {showSnoozed ? 'Ocultar' : 'Ver'}
-                </button>
-              )}
               <button
                 onClick={() => setHelpOpen(true)}
                 className="ml-auto font-bold border px-2 py-1 border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary cursor-pointer"
@@ -731,19 +768,147 @@ export default function MatchesPage() {
             )}
           </div>
         ) : (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {visible.map((match) => (
-              <MatchCard
-                key={match.id}
-                match={match}
-                onStatusChange={handleStatusChange}
-                onClick={() => { setFocusedId(match.id); setSelectedMatch(match) }}
-                onSnooze={() => toggleSnooze(match.id)}
-                focused={match.id === focusedId}
-                snoozed={isSnoozed(match.id)}
-              />
-            ))}
-          </div>
+          <>
+            {/* Bulk action bar */}
+            {selected.size > 0 && (
+              <div className="mb-6 flex flex-wrap items-center gap-3 border-2 border-border-heavy bg-bg-elevated p-3 font-mono text-[10px] uppercase font-bold tracking-widest">
+                <span className="bg-text-primary text-bg-elevated px-2 py-1">{selected.size} SELECCIONADAS</span>
+                <button disabled={bulkBusy} onClick={() => bulk({ action: 'status', status: 'completada' })} className="border border-border-heavy px-2 py-1 cursor-pointer hover:bg-bg-secondary disabled:opacity-50">
+                  Marcar hecha
+                </button>
+                <button disabled={bulkBusy} onClick={() => bulk({ action: 'snooze', until: snoozeDays(1) })} className="border border-border-heavy px-2 py-1 cursor-pointer hover:bg-bg-secondary disabled:opacity-50">
+                  Posponer 1 día
+                </button>
+                <button disabled={bulkBusy} onClick={() => bulk({ action: 'snooze', until: snoozeDays(7) })} className="border border-border-heavy px-2 py-1 cursor-pointer hover:bg-bg-secondary disabled:opacity-50">
+                  Posponer 1 semana
+                </button>
+                <input
+                  type="text"
+                  value={assignee}
+                  onChange={(e) => setAssignee(e.target.value)}
+                  placeholder="RESPONSABLE..."
+                  maxLength={120}
+                  className="border-b-2 border-border-heavy bg-transparent py-1 placeholder-text-muted outline-none uppercase"
+                />
+                <button disabled={bulkBusy || !assignee.trim()} onClick={() => bulk({ action: 'reassign', assignedTo: assignee.trim() })} className="border border-border-heavy px-2 py-1 cursor-pointer hover:bg-bg-secondary disabled:opacity-50">
+                  Reasignar
+                </button>
+                <button onClick={() => setSelected(new Set())} className="ml-auto text-text-secondary hover:text-text-primary cursor-pointer">
+                  Limpiar
+                </button>
+              </div>
+            )}
+
+            {/* View toggle */}
+            <div className="mb-4 flex items-center justify-between font-mono text-[10px] uppercase font-bold tracking-widest">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" checked={allSelected} onChange={toggleAll} />
+                Seleccionar visibles
+              </label>
+              <div className="flex gap-2" role="group" aria-label="Vista">
+                {(['cards', 'table'] as const).map((v) => (
+                  <button
+                    key={v}
+                    onClick={() => setView(v)}
+                    aria-pressed={view === v}
+                    className={`px-2 py-1 border transition-colors cursor-pointer ${view === v ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
+                  >
+                    {v === 'cards' ? 'Tarjetas' : 'Tabla'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {view === 'cards' ? (
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {visible.map((match) => (
+                  <div key={match.id} className="relative">
+                    <input
+                      type="checkbox"
+                      aria-label={`Seleccionar ${match.clientName}`}
+                      checked={selected.has(match.id)}
+                      onChange={() => toggleOne(match.id)}
+                      className="absolute top-2 left-2 z-10"
+                    />
+                    <MatchCard
+                      match={match}
+                      onStatusChange={handleStatusChange}
+                      onClick={() => { setFocusedId(match.id); setSelectedMatch(match) }}
+                      onSnooze={() => snoozeOne(match.id)}
+                      focused={match.id === focusedId}
+                    />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="overflow-x-auto border-2 border-border-heavy bg-bg-elevated">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b-2 border-border-heavy bg-bg-primary">
+                      <th scope="col" className="px-3 py-2 w-8" />
+                      {([
+                        ['client', 'Entidad'],
+                        [null, 'Normativa'],
+                        ['deadline', 'Plazo'],
+                        ['priority', 'Pri.'],
+                        ['assigned', 'Rsp.'],
+                        ['status', 'Est.'],
+                      ] as [SortKey | null, string][]).map(([key, label]) => (
+                        <th
+                          key={label}
+                          scope="col"
+                          aria-sort={key && key === sort ? (dir === 'asc' ? 'ascending' : 'descending') : undefined}
+                          className="whitespace-nowrap px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-widest text-text-secondary"
+                        >
+                          {key ? (
+                            <button onClick={() => toggleSort(key)} className="uppercase tracking-widest cursor-pointer hover:text-text-primary">
+                              {label}{key === sort ? (dir === 'asc' ? ' ↑' : ' ↓') : ''}
+                            </button>
+                          ) : label}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border-light">
+                    {visible.map((m) => {
+                      const overdue = isOverdue(m.deadline) && m.status !== 'completada' && m.status !== 'descartada'
+                      return (
+                        <tr key={m.id} onClick={() => setSelectedMatch(m)} className="cursor-pointer hover:bg-bg-secondary">
+                          <td className="px-3 py-2" onClick={(e) => e.stopPropagation()}>
+                            <input type="checkbox" aria-label={`Seleccionar ${m.clientName}`} checked={selected.has(m.id)} onChange={() => toggleOne(m.id)} />
+                          </td>
+                          <td className="px-3 py-2 font-sans text-sm font-bold whitespace-nowrap">
+                            {m.clientName} <span className="font-mono text-[10px] text-text-secondary font-normal">{m.clientCIF}</span>
+                          </td>
+                          <td className="px-3 py-2 font-sans text-xs max-w-xs truncate" title={m.regulatoryTitle}>{m.regulatoryTitle}</td>
+                          <td className={`px-3 py-2 font-mono text-xs whitespace-nowrap ${overdue ? 'text-accent-danger font-bold' : ''}`}>{formatDate(m.deadline)}</td>
+                          <td className="px-3 py-2"><PriorityBadge priority={m.priority} /></td>
+                          <td className="px-3 py-2 font-mono text-[10px] uppercase">{m.assignedTo.split(' ')[0]}</td>
+                          <td className="px-3 py-2" onClick={(e) => e.stopPropagation()}>
+                            <StatusSelect matchId={m.id} currentStatus={m.status} onStatusChange={handleStatusChange} />
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {/* Pagination */}
+            <div className="mt-8 flex flex-col items-center gap-3 font-mono text-[10px] uppercase font-bold tracking-widest">
+              <span className="text-text-secondary">Mostrando {matches.length} de {total}</span>
+              {matches.length < total && (
+                <button
+                  onClick={() => loadMatches(true, matches.length)}
+                  disabled={loadingMore}
+                  className="border-2 border-border-heavy px-4 py-2 bg-bg-elevated cursor-pointer hover:bg-bg-secondary disabled:opacity-50"
+                >
+                  {loadingMore ? 'Cargando...' : 'Cargar más'}
+                </button>
+              )}
+            </div>
+          </>
         )}
       </div>
 
@@ -757,7 +922,7 @@ export default function MatchesPage() {
             handleStatusChange(id, st)
             setSelectedMatch((m) => (m && m.id === id ? { ...m, status: st } : m))
           }}
-          onSnooze={() => toggleSnooze(selectedMatch.id)}
+          onSnooze={() => snoozeOne(selectedMatch.id)}
         />
       )}
 
