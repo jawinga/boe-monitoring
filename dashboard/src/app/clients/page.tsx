@@ -1,7 +1,8 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
-import { useRouter } from 'next/navigation'
+import { Suspense, useState, useEffect, useCallback } from 'react'
+import Link from 'next/link'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import ClientFormModal from '@/components/ClientFormModal'
@@ -35,38 +36,6 @@ const REGIME_LABELS: Record<string, string> = {
 function regimeLabel(regime: string | null): string {
   if (!regime) return '—'
   return REGIME_LABELS[regime] ?? regime
-}
-
-// ─── Workload ─────────────────────────────────────────────────────────────────
-
-interface Workload {
-  open: number
-  overdue: number
-  nextDeadline: string | null
-}
-
-function formatShortDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '')
-}
-
-function WorkloadBadge({ workload }: { workload?: Workload }) {
-  if (!workload || workload.open === 0) {
-    return (
-      <span className="font-mono text-[10px] uppercase font-bold tracking-widest text-text-muted border border-border-light border-dashed px-2 py-1">
-        Sin acciones
-      </span>
-    )
-  }
-  const label = `${workload.open} ${workload.open === 1 ? 'acción' : 'acciones'}`
-  const due = workload.nextDeadline ? ` · vence ${formatShortDate(workload.nextDeadline)}` : ''
-  return (
-    <span
-      className={`font-mono text-[10px] uppercase font-bold tracking-widest px-2 py-1 border ${workload.overdue > 0 ? 'bg-accent-danger text-bg-elevated border-accent-danger' : 'bg-bg-primary text-text-primary border-border-heavy'}`}
-    >
-      {label}{due}
-      {workload.overdue > 0 && ` · ${workload.overdue} vencida${workload.overdue === 1 ? '' : 's'}`}
-    </span>
-  )
 }
 
 // ─── Avatar ───────────────────────────────────────────────────────────────────
@@ -113,11 +82,11 @@ function DeleteConfirm({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 inline-block font-mono text-xs font-bold text-accent-danger border border-accent-danger px-2 py-1 bg-accent-danger-bg">
-          !! PELIGRO
+          Atención
         </div>
-        <h3 className="font-serif text-2xl font-bold uppercase text-text-primary">Eliminar Registro</h3>
+        <h3 className="font-serif text-2xl font-bold uppercase text-text-primary">Eliminar cliente</h3>
         <p className="mt-2 text-sm font-sans text-text-secondary leading-relaxed border-l-[3px] border-text-primary pl-3 bg-bg-primary p-2">
-          ¿Confirma eliminación absoluta de entidad <strong className="text-text-primary font-bold">{clientName}</strong>? No se admiten reversiones.
+          ¿Seguro que quiere eliminar a <strong className="text-text-primary font-bold">{clientName}</strong>? Esta acción no se puede deshacer.
         </p>
         {error && (
           <p role="alert" className="mt-3 font-mono text-xs font-bold text-accent-danger">
@@ -129,14 +98,14 @@ function DeleteConfirm({
             onClick={onCancel}
             className="font-mono text-xs font-bold uppercase tracking-widest text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
           >
-            Abortar
+            Cancelar
           </button>
           <button
             onClick={onConfirm}
             disabled={deleting}
             className="font-mono text-xs font-bold uppercase tracking-widest bg-accent-danger text-bg-elevated px-4 py-2 border border-accent-danger hover:bg-bg-elevated hover:text-accent-danger transition-colors cursor-pointer disabled:opacity-50"
           >
-            {deleting ? 'Borrado en curso...' : 'Ejecutar Borrado'}
+            {deleting ? 'Eliminando…' : 'Eliminar'}
           </button>
         </div>
       </div>
@@ -144,88 +113,97 @@ function DeleteConfirm({
   )
 }
 
-// ─── Client card ──────────────────────────────────────────────────────────────
+// ─── Clients table (dense, sortable) ─────────────────────────────────────────
 
-function ClientCard({
-  client,
-  workload,
+type ClientSortKey = 'name' | 'cif' | 'entity' | 'provincia' | 'employees' | 'open'
+
+function ClientsTable({
+  clients,
+  openCounts,
   onEdit,
+  onDelete,
 }: {
-  client: ClientProfile
-  workload?: Workload
-  onEdit: () => void
+  clients: ClientProfile[]
+  openCounts: Record<string, number> | null
+  onEdit: (c: ClientProfile) => void
+  onDelete: (c: ClientProfile) => void
 }) {
+  const [sort, setSort] = useState<{ key: ClientSortKey; dir: 'asc' | 'desc' }>({ key: 'name', dir: 'asc' })
+
+  const sorted = [...clients].sort((a, b) => {
+    const dir = sort.dir === 'asc' ? 1 : -1
+    switch (sort.key) {
+      case 'name': return dir * a.name.localeCompare(b.name, 'es')
+      case 'cif': return dir * a.cif.localeCompare(b.cif)
+      case 'entity': return dir * (a.entityType ?? '').localeCompare(b.entityType ?? '')
+      case 'provincia': return dir * (a.provincia ?? '').localeCompare(b.provincia ?? '', 'es')
+      case 'employees': return dir * (a.numEmployees - b.numEmployees)
+      case 'open': return dir * ((openCounts?.[a.cif] ?? 0) - (openCounts?.[b.cif] ?? 0))
+    }
+  })
+
+  const cols: [ClientSortKey, string][] = [
+    ['name', 'Cliente'],
+    ['cif', 'CIF'],
+    ['entity', 'Tipo'],
+    ['provincia', 'Provincia'],
+    ['employees', 'Empleados'],
+    ['open', 'Acciones abiertas'],
+  ]
+
   return (
-    <div className="group border-[2px] border-border-heavy bg-bg-elevated relative transition-transform hover:-translate-y-1 hover:shadow-[6px_6px_0_0_rgba(10,10,10,1)] flex flex-col justify-between">
-      {/* Header */}
-      <div className="p-5">
-        <div className="mb-4 flex items-start gap-4">
-          <ClientAvatar name={client.name} />
-          <div className="min-w-0 flex-1">
-            <h3 className="font-serif text-2xl font-bold leading-tight uppercase line-clamp-2" title={client.name}>
-              {client.name}
-            </h3>
-            <p className="font-mono text-sm border-b border-border-light inline-block pb-px mt-1">{client.cif}</p>
-          </div>
-        </div>
-
-        <div className="mb-4">
-          <WorkloadBadge workload={workload} />
-        </div>
-
-        {/* Details grid */}
-        <div className="grid grid-cols-2 gap-px bg-border-light border border-border-light">
-          {client.provincia && (
-            <div className="bg-bg-primary p-2">
-              <p className="font-mono text-[9px] uppercase tracking-widest text-text-secondary mb-1">Zona</p>
-              <p className="font-sans text-xs font-bold truncate" title={client.provincia}>{client.provincia}</p>
-            </div>
-          )}
-          {client.taxRegime && (
-            <div className="bg-bg-primary p-2">
-              <p className="font-mono text-[9px] uppercase tracking-widest text-text-secondary mb-1">Fiscalidad</p>
-              <p className="font-sans text-xs font-bold truncate">{regimeLabel(client.taxRegime)}</p>
-            </div>
-          )}
-          {client.convenioColectivo && (
-            <div className="col-span-2 bg-bg-primary p-2">
-              <p className="font-mono text-[9px] uppercase tracking-widest text-text-secondary mb-1">Convenio</p>
-              <p className="font-sans text-xs font-bold truncate">{client.convenioColectivo}</p>
-            </div>
-          )}
-        </div>
-
-        {/* CNAE codes */}
-        <div className="mt-4 pt-4 border-t border-dashed border-border-light">
-          <p className="font-mono text-[9px] uppercase tracking-widest text-text-secondary mb-2">Clasificación CNAE</p>
-          {client.cnaeCodes.length > 0 ? (
-            <div className="flex flex-wrap gap-1">
-              {client.cnaeCodes.slice(0, 4).map((code) => (
-                <span key={code} className="font-mono text-[10px] bg-bg-primary border border-border-light px-1.5 py-0.5 font-bold">
-                  {code}
-                </span>
-              ))}
-              {client.cnaeCodes.length > 4 && (
-                <span className="font-mono text-[10px] text-text-secondary py-0.5 ml-1">
-                  +{client.cnaeCodes.length - 4}
-                </span>
-              )}
-            </div>
-          ) : (
-             <span className="font-mono text-[10px] italic text-text-secondary">Sin CNAE</span>
-          )}
-        </div>
-      </div>
-      
-      {/* Actions footer */}
-      <div className="border-t-2 border-border-heavy mt-2 font-mono text-[10px] uppercase font-bold tracking-widest bg-bg-primary">
-          <button
-            onClick={onEdit}
-            className="w-full py-2 hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
-          >
-            Modificar
-          </button>
-      </div>
+    <div className="overflow-x-auto border-2 border-border-heavy bg-bg-elevated">
+      <table className="w-full border-collapse text-left font-sans text-sm">
+        <caption className="sr-only">Clientes, ordenables por columna</caption>
+        <thead className="bg-bg-primary font-mono text-[10px] uppercase tracking-widest text-text-secondary">
+          <tr>
+            {cols.map(([key, label]) => (
+              <th key={key} scope="col" aria-sort={sort.key === key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'} className="px-3 py-2">
+                <button
+                  type="button"
+                  onClick={() => setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'asc' }))}
+                  className="flex items-center gap-1 font-bold uppercase tracking-widest cursor-pointer hover:text-text-primary"
+                >
+                  {label}<span aria-hidden="true">{sort.key === key ? (sort.dir === 'asc' ? '↑' : '↓') : ''}</span>
+                </button>
+              </th>
+            ))}
+            <th scope="col" className="px-3 py-2 text-right">Acciones</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border-light">
+          {sorted.map((c) => {
+            const open = openCounts ? (openCounts[c.cif] ?? 0) : null
+            return (
+              <tr key={c.id} className="hover:bg-bg-primary">
+                <td className="px-3 py-2">
+                  <button type="button" onClick={() => onEdit(c)} className="text-left font-bold cursor-pointer hover:underline">{c.name}</button>
+                  {c.cnaeCodes.length > 0 && (
+                    <span className="block font-mono text-[10px] text-text-muted">CNAE {c.cnaeCodes.slice(0, 3).join(', ')}{c.cnaeCodes.length > 3 ? '…' : ''}</span>
+                  )}
+                </td>
+                <td className="px-3 py-2 font-mono text-xs">{c.cif}</td>
+                <td className="px-3 py-2">{entityLabel(c.entityType)}</td>
+                <td className="px-3 py-2">{c.provincia ?? '—'}</td>
+                <td className="px-3 py-2 font-mono text-xs">{c.numEmployees}</td>
+                <td className="px-3 py-2 font-mono text-xs">
+                  {open === null ? (
+                    <span title="No se han podido cargar las acciones">—</span>
+                  ) : open > 0 ? (
+                    <Link href={`/matches?search=${encodeURIComponent(c.cif)}`} className="font-bold underline">{open}</Link>
+                  ) : (
+                    <span className="text-text-muted">0</span>
+                  )}
+                </td>
+                <td className="whitespace-nowrap px-3 py-2 text-right">
+                  <button type="button" onClick={() => onEdit(c)} className="mr-2 border border-border-heavy px-2 py-0.5 font-mono text-[10px] font-bold uppercase cursor-pointer hover:bg-text-primary hover:text-bg-elevated">Editar</button>
+                  <button type="button" onClick={() => onDelete(c)} aria-label={`Eliminar ${c.name}`} className="border border-border-light px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-accent-danger cursor-pointer hover:border-accent-danger hover:bg-accent-danger hover:text-bg-elevated">Eliminar</button>
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
     </div>
   )
 }
@@ -258,22 +236,18 @@ function EmptyClients({ onAdd, onImport }: { onAdd: () => void; onImport: () => 
   )
 }
 
-const PAGE_SIZE = 48
-
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
-export default function ClientsPage() {
+function ClientsPageInner() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const [openCounts, setOpenCounts] = useState<Record<string, number> | null>(null)
   const [clients, setClients] = useState<ClientProfile[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [deleteError, setDeleteError] = useState(false)
   const [search, setSearch] = useState('')
   const [entityFilter, setEntityFilter] = useState<string>('all')
-  const [overdueOnly, setOverdueOnly] = useState(false)
-  const [workloads, setWorkloads] = useState<Record<string, Workload>>({})
-  const [visible, setVisible] = useState(PAGE_SIZE)
-
 
   // Modal state
   const [showForm, setShowForm] = useState(false)
@@ -304,20 +278,24 @@ export default function ClientsPage() {
     loadClients()
   }, [loadClients])
 
+  // Open actions per client (real data; shown as "—" if it cannot be loaded)
   useEffect(() => {
-    fetch('/api/matches/stats')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.byClient) setWorkloads(data.byClient)
+    fetch('/api/matches')
+      .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() })
+      .then((data: { clientCIF: string; status: string }[]) => {
+        const counts: Record<string, number> = {}
+        for (const m of data) if (m.status === 'pendiente' || m.status === 'en_curso') counts[m.clientCIF] = (counts[m.clientCIF] ?? 0) + 1
+        setOpenCounts(counts)
       })
-      .catch(() => {})
+      .catch(() => setOpenCounts(null))
   }, [])
 
-  // Filtering
+  // Cmd+K "Nuevo cliente" deep link
   useEffect(() => {
-    setVisible(PAGE_SIZE)
-  }, [search, entityFilter])
+    if (searchParams.get('nuevo') === '1') { setEditingClient(null); setShowForm(true) }
+  }, [searchParams])
 
+  // Filtering
   const filtered = clients.filter((c) => {
     const matchesSearch =
       !search ||
@@ -328,12 +306,8 @@ export default function ClientsPage() {
 
     const matchesEntity = entityFilter === 'all' || (c.entityType ?? 'otros') === entityFilter
 
-    const matchesOverdue = !overdueOnly || (workloads[c.cif.toUpperCase()]?.overdue ?? 0) > 0
-
-    return matchesSearch && matchesEntity && matchesOverdue
+    return matchesSearch && matchesEntity
   })
-
-  const overdueClients = clients.filter((c) => (workloads[c.cif.toUpperCase()]?.overdue ?? 0) > 0).length
 
   // Entity type counts for filter pills
   const typeCount: Record<string, number> = {}
@@ -379,18 +353,18 @@ export default function ClientsPage() {
   const navUser = { email: '', fullName: null, role: 'member' as const }
 
   return (
-    <main id="main-content" className="min-h-screen border-t-[8px] border-border-heavy bg-bg-primary">
+    <main className="min-h-screen border-t-[8px] border-border-heavy bg-bg-primary">
       <Navbar user={navUser} />
 
-      <div className="mx-auto max-w-[1200px] px-6 py-12">
+      <div className="mx-auto max-w-[1200px] px-6 py-8">
         {/* Header */}
-        <header className="mb-10 flex flex-col md:flex-row md:items-end justify-between border-b-2 border-border-heavy pb-6 gap-6">
+        <header className="mb-6 flex flex-col md:flex-row md:items-end justify-between border-b-2 border-border-heavy pb-6 gap-6">
           <div>
              <p className="font-mono text-xs uppercase tracking-widest text-text-secondary mb-3">
-                Registros · Directorio
+                Cartera
               </p>
             <h1 className="font-serif text-5xl font-bold tracking-tight text-text-primary uppercase">
-              Cartera Activa
+              Clientes
             </h1>
           </div>
           <div className="flex items-center gap-4 border-l border-border-light pl-4 font-mono text-[10px] uppercase tracking-widest">
@@ -402,14 +376,14 @@ export default function ClientsPage() {
               onClick={handleAdd}
               className="bg-text-primary text-bg-elevated px-4 py-2 border border-text-primary hover:bg-bg-primary hover:text-text-primary transition-colors cursor-pointer"
             >
-              [+] NUEVO
+              + Nuevo cliente
             </button>
           </div>
         </header>
 
         {/* Search + Filters */}
         {clients.length > 0 && (
-          <div className="mb-10 p-4 border border-border-heavy bg-bg-elevated gap-4 flex flex-col lg:flex-row justify-between lg:items-center">
+          <div className="mb-4 p-4 border border-border-heavy bg-bg-elevated gap-4 flex flex-col lg:flex-row justify-between lg:items-center">
             {/* Search */}
             <div className="font-mono text-sm w-full lg:w-1/3">
               <input
@@ -429,13 +403,6 @@ export default function ClientsPage() {
               >
                 Todos ({clients.length})
               </button>
-              <button
-                onClick={() => setOverdueOnly((v) => !v)}
-                aria-pressed={overdueOnly}
-                className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${overdueOnly ? 'bg-accent-danger text-bg-elevated border-accent-danger' : 'border-accent-danger text-accent-danger hover:bg-accent-danger hover:text-bg-elevated'}`}
-              >
-                Con vencidas ({overdueClients})
-              </button>
               {Object.entries(typeCount).map(([type, count]) => (
                 <button 
                   key={type} 
@@ -449,15 +416,21 @@ export default function ClientsPage() {
           </div>
         )}
 
+        {!loading && !error && clients.length > 0 && openCounts === null && (
+          <p role="alert" className="mb-4 border border-accent-warning bg-accent-warning-bg px-3 py-2 font-sans text-sm text-accent-warning">
+            No se han podido cargar las acciones abiertas por cliente; esa columna aparece como «—».
+          </p>
+        )}
+
         {/* Content */}
         {loading ? (
           <div className="flex items-center justify-center py-32 font-mono text-sm uppercase tracking-widest animate-pulse border border-dashed border-border-heavy">
-            Recuperando Registros...
+            Cargando clientes…
           </div>
         ) : error ? (
           <div role="alert" className="border border-accent-danger bg-accent-danger-bg p-16 text-center">
             <p className="font-mono text-xs uppercase tracking-widest text-accent-danger font-bold mb-4">
-              No se han podido cargar los clientes.
+              No se han podido cargar los clientes. Esto no significa que su cartera esté vacía.
             </p>
             <button
               onClick={() => { setLoading(true); loadClients() }}
@@ -471,7 +444,7 @@ export default function ClientsPage() {
         ) : filtered.length === 0 ? (
           <div className="border border-border-heavy p-16 text-center bg-bg-elevated">
             <p className="font-mono text-xs uppercase tracking-widest text-text-secondary font-bold mb-2">
-              SIN RESULTADOS · AJUSTE LOS PARÁMETROS
+              Ningún cliente coincide con estos filtros
             </p>
             <p className="font-sans text-sm text-text-secondary mb-4">
               Pruebe con otro CIF, nombre o provincia, o elija otro tipo de entidad.
@@ -484,29 +457,13 @@ export default function ClientsPage() {
             </button>
           </div>
         ) : (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {filtered.slice(0, visible).map((client) => (
-              <ClientCard
-                key={client.id}
-                client={client}
-                workload={workloads[client.cif.toUpperCase()]}
-                onEdit={() => handleEdit(client)}
-              />
-            ))}
-          </div>
+          <ClientsTable
+            clients={filtered}
+            openCounts={openCounts}
+            onEdit={handleEdit}
+            onDelete={(c) => setDeletingClient(c)}
+          />
         )}
-        {!loading && filtered.length > visible && (
-          <div className="mt-8 flex flex-col items-center gap-3 font-mono text-[10px] uppercase font-bold tracking-widest">
-            <span className="text-text-secondary">Mostrando {visible} de {filtered.length}</span>
-            <button
-              onClick={() => setVisible((v) => v + PAGE_SIZE)}
-              className="border-2 border-border-heavy px-4 py-2 bg-bg-elevated cursor-pointer hover:bg-bg-secondary"
-            >
-              Cargar más
-            </button>
-          </div>
-        )}
-
       </div>
 
       <Footer />
@@ -517,7 +474,6 @@ export default function ClientsPage() {
           client={editingClient}
           onClose={() => { setShowForm(false); setEditingClient(null) }}
           onSaved={handleSaved}
-          onDelete={editingClient ? () => { setShowForm(false); setDeletingClient(editingClient); setEditingClient(null) } : undefined}
         />
       )}
 
@@ -538,5 +494,13 @@ export default function ClientsPage() {
         />
       )}
     </main>
+  )
+}
+
+export default function ClientsPage() {
+  return (
+    <Suspense fallback={<p role="status" className="py-24 text-center font-mono text-sm uppercase tracking-widest">Cargando clientes…</p>}>
+      <ClientsPageInner />
+    </Suspense>
   )
 }

@@ -1,0 +1,139 @@
+'use client'
+
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { fold, STATUS_LABELS } from '@/lib/triage'
+import type { ClientMatch } from '@/lib/mock-data'
+
+interface Command {
+  id: string
+  label: string
+  hint?: string
+  group: 'Ir a' | 'Vistas' | 'Acciones' | 'Cliente / acción'
+  href: string
+}
+
+const STATIC_COMMANDS: Command[] = [
+  { id: 'go-home', label: 'Resumen del día', group: 'Ir a', href: '/' },
+  { id: 'go-matches', label: 'Acciones', group: 'Ir a', href: '/matches' },
+  { id: 'go-reg', label: 'Archivo normativo', group: 'Ir a', href: '/regulatory' },
+  { id: 'go-clients', label: 'Clientes', group: 'Ir a', href: '/clients' },
+  { id: 'view-mine', label: 'Mis acciones', group: 'Vistas', href: '/matches?view=mis-acciones' },
+  { id: 'view-pending', label: `Acciones ${STATUS_LABELS.pendiente.toLowerCase()}s`, group: 'Vistas', href: '/matches?view=pendientes' },
+  { id: 'view-overdue', label: 'Acciones vencidas', group: 'Vistas', href: '/matches?view=vencidas' },
+  { id: 'view-high', label: 'Prioridad alta', group: 'Vistas', href: '/matches?view=alta' },
+  { id: 'view-snoozed', label: 'Aplazadas', group: 'Vistas', href: '/matches?view=aplazadas' },
+  { id: 'new-client', label: 'Nuevo cliente', group: 'Acciones', href: '/clients?nuevo=1' },
+]
+
+export default function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const router = useRouter()
+  const [query, setQuery] = useState('')
+  const [cursor, setCursor] = useState(0)
+  const [matches, setMatches] = useState<ClientMatch[] | null>(null)
+  const [error, setError] = useState(false)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    document.body.dataset.palette = 'open'
+    setQuery('')
+    setCursor(0)
+    setTimeout(() => inputRef.current?.focus(), 0)
+    let cancelled = false
+    setError(false)
+    fetch('/api/matches')
+      .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() })
+      .then((d) => { if (!cancelled) setMatches(Array.isArray(d) ? d : []) })
+      .catch(() => { if (!cancelled) setError(true) })
+    return () => {
+      cancelled = true
+      delete document.body.dataset.palette
+    }
+  }, [open])
+
+  const results = useMemo<Command[]>(() => {
+    const q = fold(query)
+    const cmds = STATIC_COMMANDS.filter((c) => !q || fold(c.label).includes(q))
+    const found: Command[] = q && matches
+      ? matches
+          .filter((m) => fold(`${m.clientName} ${m.clientCIF} ${m.regulatoryTitle}`).includes(q))
+          .slice(0, 8)
+          .map((m) => ({
+            id: `m-${m.id}`,
+            label: m.clientName,
+            hint: m.regulatoryTitle,
+            group: 'Cliente / acción' as const,
+            href: `/matches?match=${m.id}`,
+          }))
+      : []
+    return [...cmds, ...found]
+  }, [query, matches])
+
+  useEffect(() => setCursor(0), [query])
+
+  function run(cmd: Command | undefined) {
+    if (!cmd) return
+    onClose()
+    router.push(cmd.href)
+  }
+
+  if (!open) return null
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-start justify-center bg-bg-dark/50 p-4 pt-[12vh]" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Paleta de comandos"
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') onClose()
+          else if (e.key === 'ArrowDown') { e.preventDefault(); setCursor((c) => Math.min(results.length - 1, c + 1)) }
+          else if (e.key === 'ArrowUp') { e.preventDefault(); setCursor((c) => Math.max(0, c - 1)) }
+          else if (e.key === 'Enter') { e.preventDefault(); run(results[cursor]) }
+        }}
+        className="w-full max-w-xl border-[3px] border-border-heavy bg-bg-elevated shadow-[8px_8px_0_0_#0A0A0A]"
+      >
+        <label htmlFor="palette-input" className="sr-only">Buscar comandos, clientes o acciones</label>
+        <input
+          id="palette-input"
+          ref={inputRef}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Ir a… o buscar cliente, CIF, disposición"
+          className="w-full border-b-2 border-border-heavy bg-transparent px-4 py-3 font-mono text-sm outline-none placeholder:text-text-muted"
+        />
+        <ul role="listbox" className="max-h-[50vh] overflow-y-auto">
+          {results.map((c, i) => (
+            <li key={c.id} role="option" aria-selected={i === cursor}>
+              <button
+                type="button"
+                onClick={() => run(c)}
+                onMouseEnter={() => setCursor(i)}
+                className={`flex w-full items-baseline gap-3 px-4 py-2 text-left cursor-pointer ${i === cursor ? 'bg-text-primary text-bg-elevated' : ''}`}
+              >
+                <span className={`w-28 shrink-0 font-mono text-[10px] uppercase tracking-widest ${i === cursor ? 'text-bg-elevated/70' : 'text-text-muted'}`}>{c.group}</span>
+                <span className="min-w-0 flex-1 truncate font-sans text-sm font-bold">{c.label}</span>
+                {c.hint && <span className="hidden max-w-[40%] truncate font-sans text-xs opacity-70 sm:block">{c.hint}</span>}
+              </button>
+            </li>
+          ))}
+          {results.length === 0 && !error && (
+            <li className="px-4 py-6 text-center font-sans text-sm text-text-secondary">
+              {matches === null ? 'Buscando…' : 'Sin resultados.'}
+            </li>
+          )}
+        </ul>
+        {error && (
+          <p role="alert" className="border-t border-accent-danger bg-accent-danger-bg px-4 py-2 font-sans text-xs text-accent-danger">
+            No se han podido cargar las acciones para la búsqueda. Los comandos de navegación siguen disponibles.
+          </p>
+        )}
+        <p className="border-t border-border-light bg-bg-primary px-4 py-1.5 font-mono text-[10px] uppercase tracking-widest text-text-muted">
+          ↑↓ elegir · Intro abrir · Esc cerrar
+        </p>
+      </div>
+    </div>
+  )
+}

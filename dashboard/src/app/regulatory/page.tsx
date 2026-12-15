@@ -1,18 +1,19 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
-import { useRouter } from 'next/navigation'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import PriorityBadge from '@/components/PriorityBadge'
 import { boeUrl } from '@/lib/boe'
+import { fold, isTypingTarget } from '@/lib/triage'
 import type { RegulatoryItem } from '@/lib/mock-data'
 
 // ─── Section styles ──────────────────────────────────────────────────────────
 
 const SECTION_STYLES: Record<string, string> = {
-  I:   'border-text-primary font-bold text-text-primary bg-text-primary text-bg-elevated',
+  I:   'border-text-primary font-bold bg-text-primary text-bg-elevated',
   II:  'border-border-heavy text-text-primary bg-bg-primary',
   III: 'border-border-light text-text-secondary bg-transparent',
 }
@@ -27,9 +28,10 @@ function SectionBadge({ section }: { section: string }) {
   const s = SECTION_STYLES[section] ?? SECTION_STYLES['III']
   return (
     <span
-      className={`inline-flex items-center text-[10px] font-mono tracking-widest px-2 py-0.5 border ${s}`}
+      className={`inline-flex shrink-0 items-center text-[10px] font-mono tracking-widest px-2 py-0.5 border ${s}`}
+      title={SECTION_LABELS[section]}
     >
-      SR.{section}
+      Sección {section}
     </span>
   )
 }
@@ -45,99 +47,73 @@ function toISODate(date: Date): string {
   return date.toISOString().slice(0, 10)
 }
 
-// ─── Regulatory card ─────────────────────────────────────────────────────────
+// ─── Regulatory row (dense, expands in place) ────────────────────────────────
 
-function RegulatoryCard({ item, affectedCount }: { item: RegulatoryItem; affectedCount: number }) {
+function RegulatoryRow({
+  item,
+  active,
+  expanded,
+  onToggle,
+}: {
+  item: RegulatoryItem
+  active: boolean
+  expanded: boolean
+  onToggle: () => void
+}) {
+  const url = boeUrl(item.boeRef)
   return (
-    <div className="border-[2px] border-border-heavy bg-bg-elevated transition-transform hover:-translate-y-1 relative shadow-[6px_6px_0_0_rgba(10,10,10,1)]">
-      <div className="p-6">
-        {/* Header row */}
-        <div className="mb-4 flex flex-wrap items-center gap-3">
-          <SectionBadge section={item.section} />
-          {item.boeRef ? (
-            <a
-              href={`https://www.boe.es/diario_boe/txt.php?id=${encodeURIComponent(item.boeRef)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              title="Ver en boe.es"
-              className="font-mono text-sm font-bold border-b-2 border-border-light hover:border-text-primary transition-colors"
-            >
-              {item.boeRef} ↗
-            </a>
+    <li id={`reg-${item.id}`} className={active ? 'bg-bg-secondary shadow-[inset_4px_0_0_0_#0A0A0A]' : ''}>
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={expanded}
+        className="flex w-full items-center gap-3 px-3 py-2 text-left cursor-pointer hover:bg-bg-primary"
+      >
+        <SectionBadge section={item.section} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-sans text-sm font-bold">{item.title}</span>
+          <span className="block truncate font-sans text-xs text-text-secondary">{item.department}</span>
+        </span>
+        <span className="hidden shrink-0 font-mono text-[11px] text-text-secondary md:block">{item.boeRef}</span>
+        <PriorityBadge priority={item.priority} />
+        <span aria-hidden="true" className="font-mono text-xs">{expanded ? '−' : '+'}</span>
+      </button>
+      {expanded && (
+        <div className="border-t border-border-light bg-bg-elevated px-4 py-3">
+          {item.aiSummary ? (
+            <p className="mb-3 border-l-[3px] border-text-primary pl-3 font-sans text-sm leading-relaxed text-text-secondary">{item.aiSummary}</p>
           ) : (
-            <span className="font-mono text-sm font-bold border-b-2 border-border-light">—</span>
+            <p className="mb-3 font-sans text-sm italic text-text-muted">Esta disposición todavía no tiene resumen.</p>
           )}
-          <span className="ml-auto">
-            <PriorityBadge priority={item.priority} />
-          </span>
-        </div>
-
-        {/* Department & Title */}
-        <p className="mb-2 text-[10px] font-mono font-bold uppercase tracking-widest text-text-secondary">
-          {item.department}
-        </p>
-        <h3 className="mb-4 font-serif text-2xl font-bold leading-tight text-text-primary tracking-tight">
-          {item.title}
-        </h3>
-
-        {/* AI Summary */}
-        {item.aiSummary && (
-          <p className="mb-6 font-sans text-sm text-text-secondary leading-relaxed border-l-[3px] border-text-primary pl-4 bg-bg-primary p-3">
-            {item.aiSummary}
-          </p>
-        )}
-
-        {/* Affected clients */}
-        <div className="font-mono text-[10px] uppercase font-bold tracking-widest">
-          {affectedCount > 0 ? (
-            <Link
-              href={`/matches?regulation=${encodeURIComponent(item.id)}`}
-              className="inline-block border border-text-primary bg-text-primary text-bg-elevated px-3 py-1.5 hover:bg-bg-elevated hover:text-text-primary transition-colors"
-            >
-              {affectedCount} {affectedCount === 1 ? 'cliente afectado' : 'clientes afectados'} →
+          <dl className="mb-3 grid grid-cols-2 gap-px border border-border-light bg-border-light font-mono text-[10px] uppercase tracking-widest md:grid-cols-4">
+            {([
+              ['Publicado', formatDate(item.publicationDate), false],
+              ['Entra en vigor', formatDate(item.effectiveDate), false],
+              ['Plazo máximo', item.deadline ? formatDate(item.deadline) : 'Sin plazo', !!item.deadline],
+              ['Afecta a', item.affectedSectors.length > 0 ? `${item.affectedSectors.length} ${item.affectedSectors.length === 1 ? 'sector' : 'sectores'}` : 'Sin sector concreto', false],
+            ] as [string, string, boolean][]).map(([k, v, warn]) => (
+              <div key={k} className="bg-bg-elevated p-2">
+                <dt className="mb-0.5 text-text-muted">{k}</dt>
+                <dd className={`font-bold ${warn ? 'text-accent-warning' : 'text-text-primary'}`}>{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="flex flex-wrap items-center gap-3">
+            {url && (
+              <a href={url} target="_blank" rel="noopener noreferrer" className="border-2 border-border-heavy px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-widest hover:bg-text-primary hover:text-bg-elevated">
+                Ver en BOE ↗
+              </a>
+            )}
+            <Link href={`/matches?search=${encodeURIComponent(item.title)}`} className="font-mono text-[11px] font-bold uppercase tracking-widest underline">
+              Ver acciones relacionadas
             </Link>
-          ) : (
-            <span className="text-text-muted">0 clientes afectados</span>
-          )}
+            <span className="font-mono text-[11px] text-text-muted">{item.boeRef}</span>
+          </div>
         </div>
-      </div>
-
-      {/* Meta footer */}
-      <div className="grid grid-cols-2 md:grid-cols-4 border-t-2 border-border-heavy bg-bg-primary divide-x divide-y md:divide-y-0 divide-border-light text-[10px] font-mono uppercase tracking-widest">
-         <div className="p-3">
-            <p className="text-text-muted mb-1 font-bold">Publicado</p>
-            <p className="text-text-primary">{formatDate(item.publicationDate)}</p>
-         </div>
-         <div className="p-3">
-            <p className="text-text-muted mb-1 font-bold">Vigente</p>
-            <p className="text-text-primary">{formatDate(item.effectiveDate)}</p>
-         </div>
-         <div className="p-3">
-            <p className="text-text-muted mb-1 font-bold">Plazo Max</p>
-            <p className={item.deadline ? 'text-accent-warning font-bold' : 'text-text-primary'}>{formatDate(item.deadline)}</p>
-         </div>
-         <div className="p-3">
-            <p className="text-text-muted mb-1 font-bold">Afección</p>
-            <p className="text-text-primary truncate">
-               {item.affectedSectors.length > 0 ? `CNAE x${item.affectedSectors.length}` : 'Universal'}
-            </p>
-         </div>
-      </div>
-      {boeUrl(item.boeRef) && (
-        <a
-          href={boeUrl(item.boeRef)!}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="block border-t-2 border-border-heavy p-3 font-mono text-[10px] font-bold uppercase tracking-widest text-text-primary hover:bg-text-primary hover:text-bg-elevated transition-colors"
-        >
-          Ver en BOE ↗
-        </a>
       )}
-    </div>
+    </li>
   )
 }
-
-const PAGE_SIZE = 48
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
@@ -148,7 +124,6 @@ export default function RegulatoryPage() {
   const router = useRouter()
   const [items, setItems] = useState<RegulatoryItem[]>([])
   const [loading, setLoading] = useState(true)
-  const [affectedByItem, setAffectedByItem] = useState<Record<string, number>>({})
   const [error, setError] = useState(false)
 
   // Filters
@@ -156,8 +131,9 @@ export default function RegulatoryPage() {
   const [search, setSearch] = useState('')
   const [sectionFilter, setSectionFilter] = useState<SectionFilter>('all')
   const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>('all')
-  const [visible, setVisible] = useState(PAGE_SIZE)
-
+  const [activeIdx, setActiveIdx] = useState(0)
+  const [expandedId, setExpandedId] = useState<string | null>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
 
   const loadItems = useCallback(async (date: string) => {
     setLoading(true)
@@ -178,38 +154,41 @@ export default function RegulatoryPage() {
     }
   }, [router])
 
-  // Count distinct affected clients per regulation
-  useEffect(() => {
-    fetch('/api/matches/stats')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.affectedByRegulation) setAffectedByItem(data.affectedByRegulation)
-      })
-      .catch(() => {})
-  }, [])
-
   useEffect(() => {
     loadItems(selectedDate)
   }, [selectedDate, loadItems])
 
-  // Client-side filtering
-  useEffect(() => {
-    setVisible(PAGE_SIZE)
-  }, [search, sectionFilter, priorityFilter, selectedDate])
-
+  // Client-side filtering (accent- and case-insensitive)
+  const q = fold(search)
   const filtered = items.filter((item) => {
     const matchesSearch =
-      !search ||
-      item.title.toLowerCase().includes(search.toLowerCase()) ||
-      item.aiSummary?.toLowerCase().includes(search.toLowerCase()) ||
-      item.department.toLowerCase().includes(search.toLowerCase()) ||
-      item.boeRef.toLowerCase().includes(search.toLowerCase())
-
+      !q || fold([item.title, item.aiSummary ?? '', item.department, item.boeRef].join(' ')).includes(q)
     const matchesSection = sectionFilter === 'all' || item.section === sectionFilter
     const matchesPriority = priorityFilter === 'all' || item.priority === priorityFilter
-
     return matchesSearch && matchesSection && matchesPriority
   })
+
+  // J/K to move, Enter/O to expand, / to search — all rows are also clickable
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return
+      if (document.body.dataset.palette === 'open') return
+      if (e.key === 'Enter' && e.target instanceof HTMLElement && ['BUTTON', 'A'].includes(e.target.tagName)) return
+      const key = e.key.toLowerCase()
+      if (key === 'j' || e.key === 'ArrowDown') { e.preventDefault(); setActiveIdx((i) => Math.min(filtered.length - 1, i + 1)) }
+      else if (key === 'k' || e.key === 'ArrowUp') { e.preventDefault(); setActiveIdx((i) => Math.max(0, i - 1)) }
+      else if ((e.key === 'Enter' || key === 'o') && filtered[activeIdx]) setExpandedId((id) => (id === filtered[activeIdx].id ? null : filtered[activeIdx].id))
+      else if (key === '/') { e.preventDefault(); searchRef.current?.focus() }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
+  useEffect(() => { setActiveIdx(0); setExpandedId(null) }, [selectedDate, search, sectionFilter, priorityFilter])
+  useEffect(() => {
+    const id = filtered[activeIdx]?.id
+    if (id) document.getElementById(`reg-${id}`)?.scrollIntoView({ block: 'nearest' })
+  }, [activeIdx]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Date navigation
   function shiftDate(days: number) {
@@ -230,23 +209,23 @@ export default function RegulatoryPage() {
   })
 
   return (
-    <main id="main-content" className="min-h-screen border-t-[8px] border-border-heavy bg-bg-primary">
+    <main className="min-h-screen border-t-[8px] border-border-heavy bg-bg-primary">
       <Navbar user={navUser} />
 
-      <div className="mx-auto max-w-[1200px] px-6 py-12">
+      <div className="mx-auto max-w-[1200px] px-6 py-8">
         {/* Header */}
         <header className="mb-10 flex flex-col md:flex-row md:items-end justify-between border-b-2 border-border-heavy pb-6 gap-6">
           <div>
             <p className="font-mono text-xs uppercase tracking-widest text-text-secondary mb-3">
-              Edición Diaria · BOE
+              Archivo · BOE
             </p>
             <h1 className="font-serif text-5xl font-bold tracking-tight text-text-primary uppercase">
-              Archivo Normativo
+              Archivo normativo
             </h1>
           </div>
           <div className="flex items-center gap-4 border-l border-border-light pl-4 font-mono text-[10px] uppercase tracking-widest">
             <div className="text-right">
-              <p className="text-text-secondary mb-1">Impactos</p>
+              <p className="text-text-secondary mb-1">Ese día</p>
               <p className="font-bold text-text-primary">{items.length} {items.length === 1 ? 'disposición' : 'disposiciones'}</p>
             </div>
           </div>
@@ -254,78 +233,72 @@ export default function RegulatoryPage() {
 
         {/* Filter Controls Row */}
         <div className="mb-10 p-5 border border-border-heavy bg-bg-elevated flex flex-col lg:flex-row justify-between gap-6">
-           {/* Search */}
-           <div className="font-mono text-sm w-full lg:w-1/4">
-              <input
-                type="text"
-                placeholder="BUSCAR [TÍTULO, REF, DEPTO...]"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-full border-b-2 border-border-heavy bg-transparent py-2 placeholder-text-muted text-text-primary outline-none focus:border-text-primary transition-colors uppercase"
-              />
-           </div>
-
            {/* Date Control */}
            <div className="flex items-center gap-4 w-full lg:w-auto">
               <button
                 onClick={() => shiftDate(-1)}
-                aria-label="Día anterior"
                 className="font-mono text-[9px] font-bold p-2 border border-border-heavy hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
               >
-                 [-]
+                 ← Día anterior
               </button>
               <input
                 type="date"
                 value={selectedDate}
                 onChange={(e) => setSelectedDate(e.target.value)}
                 max={toISODate(new Date())}
-                aria-label="Fecha"
                 className="font-mono text-sm bg-transparent border-b-2 border-border-heavy outline-none focus:border-text-primary uppercase"
               />
-              <span className="hidden md:inline font-mono text-[10px] uppercase tracking-widest text-text-secondary" aria-live="polite">
-                {displayDate}
-              </span>
               <button
                 onClick={() => shiftDate(1)}
                 disabled={isToday}
-                aria-label="Día siguiente"
                 className="font-mono text-[9px] font-bold p-2 border border-border-heavy hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-text-primary"
               >
-                 [+]
+                 Día siguiente →
               </button>
               {!isToday && (
                 <button
                   onClick={() => setSelectedDate(toISODate(new Date()))}
                   className="ml-2 font-mono text-[10px] uppercase font-bold tracking-widest text-text-primary border-b border-text-primary hover:text-accent-danger hover:border-accent-danger transition-colors cursor-pointer"
                 >
-                  HOY
+                  Ir a hoy
                 </button>
               )}
            </div>
 
            {/* Filters */}
-           <div className="flex flex-col md:flex-row gap-6 w-full lg:w-auto lg:justify-end">
+           <div className="flex flex-col md:flex-row gap-6 w-full lg:w-auto lg:justify-end md:items-end">
               <div className="flex flex-col gap-2">
-                 <span className="font-mono text-[9px] uppercase tracking-widest text-text-secondary font-bold">SECCIÓN BOE</span>
+                 <label htmlFor="reg-search" className="font-mono text-[9px] uppercase tracking-widest text-text-secondary font-bold">Buscar ( / )</label>
+                 <input
+                   id="reg-search"
+                   ref={searchRef}
+                   type="search"
+                   value={search}
+                   onChange={(e) => setSearch(e.target.value)}
+                   placeholder="Título, organismo o referencia"
+                   className="border-b-2 border-border-heavy bg-transparent py-1 font-mono text-sm outline-none placeholder:text-text-muted"
+                 />
+              </div>
+              <div className="flex flex-col gap-2">
+                 <span className="font-mono text-[9px] uppercase tracking-widest text-text-secondary font-bold">Sección del BOE</span>
                  <div className="flex flex-wrap gap-2">
-                    <button onClick={() => setSectionFilter('all')} className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${sectionFilter === 'all' ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}>Todas</button>
+                    <button onClick={() => setSectionFilter('all')} aria-pressed={sectionFilter === 'all'} className={`cursor-pointer font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${sectionFilter === 'all' ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}>Todos</button>
                     {(['I', 'II', 'III'] as const).map((s) => (
-                      <button key={s} onClick={() => setSectionFilter(s)} className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${sectionFilter === s ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}>{s}</button>
+                      <button key={s} onClick={() => setSectionFilter(s)} aria-pressed={sectionFilter === s} className={`cursor-pointer font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${sectionFilter === s ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}>{s}</button>
                     ))}
                  </div>
               </div>
 
               <div className="flex flex-col gap-2">
-                 <span className="font-mono text-[9px] uppercase tracking-widest text-text-secondary font-bold">ALERTA/PRIORIDAD</span>
+                 <span className="font-mono text-[9px] uppercase tracking-widest text-text-secondary font-bold">Prioridad</span>
                  <div className="flex flex-wrap gap-2">
-                    <button onClick={() => setPriorityFilter('all')} className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${priorityFilter === 'all' ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}>Todas</button>
+                    <button onClick={() => setPriorityFilter('all')} aria-pressed={priorityFilter === 'all'} className={`cursor-pointer font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${priorityFilter === 'all' ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}>Todos</button>
                     {([
                       { value: 'alta' as const, label: 'Alta' },
                       { value: 'media' as const, label: 'Media' },
                       { value: 'baja' as const, label: 'Baja' },
-                      { value: 'informativa' as const, label: 'Informativa' },
                     ]).map(({ value, label }) => (
-                      <button key={value} onClick={() => setPriorityFilter(value)} className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${priorityFilter === value ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}>{label}</button>
+                      <button key={value} onClick={() => setPriorityFilter(value)} aria-pressed={priorityFilter === value} className={`cursor-pointer font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${priorityFilter === value ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}>{label}</button>
                     ))}
                  </div>
               </div>
@@ -335,12 +308,12 @@ export default function RegulatoryPage() {
         {/* Content Box */}
         {loading ? (
           <div className="flex items-center justify-center py-32 font-mono text-sm uppercase tracking-widest animate-pulse border border-dashed border-border-heavy">
-            Recuperando Archivo y Analizando Texto...
+            Cargando disposiciones…
           </div>
         ) : error ? (
           <div role="alert" className="border border-accent-danger bg-accent-danger-bg p-16 text-center">
             <p className="font-mono text-xs uppercase tracking-widest text-accent-danger font-bold mb-4">
-              No se han podido cargar las disposiciones.
+              No se han podido cargar las disposiciones. Esto no significa que ese día no hubiera ninguna.
             </p>
             <button
               onClick={() => loadItems(selectedDate)}
@@ -352,7 +325,7 @@ export default function RegulatoryPage() {
         ) : filtered.length === 0 ? (
           <div className="border border-border-heavy p-16 text-center bg-bg-elevated">
             <p className="font-mono text-xs uppercase tracking-widest text-text-secondary font-bold mb-2">
-              {items.length === 0 ? 'NO HAY DISPOSICIONES PARA ESTA FECHA' : 'SIN RESULTADOS · AJUSTE LOS PARÁMETROS'}
+              {items.length === 0 ? 'No hay disposiciones para esta fecha' : 'Ninguna disposición coincide con estos filtros'}
             </p>
             <p className="font-sans text-sm text-text-secondary mb-4">
               {items.length === 0
@@ -369,24 +342,18 @@ export default function RegulatoryPage() {
             )}
           </div>
         ) : (
-          <div className="grid gap-6 md:grid-cols-2">
-            {filtered.slice(0, visible).map((item) => (
-              <RegulatoryCard key={item.id} item={item} affectedCount={affectedByItem[item.id] ?? 0} />
+          <ul className="divide-y divide-border-light border-2 border-border-heavy bg-bg-elevated" aria-label="Disposiciones">
+            {filtered.map((item, i) => (
+              <RegulatoryRow
+                key={item.id}
+                item={item}
+                active={i === activeIdx}
+                expanded={expandedId === item.id}
+                onToggle={() => { setActiveIdx(i); setExpandedId((id) => (id === item.id ? null : item.id)) }}
+              />
             ))}
-          </div>
+          </ul>
         )}
-        {!loading && filtered.length > visible && (
-          <div className="mt-8 flex flex-col items-center gap-3 font-mono text-[10px] uppercase font-bold tracking-widest">
-            <span className="text-text-secondary">Mostrando {visible} de {filtered.length}</span>
-            <button
-              onClick={() => setVisible((v) => v + PAGE_SIZE)}
-              className="border-2 border-border-heavy px-4 py-2 bg-bg-elevated cursor-pointer hover:bg-bg-secondary"
-            >
-              Cargar más
-            </button>
-          </div>
-        )}
-
       </div>
 
       <Footer />
