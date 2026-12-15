@@ -49,7 +49,7 @@ function ClientAvatar({ name }: { name: string }) {
 
   return (
     <div
-      className="flex h-12 w-12 flex-shrink-0 items-center justify-center font-serif text-xl border-4 border-text-primary bg-text-primary text-bg-primary select-none mt-1"
+      className="flex h-12 w-12 flex-shrink-0 items-center justify-center font-sans text-xl border border-text-primary bg-text-primary text-bg-primary select-none mt-1"
       aria-hidden="true"
     >
       {initials}
@@ -78,32 +78,32 @@ function DeleteConfirm({
       onClick={onCancel}
     >
       <div
-        className="w-full max-w-sm border-[3px] border-border-heavy bg-bg-elevated p-6 shadow-[12px_12px_0_0_rgba(10,10,10,1)]"
+        className="w-full max-w-sm border-[3px] border-border-heavy bg-bg-elevated p-6 "
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-4 inline-block font-mono text-xs font-bold text-accent-danger border border-accent-danger px-2 py-1 bg-accent-danger-bg">
+        <div className="mb-4 inline-block font-mono text-xs font-medium text-accent-danger border border-accent-danger px-2 py-1 bg-accent-danger-bg">
           Atención
         </div>
-        <h3 className="font-serif text-2xl font-bold uppercase text-text-primary">Eliminar cliente</h3>
+        <h3 className="font-sans text-xl font-medium  text-text-primary">Eliminar cliente</h3>
         <p className="mt-2 text-sm font-sans text-text-secondary leading-relaxed border-l-[3px] border-text-primary pl-3 bg-bg-primary p-2">
-          ¿Seguro que quiere eliminar a <strong className="text-text-primary font-bold">{clientName}</strong>? Esta acción no se puede deshacer.
+          ¿Seguro que quiere eliminar a <strong className="text-text-primary font-medium">{clientName}</strong>? Esta acción no se puede deshacer.
         </p>
         {error && (
-          <p role="alert" className="mt-3 font-mono text-xs font-bold text-accent-danger">
+          <p role="alert" className="mt-3 font-mono text-xs font-medium text-accent-danger">
             No se ha podido eliminar el registro. Inténtelo de nuevo.
           </p>
         )}
         <div className="mt-6 flex items-center justify-end gap-4">
           <button
             onClick={onCancel}
-            className="font-mono text-xs font-bold uppercase tracking-widest text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+            className="font-mono text-xs font-medium  tracking-normal text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
           >
             Cancelar
           </button>
           <button
             onClick={onConfirm}
             disabled={deleting}
-            className="font-mono text-xs font-bold uppercase tracking-widest bg-accent-danger text-bg-elevated px-4 py-2 border border-accent-danger hover:bg-bg-elevated hover:text-accent-danger transition-colors cursor-pointer disabled:opacity-50"
+            className="font-mono text-xs font-medium  tracking-normal bg-accent-danger text-bg-elevated px-4 py-2 border border-accent-danger hover:bg-bg-elevated hover:text-accent-danger transition-colors cursor-pointer disabled:opacity-50"
           >
             {deleting ? 'Eliminando…' : 'Eliminar'}
           </button>
@@ -152,17 +152,17 @@ function ClientsTable({
   ]
 
   return (
-    <div className="overflow-x-auto border-2 border-border-heavy bg-bg-elevated">
+    <div className="overflow-x-auto border border-border-heavy bg-bg-elevated">
       <table className="w-full border-collapse text-left font-sans text-sm">
         <caption className="sr-only">Clientes, ordenables por columna</caption>
-        <thead className="bg-bg-primary font-mono text-[10px] uppercase tracking-widest text-text-secondary">
+        <thead className="bg-bg-primary font-mono text-[10px]  tracking-normal text-text-secondary">
           <tr>
             {cols.map(([key, label]) => (
               <th key={key} scope="col" aria-sort={sort.key === key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'} className="px-3 py-2">
                 <button
                   type="button"
                   onClick={() => setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'asc' }))}
-                  className="flex items-center gap-1 font-bold uppercase tracking-widest cursor-pointer hover:text-text-primary"
+                  className="flex items-center gap-1 font-medium  tracking-normal cursor-pointer hover:text-text-primary"
                 >
                   {label}<span aria-hidden="true">{sort.key === key ? (sort.dir === 'asc' ? '↑' : '↓') : ''}</span>
                 </button>
@@ -177,7 +177,7 @@ function ClientsTable({
             return (
               <tr key={c.id} className="hover:bg-bg-primary">
                 <td className="px-3 py-2">
-                  <button type="button" onClick={() => onEdit(c)} className="text-left font-bold cursor-pointer hover:underline">{c.name}</button>
+                  <button type="button" onClick={() => onEdit(c)} className="text-left font-medium cursor-pointer hover:underline">{c.name}</button>
                   {c.cnaeCodes.length > 0 && (
                     <span className="block font-mono text-[10px] text-text-muted">CNAE {c.cnaeCodes.slice(0, 3).join(', ')}{c.cnaeCodes.length > 3 ? '…' : ''}</span>
                   )}
@@ -190,14 +190,14 @@ function ClientsTable({
                   {open === null ? (
                     <span title="No se han podido cargar las acciones">—</span>
                   ) : open > 0 ? (
-                    <Link href={`/matches?search=${encodeURIComponent(c.cif)}`} className="font-bold underline">{open}</Link>
+                    <Link href={`/matches?search=${encodeURIComponent(c.cif)}`} className="font-medium underline">{open}</Link>
                   ) : (
                     <span className="text-text-muted">0</span>
                   )}
                 </td>
                 <td className="whitespace-nowrap px-3 py-2 text-right">
-                  <button type="button" onClick={() => onEdit(c)} className="mr-2 border border-border-heavy px-2 py-0.5 font-mono text-[10px] font-bold uppercase cursor-pointer hover:bg-text-primary hover:text-bg-elevated">Editar</button>
-                  <button type="button" onClick={() => onDelete(c)} aria-label={`Eliminar ${c.name}`} className="border border-border-light px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-accent-danger cursor-pointer hover:border-accent-danger hover:bg-accent-danger hover:text-bg-elevated">Eliminar</button>
+                  <button type="button" onClick={() => onEdit(c)} className="mr-2 border border-border-heavy px-2 py-0.5 font-mono text-[10px] font-medium  cursor-pointer hover:bg-text-primary hover:text-bg-elevated">Editar</button>
+                  <button type="button" onClick={() => onDelete(c)} aria-label={`Eliminar ${c.name}`} className="border border-border-light px-2 py-0.5 font-mono text-[10px] font-medium  text-accent-danger cursor-pointer hover:border-accent-danger hover:bg-accent-danger hover:text-bg-elevated">Eliminar</button>
                 </td>
               </tr>
             )
@@ -212,8 +212,8 @@ function ClientsTable({
 
 function EmptyClients({ onAdd, onImport }: { onAdd: () => void; onImport: () => void }) {
   return (
-    <div className="flex flex-col items-center justify-center border-2 border-dashed border-border-heavy bg-bg-primary py-24 px-4 text-center">
-      <h3 className="font-serif text-4xl font-bold uppercase text-text-primary mb-4">Aún no tiene clientes</h3>
+    <div className="flex flex-col items-center justify-center border border-dashed border-border-heavy bg-bg-primary py-24 px-4 text-center">
+      <h3 className="font-sans text-xl font-medium  text-text-primary mb-4">Aún no tiene clientes</h3>
       <p className="max-w-md font-sans text-sm text-text-secondary leading-relaxed mb-8">
         Suba un archivo CSV con su cartera (CIF, nombre, CNAE, provincia…) y le avisaremos de qué cambios
         del BOE afectan a cada cliente. También puede añadirlos uno a uno.
@@ -221,13 +221,13 @@ function EmptyClients({ onAdd, onImport }: { onAdd: () => void; onImport: () => 
       <div className="flex flex-wrap items-center justify-center gap-4">
         <button
           onClick={onImport}
-          className="font-mono text-sm uppercase font-bold bg-text-primary text-bg-elevated px-8 py-3 border border-text-primary hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer"
+          className="font-mono text-sm  font-medium bg-text-primary text-bg-elevated px-8 py-3 border border-text-primary hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer"
         >
           Importar clientes desde CSV
         </button>
         <button
           onClick={onAdd}
-          className="font-mono text-sm uppercase font-bold bg-bg-elevated text-text-primary px-8 py-3 border border-text-primary hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
+          className="font-mono text-sm  font-medium bg-bg-elevated text-text-primary px-8 py-3 border border-text-primary hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
         >
           [+] Añadir uno a uno
         </button>
@@ -353,24 +353,24 @@ function ClientsPageInner() {
   const navUser = { email: '', fullName: null, role: 'member' as const }
 
   return (
-    <main className="min-h-screen border-t-[8px] border-border-heavy bg-bg-primary">
+    <main className="min-h-screen  bg-bg-primary">
       <Navbar user={navUser} />
 
-      <div className="mx-auto max-w-[1200px] px-6 py-8">
+      <div className="mx-auto max-w-[1560px] px-6 py-8">
         {/* Header */}
-        <header className="mb-6 flex flex-col md:flex-row md:items-end justify-between border-b-2 border-border-heavy pb-6 gap-6">
+        <header className="mb-6 flex flex-col md:flex-row md:items-end justify-between border-b border-border-heavy pb-6 gap-6">
           <div>
-             <p className="font-mono text-xs uppercase tracking-widest text-text-secondary mb-3">
+             <p className="font-mono text-xs  tracking-normal text-text-secondary mb-3">
                 Cartera
               </p>
-            <h1 className="font-serif text-5xl font-bold tracking-tight text-text-primary uppercase">
+            <h1 className="font-sans text-xl font-medium tracking-tight text-text-primary ">
               Clientes
             </h1>
           </div>
-          <div className="flex items-center gap-4 border-l border-border-light pl-4 font-mono text-[10px] uppercase tracking-widest">
+          <div className="flex items-center gap-4 border-l border-border-light pl-4 font-mono text-[10px]  tracking-normal">
             <div className="text-right">
               <p className="text-text-secondary mb-1">Volumen</p>
-              <p className="font-bold text-text-primary">{clients.length} {clients.length === 1 ? 'cliente' : 'clientes'}</p>
+              <p className="font-medium text-text-primary">{clients.length} {clients.length === 1 ? 'cliente' : 'clientes'}</p>
             </div>
             <button
               onClick={handleAdd}
@@ -391,7 +391,7 @@ function ClientsPageInner() {
                 placeholder="Buscar por nombre, CIF, provincia o CNAE"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full border-b-2 border-border-heavy bg-transparent py-2 placeholder-text-muted text-text-primary outline-none focus:border-text-primary transition-colors uppercase"
+                className="w-full border-b border-border-heavy bg-transparent py-2 placeholder-text-muted text-text-primary outline-none focus:border-text-primary transition-colors "
               />
             </div>
 
@@ -399,7 +399,7 @@ function ClientsPageInner() {
             <div className="flex flex-wrap gap-2">
               <button 
                 onClick={() => setEntityFilter('all')} 
-                className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${entityFilter === 'all' ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
+                className={`font-mono text-[10px]  font-medium px-2 py-1 border transition-colors ${entityFilter === 'all' ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
               >
                 Todos ({clients.length})
               </button>
@@ -407,7 +407,7 @@ function ClientsPageInner() {
                 <button 
                   key={type} 
                   onClick={() => setEntityFilter(type)} 
-                  className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${entityFilter === type ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
+                  className={`font-mono text-[10px]  font-medium px-2 py-1 border transition-colors ${entityFilter === type ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
                 >
                   {entityLabel(type)} ({count})
                 </button>
@@ -424,17 +424,17 @@ function ClientsPageInner() {
 
         {/* Content */}
         {loading ? (
-          <div className="flex items-center justify-center py-32 font-mono text-sm uppercase tracking-widest animate-pulse border border-dashed border-border-heavy">
+          <div className="flex items-center justify-center py-32 font-mono text-sm  tracking-normal animate-pulse border border-dashed border-border-heavy">
             Cargando clientes…
           </div>
         ) : error ? (
           <div role="alert" className="border border-accent-danger bg-accent-danger-bg p-16 text-center">
-            <p className="font-mono text-xs uppercase tracking-widest text-accent-danger font-bold mb-4">
+            <p className="font-mono text-xs  tracking-normal text-accent-danger font-medium mb-4">
               No se han podido cargar los clientes. Esto no significa que su cartera esté vacía.
             </p>
             <button
               onClick={() => { setLoading(true); loadClients() }}
-              className="font-mono text-[10px] uppercase font-bold px-4 py-2 border border-accent-danger text-accent-danger hover:bg-accent-danger hover:text-bg-elevated transition-colors cursor-pointer"
+              className="font-mono text-[10px]  font-medium px-4 py-2 border border-accent-danger text-accent-danger hover:bg-accent-danger hover:text-bg-elevated transition-colors cursor-pointer"
             >
               Reintentar
             </button>
@@ -443,7 +443,7 @@ function ClientsPageInner() {
           <EmptyClients onAdd={handleAdd} onImport={() => setShowImport(true)} />
         ) : filtered.length === 0 ? (
           <div className="border border-border-heavy p-16 text-center bg-bg-elevated">
-            <p className="font-mono text-xs uppercase tracking-widest text-text-secondary font-bold mb-2">
+            <p className="font-mono text-xs  tracking-normal text-text-secondary font-medium mb-2">
               Ningún cliente coincide con estos filtros
             </p>
             <p className="font-sans text-sm text-text-secondary mb-4">
@@ -451,7 +451,7 @@ function ClientsPageInner() {
             </p>
             <button
               onClick={() => { setSearch(''); setEntityFilter('all') }}
-              className="font-mono text-[10px] uppercase font-bold px-4 py-2 border border-text-primary hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
+              className="font-mono text-[10px]  font-medium px-4 py-2 border border-text-primary hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
             >
               Limpiar filtros
             </button>
@@ -499,7 +499,7 @@ function ClientsPageInner() {
 
 export default function ClientsPage() {
   return (
-    <Suspense fallback={<p role="status" className="py-24 text-center font-mono text-sm uppercase tracking-widest">Cargando clientes…</p>}>
+    <Suspense fallback={<p role="status" className="py-24 text-center font-mono text-sm  tracking-normal">Cargando clientes…</p>}>
       <ClientsPageInner />
     </Suspense>
   )

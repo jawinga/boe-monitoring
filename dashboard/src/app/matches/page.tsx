@@ -10,24 +10,24 @@ export default async function MatchesPage() {
   if (!user) redirect('/login')
 
   return (
-    <main className="min-h-screen border-t-[8px] border-border-heavy bg-bg-primary">
+    <main className="min-h-screen  bg-bg-primary">
       <Navbar user={{ email: user.email, fullName: user.fullName, role: user.role }} />
 
       <div className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6">
-        <header className="mb-4 flex items-end justify-between border-b-2 border-border-heavy pb-3">
+        <header className="mb-4 flex items-end justify-between border-b border-border-heavy pb-3">
           <div>
-            <p className="mb-1 font-mono text-[11px] uppercase tracking-widest text-text-secondary">Cola de triaje</p>
-            <h1 className="font-serif text-4xl font-bold tracking-tight">Acciones</h1>
+            <p className="mb-1 font-mono text-[11px]  tracking-normal text-text-secondary">Cola de triaje</p>
+            <h1 className="font-sans text-xl font-medium tracking-tight">Acciones</h1>
           </div>
-          <p className="hidden font-mono text-[11px] uppercase tracking-widest text-text-secondary md:block">
-            <kbd className="border border-border-heavy px-1">J</kbd> <kbd className="border border-border-heavy px-1">K</kbd> moverse ·{' '}
-            <kbd className="border border-border-heavy px-1">P E C D</kbd> estado ·{' '}
-            <kbd className="border border-border-heavy px-1">H</kbd> aplazar ·{' '}
-            <kbd className="border border-border-heavy px-1">⌘K</kbd> paleta
+          <p className="hidden font-mono text-[11px]  tracking-normal text-text-secondary md:block">
+            <kbd>J</kbd> <kbd>K</kbd> moverse ·{' '}
+            <kbd>P E C D</kbd> estado ·{' '}
+            <kbd>H</kbd> aplazar ·{' '}
+            <kbd>⌘K</kbd> paleta
           </p>
         </header>
 
-        <Suspense fallback={<p role="status" className="py-24 text-center font-mono text-sm uppercase tracking-widest">Cargando acciones…</p>}>
+        <Suspense fallback={<p role="status" className="py-24 text-center font-mono text-sm  tracking-normal">Cargando acciones…</p>}>
           <MatchesTriage me={{ fullName: user.fullName, email: user.email }} />
         </Suspense>
       </div>

@@ -40,14 +40,14 @@ type ViewMode = 'lista' | 'tabla'
 
 const STATUS_CHIP: Record<MatchStatus, string> = {
   pendiente: 'border-accent-warning text-accent-warning bg-accent-warning-bg',
-  en_curso: 'border-text-primary bg-text-primary text-bg-elevated',
+  en_curso: 'border-accent bg-accent-bg text-accent',
   completada: 'border-accent-success text-accent-success bg-accent-success-bg',
   descartada: 'border-border-light border-dashed text-text-muted bg-transparent',
 }
 
 function StatusChip({ status }: { status: MatchStatus }) {
   return (
-    <span className={`inline-block whitespace-nowrap border px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider ${STATUS_CHIP[status]}`}>
+    <span className={`inline-block whitespace-nowrap border px-1.5 py-0.5 font-mono text-[10px] font-medium  tracking-normal ${STATUS_CHIP[status]}`}>
       {STATUS_LABELS[status]}
     </span>
   )
@@ -349,7 +349,7 @@ export default function MatchesTriage({ me }: { me: { fullName: string | null; e
   // ── Render ─────────────────────────────────────────────────────────────────
   if (loading) {
     return (
-      <div role="status" className="border border-dashed border-border-heavy py-32 text-center font-mono text-sm uppercase tracking-widest animate-pulse">
+      <div role="status" className="border border-dashed border-border-heavy py-32 text-center font-mono text-sm  tracking-normal animate-pulse">
         Cargando acciones…
       </div>
     )
@@ -357,14 +357,14 @@ export default function MatchesTriage({ me }: { me: { fullName: string | null; e
 
   if (loadError) {
     return (
-      <div role="alert" className="border-2 border-accent-danger bg-accent-danger-bg p-12 text-center">
-        <p className="mb-4 font-mono text-xs font-bold uppercase tracking-widest text-accent-danger">
+      <div role="alert" className="border border-accent-danger bg-accent-danger-bg p-12 text-center">
+        <p className="mb-4 font-mono text-xs font-medium  tracking-normal text-accent-danger">
           No se han podido cargar las acciones. Esto no significa que no tenga ninguna.
         </p>
         <button
           type="button"
           onClick={() => { setLoading(true); load() }}
-          className="border border-accent-danger px-4 py-2 font-mono text-[11px] font-bold uppercase text-accent-danger cursor-pointer hover:bg-accent-danger hover:text-bg-elevated"
+          className="border border-accent-danger px-4 py-2 font-mono text-[11px] font-medium  text-accent-danger cursor-pointer hover:bg-accent-danger hover:text-bg-elevated"
         >
           Reintentar
         </button>
@@ -377,7 +377,7 @@ export default function MatchesTriage({ me }: { me: { fullName: string | null; e
   return (
     <div>
       {/* Summary */}
-      <p className="mb-3 font-mono text-[11px] uppercase tracking-widest text-text-secondary" aria-live="polite">
+      <p className="mb-3 font-mono text-[11px]  tracking-normal text-text-secondary" aria-live="polite">
         <strong className="text-text-primary">{pluralActions(matches.length)}</strong>
         {' · '}{counts.pendientes} {counts.pendientes === 1 ? 'pendiente' : 'pendientes'}
         {' · '}{counts.enCurso} en curso
@@ -399,8 +399,8 @@ export default function MatchesTriage({ me }: { me: { fullName: string | null; e
                 type="button"
                 aria-pressed={on}
                 onClick={() => setFilters(v.filters)}
-                className={`border px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider cursor-pointer transition-colors ${
-                  on ? 'border-text-primary bg-text-primary text-bg-elevated' : 'border-border-light bg-bg-elevated text-text-secondary hover:border-text-primary hover:text-text-primary'
+                className={`border px-2.5 py-1 font-mono text-[11px] font-medium  tracking-normal cursor-pointer transition-colors ${
+                  on ? 'border-accent bg-accent-bg text-accent' : 'border-border-light bg-bg-elevated text-text-secondary hover:border-text-primary hover:text-text-primary'
                 }`}
               >
                 {v.name}{badge !== null ? ` · ${badge}` : ''}
@@ -422,7 +422,7 @@ export default function MatchesTriage({ me }: { me: { fullName: string | null; e
           <button
             type="button"
             onClick={() => setSavingView(true)}
-            className="border border-dashed border-text-primary px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider cursor-pointer hover:bg-text-primary hover:text-bg-elevated"
+            className="border border-dashed border-text-primary px-2.5 py-1 font-mono text-[11px] font-medium  tracking-normal cursor-pointer hover:bg-text-primary hover:text-bg-elevated"
           >
             + Guardar esta vista
           </button>
@@ -438,8 +438,8 @@ export default function MatchesTriage({ me }: { me: { fullName: string | null; e
               placeholder="Nombre de la vista"
               className="border border-border-heavy bg-bg-elevated px-2 py-1 font-mono text-xs outline-none"
             />
-            <button type="submit" className="border border-text-primary bg-text-primary px-2 py-1 font-mono text-[11px] font-bold uppercase text-bg-elevated cursor-pointer">Guardar</button>
-            <button type="button" onClick={() => { setSavingView(false); setNewViewName('') }} className="px-2 py-1 font-mono text-[11px] uppercase text-text-secondary cursor-pointer hover:text-text-primary">Cancelar</button>
+            <button type="submit" className="border border-text-primary bg-text-primary px-2 py-1 font-mono text-[11px] font-medium  text-bg-elevated cursor-pointer">Guardar</button>
+            <button type="button" onClick={() => { setSavingView(false); setNewViewName('') }} className="px-2 py-1 font-mono text-[11px]  text-text-secondary cursor-pointer hover:text-text-primary">Cancelar</button>
           </form>
         )}
       </div>
@@ -455,7 +455,7 @@ export default function MatchesTriage({ me }: { me: { fullName: string | null; e
             value={filters.search}
             onChange={(e) => setFilters({ ...filters, search: e.target.value })}
             placeholder="Buscar cliente, CIF, disposición o responsable  ( / )"
-            className="w-full border-b-2 border-border-heavy bg-transparent py-1.5 font-mono text-sm outline-none placeholder:text-text-muted"
+            className="w-full border-b border-border-heavy bg-transparent py-1.5 font-mono text-sm outline-none placeholder:text-text-muted"
           />
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 xl:flex-1">
@@ -466,7 +466,7 @@ export default function MatchesTriage({ me }: { me: { fullName: string | null; e
                 type="button"
                 aria-pressed={filters.status === s}
                 onClick={() => setFilters({ ...filters, status: s })}
-                className={`border px-2 py-0.5 font-mono text-[10px] font-bold uppercase cursor-pointer ${filters.status === s ? 'border-text-primary bg-text-primary text-bg-elevated' : 'border-border-light text-text-secondary hover:border-text-primary'}`}
+                className={`border px-2 py-0.5 font-mono text-[10px] font-medium  cursor-pointer ${filters.status === s ? 'border-accent bg-accent-bg text-accent' : 'border-border-light text-text-secondary hover:border-text-primary'}`}
               >
                 {s === 'all' ? 'Todos' : STATUS_LABELS[s]}
               </button>
@@ -479,7 +479,7 @@ export default function MatchesTriage({ me }: { me: { fullName: string | null; e
                 type="button"
                 aria-pressed={filters.priority === p}
                 onClick={() => setFilters({ ...filters, priority: p })}
-                className={`border px-2 py-0.5 font-mono text-[10px] font-bold uppercase cursor-pointer ${filters.priority === p ? 'border-text-primary bg-text-primary text-bg-elevated' : 'border-border-light text-text-secondary hover:border-text-primary'}`}
+                className={`border px-2 py-0.5 font-mono text-[10px] font-medium  cursor-pointer ${filters.priority === p ? 'border-accent bg-accent-bg text-accent' : 'border-border-light text-text-secondary hover:border-text-primary'}`}
               >
                 {p === 'all' ? 'Todas' : PRIORITY_LABELS[p]}
               </button>
@@ -494,7 +494,7 @@ export default function MatchesTriage({ me }: { me: { fullName: string | null; e
                 type="button"
                 aria-pressed={mode === m}
                 onClick={() => changeMode(m)}
-                className={`border border-border-heavy px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase cursor-pointer ${mode === m ? 'bg-text-primary text-bg-elevated' : 'bg-bg-elevated hover:bg-bg-secondary'}`}
+                className={`border border-border-heavy px-2.5 py-0.5 font-mono text-[10px] font-medium  cursor-pointer ${mode === m ? 'bg-accent-bg text-accent' : 'bg-bg-elevated hover:bg-bg-secondary'}`}
               >
                 {m === 'lista' ? 'Lista' : 'Tabla'}
               </button>
@@ -503,7 +503,7 @@ export default function MatchesTriage({ me }: { me: { fullName: string | null; e
           <button
             type="button"
             onClick={() => setHelpOpen(true)}
-            className="border border-border-light px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-text-secondary cursor-pointer hover:border-text-primary hover:text-text-primary"
+            className="border border-border-light px-2 py-0.5 font-mono text-[10px] font-medium  text-text-secondary cursor-pointer hover:border-text-primary hover:text-text-primary"
           >
             Atajos ?
           </button>
@@ -511,16 +511,16 @@ export default function MatchesTriage({ me }: { me: { fullName: string | null; e
       </div>
 
       {actionError && (
-        <div role="alert" className="mb-3 flex items-start justify-between gap-4 border-2 border-accent-danger bg-accent-danger-bg p-3 font-sans text-sm text-accent-danger">
+        <div role="alert" className="mb-3 flex items-start justify-between gap-4 border border-accent-danger bg-accent-danger-bg p-3 font-sans text-sm text-accent-danger">
           <span>{actionError}</span>
-          <button type="button" onClick={() => setActionError(null)} className="font-mono text-[11px] font-bold uppercase cursor-pointer underline">Cerrar</button>
+          <button type="button" onClick={() => setActionError(null)} className="font-mono text-[11px] font-medium  cursor-pointer underline">Cerrar</button>
         </div>
       )}
 
       {/* Bulk bar */}
       {selected.size > 0 && (
-        <div role="toolbar" aria-label="Acciones en bloque" className="sticky top-[60px] z-30 mb-3 flex flex-wrap items-center gap-2 border-2 border-border-heavy bg-text-primary p-2 text-bg-elevated">
-          <span className="px-2 font-mono text-[11px] font-bold uppercase tracking-wider">
+        <div role="toolbar" aria-label="Acciones en bloque" className="sticky top-[60px] z-30 mb-3 flex flex-wrap items-center gap-2 border border-border-heavy bg-text-primary p-2 text-bg-elevated">
+          <span className="px-2 font-mono text-[11px] font-medium  tracking-normal">
             {selected.size} {selected.size === 1 ? 'seleccionada' : 'seleccionadas'}
           </span>
           {ALL_STATUSES.map((s) => (
@@ -528,15 +528,15 @@ export default function MatchesTriage({ me }: { me: { fullName: string | null; e
               key={s}
               type="button"
               onClick={() => { applyStatus([...selected], s); setSelected(new Set()) }}
-              className="border border-bg-elevated/60 px-2 py-0.5 font-mono text-[11px] font-bold uppercase cursor-pointer hover:bg-bg-elevated hover:text-text-primary"
+              className="border border-bg-elevated/60 px-2 py-0.5 font-mono text-[11px] font-medium  cursor-pointer hover:bg-bg-elevated hover:text-text-primary"
             >
               {STATUS_LABELS[s]}
             </button>
           ))}
-          <button type="button" onClick={() => setSnoozeTargets([...selected])} className="border border-bg-elevated/60 px-2 py-0.5 font-mono text-[11px] font-bold uppercase cursor-pointer hover:bg-bg-elevated hover:text-text-primary">
+          <button type="button" onClick={() => setSnoozeTargets([...selected])} className="border border-bg-elevated/60 px-2 py-0.5 font-mono text-[11px] font-medium  cursor-pointer hover:bg-bg-elevated hover:text-text-primary">
             Aplazar
           </button>
-          <button type="button" onClick={() => setSelected(new Set())} className="ml-auto px-2 font-mono text-[11px] uppercase underline cursor-pointer">
+          <button type="button" onClick={() => setSelected(new Set())} className="ml-auto px-2 font-mono text-[11px]  underline cursor-pointer">
             Quitar selección
           </button>
         </div>
@@ -546,8 +546,8 @@ export default function MatchesTriage({ me }: { me: { fullName: string | null; e
         {/* Queue */}
         <div className="min-w-0">
           {visible.length === 0 ? (
-            <div className="border border-border-heavy bg-bg-elevated p-12 text-center">
-              <p className="mb-2 font-mono text-xs font-bold uppercase tracking-widest text-text-secondary">
+            <div className="border border-border-heavy bg-bg-elevated p-10 text-center">
+              <p className="mb-2 font-mono text-xs font-medium  tracking-normal text-text-secondary">
                 {noIdentity
                   ? 'No podemos identificar su usuario para filtrar «Mis acciones».'
                   : matches.length === 0
@@ -565,15 +565,15 @@ export default function MatchesTriage({ me }: { me: { fullName: string | null; e
                 <button
                   type="button"
                   onClick={() => setFilters(DEFAULT_FILTERS)}
-                  className="border border-text-primary px-4 py-2 font-mono text-[11px] font-bold uppercase cursor-pointer hover:bg-text-primary hover:text-bg-elevated"
+                  className="border border-text-primary px-4 py-2 font-mono text-[11px] font-medium  cursor-pointer hover:bg-text-primary hover:text-bg-elevated"
                 >
                   Ver todas
                 </button>
               )}
             </div>
           ) : mode === 'lista' ? (
-            <ul className="border-2 border-border-heavy bg-bg-elevated divide-y divide-border-light" aria-label="Cola de acciones">
-              <li className="flex items-center gap-3 bg-bg-primary px-3 py-1.5 font-mono text-[10px] uppercase tracking-widest text-text-secondary">
+            <ul className="border border-border-heavy bg-bg-elevated divide-y divide-border-light" aria-label="Cola de acciones">
+              <li className="flex items-center gap-3 bg-bg-primary px-3 py-1.5 font-mono text-[10px]  tracking-normal text-text-secondary">
                 <input
                   type="checkbox"
                   aria-label="Seleccionar todas las acciones visibles"
@@ -587,7 +587,7 @@ export default function MatchesTriage({ me }: { me: { fullName: string | null; e
                   <select
                     value={`${sort.key}:${sort.dir}`}
                     onChange={(e) => { const [key, dir] = e.target.value.split(':'); setSort({ key: key as SortKey, dir: dir as 'asc' | 'desc' }) }}
-                    className="border border-border-light bg-bg-elevated px-1 py-0.5 font-mono text-[10px] uppercase"
+                    className="border border-border-light bg-bg-elevated px-1 py-0.5 font-mono text-[10px] "
                   >
                     <option value="urgencia:asc">Urgencia</option>
                     <option value="plazo:asc">Plazo (primero el más próximo)</option>
@@ -605,7 +605,7 @@ export default function MatchesTriage({ me }: { me: { fullName: string | null; e
                     key={m.id}
                     id={`row-${m.id}`}
                     aria-current={isActive ? 'true' : undefined}
-                    className={`flex items-center gap-3 px-3 py-2 ${isActive ? 'bg-bg-secondary shadow-[inset_4px_0_0_0_#0A0A0A]' : 'hover:bg-bg-primary'}`}
+                    className={`flex items-center gap-3 px-3 py-2 ${isActive ? 'bg-bg-secondary ' : 'hover:bg-bg-primary'}`}
                   >
                     <input
                       type="checkbox"
@@ -621,10 +621,10 @@ export default function MatchesTriage({ me }: { me: { fullName: string | null; e
                     >
                       <PriorityBadge priority={m.priority} />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-sans text-sm font-bold">{m.clientName}</span>
+                        <span className="block truncate font-sans text-sm font-medium">{m.clientName}</span>
                         <span className="block truncate font-sans text-xs text-text-secondary">{m.regulatoryTitle}</span>
                       </span>
-                      <span className={`hidden shrink-0 text-right font-mono text-[11px] sm:block ${overdue ? 'font-bold text-accent-danger' : 'text-text-secondary'}`}>
+                      <span className={`hidden shrink-0 text-right font-mono text-[11px] sm:block ${overdue ? 'font-medium text-accent-danger' : 'text-text-secondary'}`}>
                         {m.deadline ? formatDate(m.deadline) : 'Sin plazo'}
                         {rel && isOpen(m) && <span className="block text-[10px]">{rel}</span>}
                       </span>
@@ -635,10 +635,10 @@ export default function MatchesTriage({ me }: { me: { fullName: string | null; e
               })}
             </ul>
           ) : (
-            <div className="overflow-x-auto border-2 border-border-heavy bg-bg-elevated">
+            <div className="overflow-x-auto border border-border-heavy bg-bg-elevated">
               <table className="w-full border-collapse text-left font-sans text-sm">
                 <caption className="sr-only">Acciones, ordenables por columna</caption>
-                <thead className="bg-bg-primary font-mono text-[10px] uppercase tracking-widest text-text-secondary">
+                <thead className="bg-bg-primary font-mono text-[10px]  tracking-normal text-text-secondary">
                   <tr>
                     <th scope="col" className="w-8 px-3 py-2">
                       <input
@@ -663,7 +663,7 @@ export default function MatchesTriage({ me }: { me: { fullName: string | null; e
                         aria-sort={sort.key === key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
                         className="px-3 py-2"
                       >
-                        <button type="button" onClick={() => toggleSort(key)} className="flex items-center gap-1 font-bold uppercase tracking-widest cursor-pointer hover:text-text-primary">
+                        <button type="button" onClick={() => toggleSort(key)} className="flex items-center gap-1 font-medium  tracking-normal cursor-pointer hover:text-text-primary">
                           {label}
                           <span aria-hidden="true">{sort.key === key ? (sort.dir === 'asc' ? '↑' : '↓') : ''}</span>
                         </button>
@@ -681,7 +681,7 @@ export default function MatchesTriage({ me }: { me: { fullName: string | null; e
                         id={`row-${m.id}`}
                         aria-current={isActive ? 'true' : undefined}
                         onClick={() => { setActiveId(m.id); setDetailOpen(true) }}
-                        className={`cursor-pointer ${isActive ? 'bg-bg-secondary shadow-[inset_4px_0_0_0_#0A0A0A]' : 'hover:bg-bg-primary'}`}
+                        className={`cursor-pointer ${isActive ? 'bg-bg-secondary ' : 'hover:bg-bg-primary'}`}
                       >
                         <td className="px-3 py-2" onClick={(e) => e.stopPropagation()}>
                           <input
@@ -692,14 +692,14 @@ export default function MatchesTriage({ me }: { me: { fullName: string | null; e
                             className="h-4 w-4 cursor-pointer accent-black"
                           />
                         </td>
-                        <td className="px-3 py-2 font-bold">
+                        <td className="px-3 py-2 font-medium">
                           <button type="button" onClick={(e) => { e.stopPropagation(); setActiveId(m.id); setDetailOpen(true) }} className="text-left cursor-pointer">
                             {m.clientName}
                           </button>
                         </td>
                         <td className="max-w-[260px] truncate px-3 py-2 text-text-secondary" title={m.regulatoryTitle}>{m.regulatoryTitle}</td>
                         <td className="px-3 py-2"><PriorityBadge priority={m.priority} /></td>
-                        <td className={`whitespace-nowrap px-3 py-2 font-mono text-xs ${overdue ? 'font-bold text-accent-danger' : ''}`}>{formatDate(m.deadline)}</td>
+                        <td className={`whitespace-nowrap px-3 py-2 font-mono text-xs ${overdue ? 'font-medium text-accent-danger' : ''}`}>{formatDate(m.deadline)}</td>
                         <td className="px-3 py-2">{m.assignedTo || 'Sin asignar'}</td>
                         <td className="px-3 py-2"><StatusChip status={m.status} /></td>
                       </tr>
@@ -727,7 +727,7 @@ export default function MatchesTriage({ me }: { me: { fullName: string | null; e
                 onClose={() => setDetailOpen(false)}
               />
             ) : (
-              <div className="border-2 border-dashed border-border-light p-8 text-center font-mono text-xs uppercase tracking-widest text-text-muted">
+              <div className="border border-dashed border-border-light p-8 text-center font-mono text-xs  tracking-normal text-text-muted">
                 Seleccione una acción para ver el detalle
               </div>
             )}
@@ -736,7 +736,7 @@ export default function MatchesTriage({ me }: { me: { fullName: string | null; e
       </div>
 
       {notice && (
-        <div role="status" className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 border-2 border-border-heavy bg-text-primary px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider text-bg-elevated">
+        <div role="status" className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 border border-border-heavy bg-text-primary px-4 py-2 font-mono text-xs font-medium  tracking-normal text-bg-elevated">
           {notice}
         </div>
       )}
@@ -744,8 +744,8 @@ export default function MatchesTriage({ me }: { me: { fullName: string | null; e
       {/* Snooze dialog */}
       {snoozeTargets && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-bg-dark/40 p-4 sm:items-center" onClick={() => setSnoozeTargets(null)}>
-          <div role="dialog" aria-modal="true" aria-label="Aplazar" onClick={(e) => e.stopPropagation()} className="w-full max-w-sm border-[3px] border-border-heavy bg-bg-elevated p-5 shadow-[8px_8px_0_0_#0A0A0A]">
-            <h2 className="font-serif text-2xl font-bold">Aplazar {pluralActions(snoozeTargets.length)}</h2>
+          <div role="dialog" aria-modal="true" aria-label="Aplazar" onClick={(e) => e.stopPropagation()} className="w-full max-w-sm border border-border-heavy bg-bg-elevated p-5 ">
+            <h2 className="font-sans text-xl font-medium">Aplazar {pluralActions(snoozeTargets.length)}</h2>
             <p className="mb-4 mt-1 font-sans text-sm text-text-secondary">
               Se ocultan de la cola hasta esa fecha (vista «Aplazadas»). El aplazamiento se guarda solo en este navegador; no lo ven sus compañeros.
             </p>
@@ -756,14 +756,14 @@ export default function MatchesTriage({ me }: { me: { fullName: string | null; e
                   type="button"
                   autoFocus={days === 1}
                   onClick={() => commitSnooze(snoozeTargets, days)}
-                  className="flex items-center justify-between border-2 border-border-heavy px-3 py-2 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-text-primary hover:text-bg-elevated"
+                  className="flex items-center justify-between border border-border-heavy px-3 py-2 font-mono text-xs font-medium  cursor-pointer hover:bg-text-primary hover:text-bg-elevated"
                 >
                   {label}
-                  <kbd className="border border-border-light px-1 text-[10px] text-text-muted">{hint}</kbd>
+                  <kbd>{hint}</kbd>
                 </button>
               ))}
             </div>
-            <button type="button" onClick={() => setSnoozeTargets(null)} className="mt-3 font-mono text-[11px] uppercase text-text-secondary underline cursor-pointer">Cancelar</button>
+            <button type="button" onClick={() => setSnoozeTargets(null)} className="mt-3 font-mono text-[11px]  text-text-secondary underline cursor-pointer">Cancelar</button>
           </div>
         </div>
       )}
@@ -771,8 +771,8 @@ export default function MatchesTriage({ me }: { me: { fullName: string | null; e
       {/* Shortcuts help */}
       {helpOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-bg-dark/40 p-4" onClick={() => setHelpOpen(false)}>
-          <div role="dialog" aria-modal="true" aria-label="Atajos de teclado" onClick={(e) => e.stopPropagation()} className="w-full max-w-md border-[3px] border-border-heavy bg-bg-elevated p-5 shadow-[8px_8px_0_0_#0A0A0A]">
-            <h2 className="font-serif text-2xl font-bold">Atajos de teclado</h2>
+          <div role="dialog" aria-modal="true" aria-label="Atajos de teclado" onClick={(e) => e.stopPropagation()} className="w-full max-w-md border border-border-heavy bg-bg-elevated p-5 ">
+            <h2 className="font-sans text-xl font-medium">Atajos de teclado</h2>
             <p className="mb-3 mt-1 font-sans text-sm text-text-secondary">Son un acelerador: todo se puede hacer también con el ratón.</p>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 font-sans text-sm">
               {[
@@ -790,12 +790,12 @@ export default function MatchesTriage({ me }: { me: { fullName: string | null; e
                 ['Esc', 'Cerrar / quitar selección'],
               ].map(([k, d]) => (
                 <div key={k} className="contents">
-                  <dt><kbd className="border border-border-heavy px-1.5 font-mono text-xs">{k}</kbd></dt>
+                  <dt><kbd>{k}</kbd></dt>
                   <dd>{d}</dd>
                 </div>
               ))}
             </dl>
-            <button type="button" onClick={() => setHelpOpen(false)} className="mt-4 border-2 border-border-heavy px-3 py-1 font-mono text-xs font-bold uppercase cursor-pointer hover:bg-text-primary hover:text-bg-elevated">Cerrar</button>
+            <button type="button" onClick={() => setHelpOpen(false)} className="mt-4 border border-border-heavy px-3 py-1 font-mono text-xs font-medium  cursor-pointer hover:bg-text-primary hover:text-bg-elevated">Cerrar</button>
           </div>
         </div>
       )}

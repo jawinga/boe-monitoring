@@ -41,7 +41,7 @@ function Section({ title, tone, children }: { title: string; tone?: 'danger'; ch
   return (
     <section className="mb-6">
       <h3
-        className={`font-mono text-[10px] uppercase tracking-widest font-bold mb-2 border-b border-border-light pb-1 ${tone === 'danger' ? 'text-accent-danger' : 'text-text-secondary'}`}
+        className={`font-mono text-[10px]  tracking-normal font-medium mb-2 border-b border-border-light pb-1 ${tone === 'danger' ? 'text-accent-danger' : 'text-text-secondary'}`}
       >
         {title}
       </h3>
@@ -80,10 +80,10 @@ export default function MatchDetail({
   }
 
   return (
-    <article aria-label={`Detalle de ${match.clientName}`} className="border-2 border-border-heavy bg-bg-elevated">
-      <header className="flex items-start justify-between gap-3 border-b-2 border-border-heavy bg-bg-primary p-4">
+    <article aria-label={`Detalle de ${match.clientName}`} className="border border-border-heavy bg-bg-elevated">
+      <header className="flex items-start justify-between gap-3 border-b border-border-heavy bg-bg-primary p-4">
         <div className="min-w-0">
-          <h2 className="font-serif text-2xl font-bold leading-tight">{match.clientName}</h2>
+          <h2 className="font-sans text-xl font-medium leading-tight">{match.clientName}</h2>
           <p className="font-mono text-xs text-text-secondary mt-1">{match.clientCIF}</p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -92,7 +92,7 @@ export default function MatchDetail({
             type="button"
             onClick={onClose}
             aria-label="Cerrar detalle"
-            className="lg:hidden border-2 border-border-heavy px-2 py-0.5 font-mono text-xs font-bold cursor-pointer hover:bg-text-primary hover:text-bg-elevated"
+            className="lg:hidden border border-border-heavy px-2 py-0.5 font-mono text-xs font-medium cursor-pointer hover:bg-text-primary hover:text-bg-elevated"
           >
             Cerrar
           </button>
@@ -100,14 +100,14 @@ export default function MatchDetail({
       </header>
 
       <div className="p-4">
-        <div className="mb-5 grid grid-cols-2 gap-px border border-border-light bg-border-light font-mono text-[10px] uppercase tracking-widest">
+        <div className="mb-5 grid grid-cols-2 gap-px border border-border-light bg-border-light font-mono text-[10px]  tracking-normal">
           <div className="bg-bg-elevated p-2">
             <p className="text-text-muted mb-0.5">Responsable</p>
-            <p className="font-bold text-text-primary normal-case tracking-normal text-sm font-sans">{match.assignedTo || 'Sin asignar'}</p>
+            <p className="font-medium text-text-primary normal-case tracking-normal text-sm font-sans">{match.assignedTo || 'Sin asignar'}</p>
           </div>
           <div className={`p-2 ${overdue ? 'bg-accent-danger-bg' : 'bg-bg-elevated'}`}>
             <p className="text-text-muted mb-0.5">Plazo</p>
-            <p className={`font-bold normal-case tracking-normal text-sm font-sans ${overdue ? 'text-accent-danger' : 'text-text-primary'}`}>
+            <p className={`font-medium normal-case tracking-normal text-sm font-sans ${overdue ? 'text-accent-danger' : 'text-text-primary'}`}>
               {formatDate(match.deadline)}
               {rel && <span className="block text-xs font-normal">{rel}</span>}
             </p>
@@ -123,14 +123,14 @@ export default function MatchDetail({
                 type="button"
                 aria-pressed={active}
                 onClick={() => onStatus(s)}
-                className={`flex items-center gap-1.5 border-2 px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider cursor-pointer transition-colors ${
+                className={`flex items-center gap-1.5 border px-2.5 py-1 font-mono text-[11px] font-medium  tracking-normal cursor-pointer transition-colors ${
                   active
-                    ? 'border-text-primary bg-text-primary text-bg-elevated'
+                    ? 'border-accent bg-accent-bg text-accent'
                     : 'border-border-heavy bg-bg-elevated text-text-primary hover:bg-bg-secondary'
                 }`}
               >
                 {STATUS_LABELS[s]}
-                <kbd className={`border px-1 text-[9px] ${active ? 'border-bg-elevated/50' : 'border-border-light text-text-muted'}`}>{STATUS_KEY_HINT[s]}</kbd>
+                <kbd>{STATUS_KEY_HINT[s]}</kbd>
               </button>
             )
           })}
@@ -141,7 +141,7 @@ export default function MatchDetail({
             <button
               type="button"
               onClick={onUnsnooze}
-              className="border-2 border-border-heavy px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider cursor-pointer hover:bg-bg-secondary"
+              className="border border-border-heavy px-2.5 py-1 font-mono text-[11px] font-medium  tracking-normal cursor-pointer hover:bg-bg-secondary"
             >
               Aplazada hasta {formatDate(snoozedUntil)} · Reactivar
             </button>
@@ -149,20 +149,20 @@ export default function MatchDetail({
             <button
               type="button"
               onClick={onSnooze}
-              className="flex items-center gap-1.5 border-2 border-border-heavy px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider cursor-pointer hover:bg-bg-secondary"
+              className="flex items-center gap-1.5 border border-border-heavy px-2.5 py-1 font-mono text-[11px] font-medium  tracking-normal cursor-pointer hover:bg-bg-secondary"
             >
-              Aplazar <kbd className="border border-border-light px-1 text-[9px] text-text-muted">H</kbd>
+              Aplazar <kbd>H</kbd>
             </button>
           )}
           <button
             type="button"
             onClick={copyEmail}
-            className="border-2 border-border-heavy bg-text-primary px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-bg-elevated cursor-pointer hover:bg-bg-elevated hover:text-text-primary"
+            className="border border-border-heavy bg-text-primary px-2.5 py-1 font-mono text-[11px] font-medium  tracking-normal text-bg-elevated cursor-pointer hover:bg-bg-elevated hover:text-text-primary"
           >
             {copyState === 'ok' ? 'Copiado ✓' : 'Copiar correo para el cliente'}
           </button>
           {copyState === 'error' && (
-            <span role="alert" className="font-mono text-[11px] font-bold text-accent-danger">
+            <span role="alert" className="font-mono text-[11px] font-medium text-accent-danger">
               No se ha podido copiar. Seleccione el texto manualmente.
             </span>
           )}
@@ -171,7 +171,7 @@ export default function MatchDetail({
         {match.impactSummary && <Section title="Por qué le afecta">{match.impactSummary}</Section>}
         {match.specificObligation && <Section title="Obligación específica">{match.specificObligation}</Section>}
         <Section title="Normativa aplicable">
-          <span className="font-bold">{match.regulatoryTitle}</span>
+          <span className="font-medium">{match.regulatoryTitle}</span>
           {match.sourceUrl && (
             <>
               {'\n'}
@@ -179,7 +179,7 @@ export default function MatchDetail({
                 href={match.sourceUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-mono text-[10px] font-bold uppercase tracking-widest underline hover:text-text-secondary"
+                className="font-mono text-[10px] font-medium  tracking-normal underline hover:text-text-secondary"
               >
                 Ver en boe.es ↗
               </a>

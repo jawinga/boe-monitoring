@@ -1,20 +1,21 @@
 import type { Priority } from '@/lib/mock-data'
 
-const STYLES: Record<Priority, string> = {
-  alta:        'border-text-primary bg-text-primary text-bg-primary',
-  media:       'border-text-primary bg-bg-primary text-text-primary',
-  baja:        'border-border-heavy border-dashed bg-bg-primary text-text-secondary',
-  informativa: 'border-transparent bg-transparent text-text-muted',
+// Linear-style: a coloured dot plus a quiet mono label, no filled pill.
+const DOT: Record<Priority, string> = {
+  alta:        'bg-accent-danger',
+  media:       'bg-accent-warning',
+  baja:        'bg-text-muted',
+  informativa: 'border border-text-muted bg-transparent',
 }
 
 export default function PriorityBadge({ priority }: { priority: Priority }) {
-  const customClass = STYLES[priority]
   return (
     <span
-      className={`inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono font-bold uppercase tracking-widest border ${customClass}`}
+      className="inline-flex items-center gap-1.5 font-mono text-[10px] text-text-secondary"
       role="status"
       aria-label={`Prioridad: ${priority}`}
     >
+      <span className={`h-1.5 w-1.5 rounded-full ${DOT[priority]}`} aria-hidden />
       {priority}
     </span>
   )

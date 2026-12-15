@@ -97,12 +97,12 @@ export default function Onboarding() {
   }
 
   const done = imported !== null
-  const stepTitle = 'font-sans text-xs uppercase tracking-widest font-bold text-text-primary'
+  const stepTitle = 'font-sans text-xs  tracking-normal font-medium text-text-primary'
 
   return (
-    <section className="mb-12 border-2 border-border-heavy bg-bg-elevated p-6" aria-labelledby="onboarding-title">
-      <p className="font-mono text-xs uppercase tracking-widest text-text-secondary mb-2">Primeros pasos · 3 min</p>
-      <h2 id="onboarding-title" className="font-serif text-3xl font-bold uppercase text-text-primary mb-6">
+    <section className="mb-12 border border-border-heavy bg-bg-elevated p-6" aria-labelledby="onboarding-title">
+      <p className="font-mono text-xs  tracking-normal text-text-secondary mb-2">Primeros pasos · 3 min</p>
+      <h2 id="onboarding-title" className="font-sans text-3xl font-medium  text-text-primary mb-6">
         Tu primer briefing matinal
       </h2>
 
@@ -123,20 +123,20 @@ export default function Onboarding() {
             <button
               onClick={() => fileRef.current?.click()}
               disabled={busy}
-              className="font-mono text-xs uppercase font-bold bg-text-primary text-bg-elevated px-4 py-2 border border-text-primary hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer disabled:opacity-50"
+              className="font-mono text-xs  font-medium bg-text-primary text-bg-elevated px-4 py-2 border border-text-primary hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer disabled:opacity-50"
             >
               {busy ? 'Importando...' : 'Subir CSV'}
             </button>
             <button
               onClick={() => importRows(SAMPLE_CLIENTS)}
               disabled={busy}
-              className="font-mono text-xs uppercase font-bold border border-border-heavy px-4 py-2 text-text-primary hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer disabled:opacity-50"
+              className="font-mono text-xs  font-medium border border-border-heavy px-4 py-2 text-text-primary hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer disabled:opacity-50"
             >
               Usar datos de ejemplo
             </button>
             <Link
               href="/clients"
-              className="font-mono text-xs uppercase font-bold text-text-secondary px-2 py-2 hover:text-text-primary"
+              className="font-mono text-xs  font-medium text-text-secondary px-2 py-2 hover:text-text-primary"
             >
               Añadir manualmente
             </Link>
@@ -154,9 +154,9 @@ export default function Onboarding() {
               <li key={m.id} className="p-3 flex flex-col gap-1">
                 <div className="flex items-center gap-2">
                   <PriorityBadge priority={m.priority} />
-                  <span className="font-serif font-bold text-text-primary">{m.clientName}</span>
+                  <span className="font-sans font-medium text-text-primary">{m.clientName}</span>
                 </div>
-                <p className="font-mono text-[10px] uppercase tracking-widest text-text-secondary">{m.regulatoryTitle}</p>
+                <p className="font-mono text-[10px]  tracking-normal text-text-secondary">{m.regulatoryTitle}</p>
                 <p className="font-sans text-sm text-text-primary">{m.requiredAction}</p>
               </li>
             ))}
@@ -169,7 +169,7 @@ export default function Onboarding() {
             {done
               ? 'Cartera lista. La próxima ingesta diaria (~7:45) cruzará el BOE con tus clientes; mientras tanto, revisa la normativa publicada.'
               : 'Cuando importes tus clientes, la próxima ingesta diaria (~7:45) cruzará el BOE con tu cartera.'}{' '}
-            <Link href="/regulatory" className="font-bold text-text-primary border-b border-text-primary">
+            <Link href="/regulatory" className="font-medium text-text-primary border-b border-text-primary">
               Ver normativa reciente
             </Link>
           </p>

@@ -8,3 +8,7 @@
 - `dashboard/src/components/CommandPalette.tsx` — Cmd+K (mounted in `Navbar`)
 - `dashboard/src/lib/triage.ts` — shared labels, helpers, snooze/views storage
 - Home (`app/page.tsx`), Archive (`app/regulatory/page.tsx`), Clients (`app/clients/page.tsx`) reworked to the same dense language.
+
+## Visual system (Version B)
+
+Version B has its own look, deliberately unlike Version A and the editorial dashboard: dark graphite surfaces (`#08090A`/`#101113`/`#141517`), 1px hairline borders and flat rows instead of cards, no shadows, Inter at 13–15px, JetBrains Mono for metadata, a single indigo accent (`#7C85F0`), priority as a coloured dot, and keyboard hints as `<kbd>` chips. Tokens live in `dashboard/src/app/globals.css`.

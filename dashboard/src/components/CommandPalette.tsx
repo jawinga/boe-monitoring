@@ -93,7 +93,7 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
           else if (e.key === 'ArrowUp') { e.preventDefault(); setCursor((c) => Math.max(0, c - 1)) }
           else if (e.key === 'Enter') { e.preventDefault(); run(results[cursor]) }
         }}
-        className="w-full max-w-xl border-[3px] border-border-heavy bg-bg-elevated shadow-[8px_8px_0_0_#0A0A0A]"
+        className="w-full max-w-xl border-[3px] border-border-heavy bg-bg-elevated "
       >
         <label htmlFor="palette-input" className="sr-only">Buscar comandos, clientes o acciones</label>
         <input
@@ -102,7 +102,7 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Ir a… o buscar cliente, CIF, disposición"
-          className="w-full border-b-2 border-border-heavy bg-transparent px-4 py-3 font-mono text-sm outline-none placeholder:text-text-muted"
+          className="w-full border-b border-border-heavy bg-transparent px-4 py-3 font-mono text-sm outline-none placeholder:text-text-muted"
         />
         <ul role="listbox" className="max-h-[50vh] overflow-y-auto">
           {results.map((c, i) => (
@@ -113,8 +113,8 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
                 onMouseEnter={() => setCursor(i)}
                 className={`flex w-full items-baseline gap-3 px-4 py-2 text-left cursor-pointer ${i === cursor ? 'bg-text-primary text-bg-elevated' : ''}`}
               >
-                <span className={`w-28 shrink-0 font-mono text-[10px] uppercase tracking-widest ${i === cursor ? 'text-bg-elevated/70' : 'text-text-muted'}`}>{c.group}</span>
-                <span className="min-w-0 flex-1 truncate font-sans text-sm font-bold">{c.label}</span>
+                <span className={`w-28 shrink-0 font-mono text-[10px]  tracking-normal ${i === cursor ? 'text-bg-elevated/70' : 'text-text-muted'}`}>{c.group}</span>
+                <span className="min-w-0 flex-1 truncate font-sans text-sm font-medium">{c.label}</span>
                 {c.hint && <span className="hidden max-w-[40%] truncate font-sans text-xs opacity-70 sm:block">{c.hint}</span>}
               </button>
             </li>
@@ -130,7 +130,7 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
             No se han podido cargar las acciones para la búsqueda. Los comandos de navegación siguen disponibles.
           </p>
         )}
-        <p className="border-t border-border-light bg-bg-primary px-4 py-1.5 font-mono text-[10px] uppercase tracking-widest text-text-muted">
+        <p className="border-t border-border-light bg-bg-primary px-4 py-1.5 font-mono text-[10px]  tracking-normal text-text-muted">
           ↑↓ elegir · Intro abrir · Esc cerrar
         </p>
       </div>

@@ -15,13 +15,9 @@ const NAV_LINKS = [
 
 function OpefluxLogo() {
   return (
-    <Link href="/" className="flex items-center gap-1 cursor-pointer" aria-label="Opeflux — inicio">
-      <span className="font-serif text-2xl font-bold tracking-tight text-text-primary uppercase flex items-center leading-none">
-        OPE<span className="text-text-secondary font-normal italic">FLUX</span>
-      </span>
-      <span className="font-mono text-[10px] uppercase leading-none border border-border-heavy px-1 ml-2 translate-y-[-2px]">
-        Monitor
-      </span>
+    <Link href="/" className="flex items-center gap-2 cursor-pointer" aria-label="Opeflux — inicio">
+      <span className="h-2.5 w-2.5 rounded-[3px] bg-accent" aria-hidden />
+      <span className="font-sans text-[13px] font-medium tracking-tight text-text-primary leading-none">opeflux</span>
     </Link>
   )
 }
@@ -54,11 +50,11 @@ export default function Navbar({ user }: NavbarProps) {
       className="sticky top-0 z-50 bg-bg-primary border-b border-border-heavy"
       aria-label="Navegación principal"
     >
-      <div className="mx-auto flex max-w-[1200px] items-center justify-between px-6 py-4">
+      <div className="mx-auto flex max-w-[1560px] items-center justify-between px-4 h-11">
         <OpefluxLogo />
 
         {/* Nav links */}
-        <ul className="hidden items-center gap-6 md:flex" role="list">
+        <ul className="hidden items-center gap-1 md:flex" role="list">
           {NAV_LINKS.map(({ label, href }) => {
             const isActive = href === '/' ? pathname === '/' : pathname.startsWith(href)
             return (
@@ -66,10 +62,10 @@ export default function Navbar({ user }: NavbarProps) {
                 <Link
                   href={href}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`relative px-1 py-1 text-xs font-sans tracking-widest uppercase transition-colors cursor-pointer border-b-2 ${
-                    isActive 
-                      ? 'text-text-primary border-border-heavy font-bold' 
-                      : 'text-text-secondary border-transparent hover:text-text-primary hover:border-border-light'
+                  className={`rounded-[4px] px-2 py-1 text-[13px] font-sans transition-colors cursor-pointer ${
+                    isActive
+                      ? 'bg-bg-elevated text-text-primary font-medium'
+                      : 'text-text-secondary hover:bg-bg-secondary hover:text-text-primary'
                   }`}
                 >
                   {label}
@@ -82,10 +78,10 @@ export default function Navbar({ user }: NavbarProps) {
         <button
           type="button"
           onClick={() => setPaletteOpen(true)}
-          className="hidden items-center gap-2 border border-border-light px-2 py-1 font-mono text-[11px] text-text-secondary cursor-pointer hover:border-text-primary hover:text-text-primary md:flex"
+          className="hidden items-center gap-2 border border-border-heavy bg-bg-secondary rounded-[5px] px-2 py-1 font-sans text-[12px] text-text-muted cursor-pointer hover:text-text-primary md:flex"
           aria-label="Abrir paleta de comandos"
         >
-          Buscar o ir a… <kbd className="border border-border-light px-1 text-[10px]">⌘K</kbd>
+          Buscar o ir a… <kbd>⌘K</kbd>
         </button>
 
         <div className="hidden md:block">
@@ -105,9 +101,9 @@ export default function Navbar({ user }: NavbarProps) {
               key={label}
               href={href}
               aria-current={isActive ? 'page' : undefined}
-              className={`whitespace-nowrap px-2 py-1 text-xs font-sans uppercase tracking-widest transition-colors cursor-pointer border-b-2 ${
+              className={`whitespace-nowrap px-2 py-1 text-xs font-sans  tracking-normal transition-colors cursor-pointer border-b ${
                 isActive 
-                  ? 'text-text-primary border-border-heavy font-bold' 
+                  ? 'text-text-primary border-border-heavy font-medium' 
                   : 'text-text-secondary border-transparent hover:text-text-primary hover:border-border-light'
               }`}
             >
