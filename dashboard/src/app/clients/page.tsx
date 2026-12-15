@@ -63,7 +63,9 @@ function DeleteConfirm({
   onConfirm,
   onCancel,
   deleting,
+  error,
 }: {
+  error: boolean
   clientName: string
   onConfirm: () => void
   onCancel: () => void
@@ -85,6 +87,11 @@ function DeleteConfirm({
         <p className="mt-2 text-sm font-sans text-text-secondary leading-relaxed border-l-[3px] border-text-primary pl-3 bg-bg-primary p-2">
           ¿Confirma eliminación absoluta de entidad <strong className="text-text-primary font-bold">{clientName}</strong>? No se admiten reversiones.
         </p>
+        {error && (
+          <p role="alert" className="mt-3 font-mono text-xs font-bold text-accent-danger">
+            No se ha podido eliminar el registro. Inténtelo de nuevo.
+          </p>
+        )}
         <div className="mt-6 flex items-center justify-end gap-4">
           <button
             onClick={onCancel}
@@ -227,6 +234,8 @@ export default function ClientsPage() {
   const router = useRouter()
   const [clients, setClients] = useState<ClientProfile[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
+  const [deleteError, setDeleteError] = useState(false)
   const [search, setSearch] = useState('')
   const [entityFilter, setEntityFilter] = useState<string>('all')
 
@@ -238,18 +247,18 @@ export default function ClientsPage() {
   const [deleteLoading, setDeleteLoading] = useState(false)
 
   const loadClients = useCallback(async () => {
+    setError(false)
     try {
       const res = await fetch('/api/clients')
       if (res.status === 401) {
         router.push('/login')
         return
       }
-      if (res.ok) {
-        const data = await res.json()
-        setClients(Array.isArray(data) ? data : [])
-      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const data = await res.json()
+      setClients(Array.isArray(data) ? data : [])
     } catch {
-      // silently fail
+      setError(true)
     } finally {
       setLoading(false)
     }
@@ -301,14 +310,14 @@ export default function ClientsPage() {
   async function handleDelete() {
     if (!deletingClient) return
     setDeleteLoading(true)
+    setDeleteError(false)
     try {
       const res = await fetch(`/api/clients?id=${deletingClient.id}`, { method: 'DELETE' })
-      if (res.ok) {
-        setDeletingClient(null)
-        loadClients()
-      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      setDeletingClient(null)
+      loadClients()
     } catch {
-      // silently fail
+      setDeleteError(true)
     } finally {
       setDeleteLoading(false)
     }
@@ -385,13 +394,34 @@ export default function ClientsPage() {
           <div className="flex items-center justify-center py-32 font-mono text-sm uppercase tracking-widest animate-pulse border border-dashed border-border-heavy">
             Recuperando Registros...
           </div>
+        ) : error ? (
+          <div role="alert" className="border border-accent-danger bg-accent-danger-bg p-16 text-center">
+            <p className="font-mono text-xs uppercase tracking-widest text-accent-danger font-bold mb-4">
+              No se han podido cargar los clientes.
+            </p>
+            <button
+              onClick={() => { setLoading(true); loadClients() }}
+              className="font-mono text-[10px] uppercase font-bold px-4 py-2 border border-accent-danger text-accent-danger hover:bg-accent-danger hover:text-bg-elevated transition-colors cursor-pointer"
+            >
+              Reintentar
+            </button>
+          </div>
         ) : clients.length === 0 ? (
           <EmptyClients onAdd={handleAdd} onImport={() => setShowImport(true)} />
         ) : filtered.length === 0 ? (
           <div className="border border-border-heavy p-16 text-center bg-bg-elevated">
-            <p className="font-mono text-xs uppercase tracking-widest text-text-secondary font-bold">
+            <p className="font-mono text-xs uppercase tracking-widest text-text-secondary font-bold mb-2">
               SIN RESULTADOS · AJUSTE LOS PARÁMETROS
             </p>
+            <p className="font-sans text-sm text-text-secondary mb-4">
+              Pruebe con otro CIF, nombre o provincia, o elija otro tipo de entidad.
+            </p>
+            <button
+              onClick={() => { setSearch(''); setEntityFilter('all') }}
+              className="font-mono text-[10px] uppercase font-bold px-4 py-2 border border-text-primary hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
+            >
+              Limpiar filtros
+            </button>
           </div>
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -429,8 +459,9 @@ export default function ClientsPage() {
         <DeleteConfirm
           clientName={deletingClient.name}
           onConfirm={handleDelete}
-          onCancel={() => setDeletingClient(null)}
+          onCancel={() => { setDeletingClient(null); setDeleteError(false) }}
           deleting={deleteLoading}
+          error={deleteError}
         />
       )}
     </main>

@@ -265,24 +265,25 @@ export default function MatchesPage() {
   const router = useRouter()
   const [matches, setMatches] = useState<ClientMatch[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>('all')
   const [search, setSearch] = useState('')
   const [selectedMatch, setSelectedMatch] = useState<ClientMatch | null>(null)
 
   const loadMatches = useCallback(async () => {
+    setError(false)
     try {
       const res = await fetch('/api/matches')
       if (res.status === 401) {
         router.push('/login')
         return
       }
-      if (res.ok) {
-        const data = await res.json()
-        setMatches(Array.isArray(data) ? data : data.matches ?? [])
-      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const data = await res.json()
+      setMatches(Array.isArray(data) ? data : data.matches ?? [])
     } catch {
-      // silently fail
+      setError(true)
     } finally {
       setLoading(false)
     }
@@ -443,11 +444,36 @@ export default function MatchesPage() {
            <div className="flex items-center justify-center py-32 font-mono text-sm uppercase tracking-widest animate-pulse border border-dashed border-border-heavy">
               Recuperando Acciones...
            </div>
+        ) : error ? (
+          <div role="alert" className="border border-accent-danger bg-accent-danger-bg p-16 text-center">
+            <p className="font-mono text-xs uppercase tracking-widest text-accent-danger font-bold mb-4">
+              No se han podido cargar las acciones.
+            </p>
+            <button
+              onClick={() => { setLoading(true); loadMatches() }}
+              className="font-mono text-[10px] uppercase font-bold px-4 py-2 border border-accent-danger text-accent-danger hover:bg-accent-danger hover:text-bg-elevated transition-colors cursor-pointer"
+            >
+              Reintentar
+            </button>
+          </div>
         ) : filtered.length === 0 ? (
           <div className="border border-border-heavy p-16 text-center bg-bg-elevated">
-            <p className="font-mono text-xs uppercase tracking-widest text-text-secondary font-bold">
-              SIN RESULTADOS · EL REGISTRO NO ARROJA COINCIDENCIAS
+            <p className="font-mono text-xs uppercase tracking-widest text-text-secondary font-bold mb-2">
+              {matches.length === 0 ? 'NO HAY ACCIONES REGISTRADAS' : 'SIN RESULTADOS · EL REGISTRO NO ARROJA COINCIDENCIAS'}
             </p>
+            {matches.length > 0 && (
+              <>
+                <p className="font-sans text-sm text-text-secondary mb-4">
+                  Pruebe con otro término de búsqueda o amplíe los filtros de estado y prioridad.
+                </p>
+                <button
+                  onClick={() => { setSearch(''); setStatusFilter('all'); setPriorityFilter('all') }}
+                  className="font-mono text-[10px] uppercase font-bold px-4 py-2 border border-text-primary hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
+                >
+                  Limpiar filtros
+                </button>
+              </>
+            )}
           </div>
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
