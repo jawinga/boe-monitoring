@@ -1,13 +1,15 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import Link from 'next/link'
 import UserMenu from './UserMenu'
+import CommandPalette from './CommandPalette'
 
 const NAV_LINKS = [
   { label: 'Resumen',       href: '/' },
+  { label: 'Acciones',      href: '/matches' },
   { label: 'Normativa',     href: '/regulatory' },
-  { label: 'Coincidencias', href: '/matches' },
   { label: 'Clientes',      href: '/clients' },
 ]
 
@@ -34,6 +36,18 @@ interface NavbarProps {
 
 export default function Navbar({ user }: NavbarProps) {
   const pathname = usePathname()
+  const [paletteOpen, setPaletteOpen] = useState(false)
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setPaletteOpen((o) => !o)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   return (
     <nav
@@ -65,6 +79,15 @@ export default function Navbar({ user }: NavbarProps) {
           })}
         </ul>
 
+        <button
+          type="button"
+          onClick={() => setPaletteOpen(true)}
+          className="hidden items-center gap-2 border border-border-light px-2 py-1 font-mono text-[11px] text-text-secondary cursor-pointer hover:border-text-primary hover:text-text-primary md:flex"
+          aria-label="Abrir paleta de comandos"
+        >
+          Buscar o ir a… <kbd className="border border-border-light px-1 text-[10px]">⌘K</kbd>
+        </button>
+
         <div className="hidden md:block">
           <UserMenu email={user.email} fullName={user.fullName} role={user.role} />
         </div>
@@ -92,6 +115,7 @@ export default function Navbar({ user }: NavbarProps) {
           )
         })}
       </div>
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
     </nav>
   )
 }
