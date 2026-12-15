@@ -10,6 +10,8 @@ function formatDate(iso: string | null): string {
 }
 
 const HIGHLIGHT_PRIORITIES: Priority[] = ['alta', 'media']
+// Number of highlights shown on mobile; the rest appear from the sm breakpoint up
+const MOBILE_HIGHLIGHTS = 3
 
 export default function RegulatoryHighlights({ items }: { items: RegulatoryItem[] }) {
   const [showAll, setShowAll] = useState(false)
@@ -32,7 +34,7 @@ export default function RegulatoryHighlights({ items }: { items: RegulatoryItem[
           {highlights.map((item, index) => (
             <article
               key={item.id}
-              className={`pb-6 ${index !== highlights.length - 1 ? 'border-b border-border-heavy hidden sm:block' : ''}`}
+              className={`pb-6 ${index !== highlights.length - 1 ? 'border-b border-border-heavy' : ''} ${index >= MOBILE_HIGHLIGHTS ? 'hidden sm:block' : ''}`}
             >
               {/* Header */}
               <div className="mb-3 flex items-center justify-between border-b border-border-heavy pb-2">

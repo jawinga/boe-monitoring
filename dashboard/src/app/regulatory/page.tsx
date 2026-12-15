@@ -10,7 +10,7 @@ import type { RegulatoryItem } from '@/lib/mock-data'
 // ─── Section styles ──────────────────────────────────────────────────────────
 
 const SECTION_STYLES: Record<string, string> = {
-  I:   'border-text-primary font-bold text-text-primary bg-text-primary text-bg-elevated',
+  I:   'border-text-primary font-bold bg-text-primary text-bg-elevated',
   II:  'border-border-heavy text-text-primary bg-bg-primary',
   III: 'border-border-light text-text-secondary bg-transparent',
 }
