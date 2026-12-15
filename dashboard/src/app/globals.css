@@ -35,6 +35,19 @@
   --font-sans: 'DM Sans', sans-serif;
   --font-serif: 'Cormorant Garamond', serif;
   --font-mono: 'Space Mono', monospace;
+
+  /* Version E — Clean SaaS (additive, only used under /e) */
+  --color-ve-ink:          #1A1F36;
+  --color-ve-body:         #3C4257;
+  --color-ve-muted:        #687385; /* 4.9:1 on white */
+  --color-ve-line:         #E3E8EE;
+  --color-ve-soft:         #F6F8FA;
+  --color-ve-accent:       #635BFF;
+  --color-ve-accent-strong:#4B43D6; /* 7:1 on white, for text/links */
+  --color-ve-accent-soft:  #F1F0FF;
+  --color-ve-danger:       #B42318;
+  --color-ve-danger-soft:  #FEF3F2;
+  --font-ve: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
 /* ==========================================================================
