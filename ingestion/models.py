@@ -6,6 +6,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
 
+from lib.dates import parse_flexible_date
+
 
 # --- BOE API Response Models ---
 
@@ -45,18 +47,17 @@ class ExtractionResult(BaseModel):
     relevance_tags: list[str] = Field(default_factory=list)
     convenios_colectivos: list[str] = Field(default_factory=list)
 
+    # False for items with no general effect on businesses (an individual
+    # grant, a single company's authorisation, a university syllabus...).
+    # Such items are stored but skipped by the matching engine.
+    relevant_for_businesses: bool = True
+
     @field_validator("effective_date", "deadline", mode="before")
     @classmethod
     def parse_optional_date(cls, v: Any) -> date | None:
-        if not v or v == "null":
-            return None
-        if isinstance(v, date):
-            return v
-        try:
-            from datetime import datetime
-            return datetime.strptime(str(v), "%Y-%m-%d").date()
-        except ValueError:
-            return None
+        # Accepts YYYY-MM-DD, DD/MM/YYYY, YYYYMMDD...; raises on garbage so the
+        # Claude client's correction turn can fix it instead of losing the date.
+        return parse_flexible_date(v)
 
 
 
@@ -83,4 +84,5 @@ class RegulatoryItem(BaseModel):
     modifies_law: str | None = None
     deadline: date | None = None
     convenios_colectivos: list[str] = Field(default_factory=list)
+    relevant_for_businesses: bool = True
     extraction_model: str = ""

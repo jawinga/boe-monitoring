@@ -238,6 +238,7 @@ def coarse_filter(
     - Convenio colectivo: +0.5
 
     Hard negatives (excluded whatever the score):
+    - The item is marked relevant_for_businesses=False (no candidates at all).
     - The regulation names specific sectors, and neither the client's CNAE
       codes nor its convenio match any of them.
     - The regulation is regional, the client's location is known, and the
@@ -247,6 +248,11 @@ def coarse_filter(
     """
     assert regulatory_item.id is not None, "RegulatoryItem must have a DB id before matching"
     candidates: list[MatchCandidate] = []
+
+    # Items Claude marked as having no general effect on businesses (an
+    # individual grant, one company's authorisation...) never reach clients.
+    if not regulatory_item.relevant_for_businesses:
+        return candidates
 
     # Pre-normalize geographic scope once (keep originals for reason strings)
     reg_geos = regulatory_item.geographic_scope

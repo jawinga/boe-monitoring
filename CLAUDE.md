@@ -264,6 +264,9 @@ Send cleaned disposición text to Claude Sonnet. System prompt should request st
 - `modifies_law`: reference to modified legislation or null
 - `deadline`: ISO date for compliance deadline or null
 - `relevance_tags`: freeform tags for matching
+- `relevant_for_businesses`: false for items with no general effect on businesses (individual grants, one company's authorisation...). Matching skips them.
+- Entity types and comunidades use a closed vocabulary (see `prompts/extraction.txt`); the coarse filter also folds accents/plurals.
+- Long texts are sent as head + tail (`lib/text.truncate_head_tail`) so the disposiciones finales (entrada en vigor, plazos) survive.
 
 Use Pydantic model to validate Claude's JSON response. Retry with stricter prompt on validation failure.
 
@@ -363,8 +366,8 @@ python scripts/seed_test_clients.py
 # Run tests
 pytest tests/ -v
 
-# Apply database migrations
-psql $DATABASE_URL -f db/migrations/001_initial_schema.sql
+# Apply database migrations (fresh database; on an existing one apply only the new files)
+for f in db/migrations/*.sql; do psql $DATABASE_URL -f "$f"; done
 ```
 
 ## Cost Tracking
