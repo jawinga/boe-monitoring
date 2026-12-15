@@ -128,7 +128,7 @@ const PRIORITY_RANK: Record<string, number> = { alta: 0, media: 1, baja: 2, info
 function inMemoryMatches(opts: MatchPageOptions): MatchPage {
   const today = new Date().toISOString().slice(0, 10)
   const term = opts.search?.toLowerCase()
-  const assignees = opts.assignees?.map((a) => a.trim().toLowerCase())
+  const assignees = opts.assignees?.length ? opts.assignees.map((a) => a.trim().toLowerCase()) : undefined
   const base = CLIENT_MATCHES.filter(
     (m) =>
       (!opts.regulationId || m.regulatoryItemId === opts.regulationId) &&
