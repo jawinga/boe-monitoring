@@ -18,6 +18,8 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+from lib.dates import normalize_date_arg  # noqa: E402
+
 structlog.configure(
     processors=[
         structlog.processors.TimeStamper(fmt="iso"),
@@ -34,12 +36,18 @@ def main() -> None:
     parser.add_argument(
         "--date",
         default=datetime.today().strftime("%Y%m%d"),
-        help="Date in YYYYMMDD format (default: today)",
+        type=normalize_date_arg,
+        help="Date, YYYYMMDD or YYYY-MM-DD (default: today)",
     )
     parser.add_argument(
         "--mock",
         action="store_true",
         help="Use fixture BOE data instead of live API (combine with MOCK_CLAUDE=1 for fully offline run)",
+    )
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Re-process items and matches that already exist (costs extra Claude calls)",
     )
     args = parser.parse_args()
 
@@ -55,14 +63,14 @@ def main() -> None:
     logger.info("stage_start", stage="ingestion")
     from ingestion.daily_run import run as ingest_run
 
-    ingest_results = ingest_run(args.date, mock=args.mock)
+    ingest_results = ingest_run(args.date, mock=args.mock, force=args.force)
     logger.info("stage_complete", stage="ingestion", items=len(ingest_results))
 
     # --- Stage 2: Matching ---
     logger.info("stage_start", stage="matching")
     from matching.daily_match import run as match_run
 
-    match_stats = match_run(args.date)
+    match_stats = match_run(args.date, force=args.force)
     logger.info("stage_complete", stage="matching", **match_stats)
 
     # --- Summary ---

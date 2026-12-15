@@ -12,9 +12,11 @@ from db.connection import get_pool
 from db.queries import (
     get_all_gestorías,
     get_clients_by_gestoria,
+    get_matched_client_ids,
     get_regulatory_items_by_date,
     upsert_match,
 )
+from lib.dates import normalize_date_arg
 from matching.action_generator import process_analysis_result
 from matching.coarse_filter import coarse_filter
 from matching.impact_analyzer import analyze_impact
@@ -30,23 +32,29 @@ structlog.configure(
 logger = structlog.get_logger(__name__)
 
 
-def run(date_str: str) -> dict:
+def run(date_str: str, force: bool = False) -> dict:
     """
-    Full matching pipeline for a given date (YYYYMMDD).
+    Full matching pipeline for a given date (YYYYMMDD or YYYY-MM-DD).
 
     For each regulatory item published on that date, runs coarse filtering and
     Claude impact analysis against every client in every gestoría, then persists
     confirmed matches to the database.
 
-    Returns a stats dict with keys: items, candidates, matches, failed,
-    input_tokens, output_tokens.
+    Each match is committed on its own, so one failure never rolls back the
+    others. (item, client) pairs that already have a match are skipped (no
+    second Claude call) unless force=True.
+
+    Returns a stats dict with keys: items, candidates, matches, skipped_existing,
+    failed, input_tokens, output_tokens.
     """
-    logger.info("matching_start", date=date_str)
+    date_str = normalize_date_arg(date_str)
+    logger.info("matching_start", date=date_str, force=force)
 
     stats: dict = {
         "items": 0,
         "candidates": 0,
         "matches": 0,
+        "skipped_existing": 0,
         "failed": 0,
         "input_tokens": 0,
         "output_tokens": 0,
@@ -70,6 +78,8 @@ def run(date_str: str) -> dict:
                 item_identificador=item.identificador,
                 item_id=str(item.id),
             )
+            already_matched = set() if force else get_matched_client_ids(conn, item.id)
+            conn.commit()  # close the read transaction before per-match commits
 
             for gestoria in gestorías:
                 clients = get_clients_by_gestoria(conn, gestoria.id)
@@ -88,6 +98,9 @@ def run(date_str: str) -> dict:
                     client = client_by_id.get(candidate.client_id)
                     if client is None:
                         continue
+                    if client.id in already_matched:
+                        stats["skipped_existing"] += 1
+                        continue
 
                     cand_log = item_log.bind(
                         client_id=str(client.id),
@@ -105,7 +118,12 @@ def run(date_str: str) -> dict:
                         )
 
                         if match is not None:
-                            upsert_match(conn, match)
+                            try:
+                                upsert_match(conn, match)
+                                conn.commit()
+                            except Exception:
+                                conn.rollback()  # keep the connection usable
+                                raise
                             stats["matches"] += 1
                             cand_log.info(
                                 "match_persisted",
@@ -125,6 +143,7 @@ def run(date_str: str) -> dict:
         items=stats["items"],
         candidates=stats["candidates"],
         matches=stats["matches"],
+        skipped_existing=stats["skipped_existing"],
         failed=stats["failed"],
         input_tokens=stats["input_tokens"],
         output_tokens=stats["output_tokens"],
@@ -137,17 +156,24 @@ def main() -> None:
     parser.add_argument(
         "--date",
         default=datetime.today().strftime("%Y%m%d"),
-        help="Date in YYYYMMDD format (default: today)",
+        type=normalize_date_arg,
+        help="Date, YYYYMMDD or YYYY-MM-DD (default: today)",
+    )
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Re-analyse (item, client) pairs that already have a match",
     )
     args = parser.parse_args()
 
-    stats = run(args.date)
+    stats = run(args.date, force=args.force)
 
     print(f"\n{'='*60}")
     print(f"Matching complete for {args.date}")
     print(f"  Items processed  : {stats['items']}")
     print(f"  Candidates       : {stats['candidates']}")
     print(f"  Matches created  : {stats['matches']}")
+    print(f"  Already matched  : {stats['skipped_existing']}")
     print(f"  Failed           : {stats['failed']}")
     print(f"  Input tokens     : {stats['input_tokens']}")
     print(f"  Output tokens    : {stats['output_tokens']}")
