@@ -326,7 +326,7 @@ export default function ClientsPage() {
           <div className="flex items-center gap-4 border-l border-border-light pl-4 font-mono text-[10px] uppercase tracking-widest">
             <div className="text-right">
               <p className="text-text-secondary mb-1">Volumen</p>
-              <p className="font-bold text-text-primary">{clients.length} Docs</p>
+              <p className="font-bold text-text-primary">{clients.length} {clients.length === 1 ? 'cliente' : 'clientes'}</p>
             </div>
             <button
               onClick={handleAdd}
@@ -344,7 +344,7 @@ export default function ClientsPage() {
             <div className="font-mono text-sm w-full lg:w-1/3">
               <input
                 type="text"
-                placeholder="BUSCAR [CIF, NOMBRE, RED...]"
+                placeholder="Buscar por nombre, CIF, provincia o CNAE"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="w-full border-b-2 border-border-heavy bg-transparent py-2 placeholder-text-muted text-text-primary outline-none focus:border-text-primary transition-colors uppercase"

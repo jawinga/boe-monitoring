@@ -17,10 +17,10 @@ const STATUS_STYLES: Record<ClientMatch['status'], string> = {
 }
 
 const STATUS_LABELS: Record<ClientMatch['status'], string> = {
-  pendiente:  'Pdte.',
-  en_curso:   'Curso',
-  completada: 'Acl.',
-  descartada: 'X',
+  pendiente:  'Pendiente',
+  en_curso:   'En curso',
+  completada: 'Completada',
+  descartada: 'Descartada',
 }
 
 const ALL_STATUSES: ClientMatch['status'][] = ['pendiente', 'en_curso', 'completada', 'descartada']
@@ -353,7 +353,7 @@ export default function MatchesPage() {
           <div className="flex items-center gap-4 border-l border-border-light pl-4 font-mono text-[10px] uppercase tracking-widest">
              <div className="text-right">
                 <p className="text-text-secondary mb-1">Volumen</p>
-                <p className="font-bold text-text-primary">{matches.length} Docs</p>
+                <p className="font-bold text-text-primary">{matches.length} {matches.length === 1 ? 'acción' : 'acciones'}</p>
              </div>
              {overdueCount > 0 && (
                 <div className="text-right border-l border-border-light pl-4">
@@ -370,7 +370,7 @@ export default function MatchesPage() {
            <div className="font-mono text-sm w-full xl:w-2/5">
               <input
                 type="text"
-                placeholder="BUSCAR [CLIENTE, ACCIÓN, RES.]..."
+                placeholder="Buscar por cliente, CIF, disposición, acción o responsable"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="w-full border-b-2 border-border-heavy bg-transparent py-2 placeholder-text-muted text-text-primary outline-none focus:border-text-primary transition-colors uppercase"
@@ -388,7 +388,7 @@ export default function MatchesPage() {
                         onClick={() => setStatusFilter(s)}
                         className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${statusFilter === s ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
                       >
-                        {s === 'all' ? 'TODOS' : STATUS_LABELS[s]}
+                        {s === 'all' ? 'Todos' : STATUS_LABELS[s]}
                       </button>
                     ))}
                  </div>

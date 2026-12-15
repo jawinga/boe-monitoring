@@ -12,10 +12,10 @@ const STATUS_STYLES: Record<ClientMatch['status'], string> = {
 }
 
 const STATUS_LABELS: Record<ClientMatch['status'], string> = {
-  pendiente:  'Pdte',
-  en_curso:   'Curso',
-  completada: 'Hecho',
-  descartada: 'Desc',
+  pendiente:  'Pendiente',
+  en_curso:   'En curso',
+  completada: 'Completada',
+  descartada: 'Descartada',
 }
 
 function formatDeadline(iso: string | null): string {
