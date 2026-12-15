@@ -34,6 +34,8 @@ export interface DashboardStats {
   pendingActions: number
   dueThisWeek: number
   overdueCount: number
+  /** ISO timestamp of the latest ingested regulatory item; null if unknown. */
+  lastSyncAt: string | null
 }
 
 export const STATS: DashboardStats = {
@@ -42,6 +44,7 @@ export const STATS: DashboardStats = {
   pendingActions: 12,
   dueThisWeek: 3,
   overdueCount: 0,
+  lastSyncAt: null,
 }
 
 export const REGULATORY_ITEMS: RegulatoryItem[] = [

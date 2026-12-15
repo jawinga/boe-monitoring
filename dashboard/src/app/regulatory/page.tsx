@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import PriorityBadge from '@/components/PriorityBadge'
+import { boeUrl } from '@/lib/boe'
 import type { RegulatoryItem } from '@/lib/mock-data'
 
 // ─── Section styles ──────────────────────────────────────────────────────────
@@ -95,6 +96,16 @@ function RegulatoryCard({ item }: { item: RegulatoryItem }) {
             </p>
          </div>
       </div>
+      {boeUrl(item.boeRef) && (
+        <a
+          href={boeUrl(item.boeRef)!}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="block border-t-2 border-border-heavy p-3 font-mono text-[10px] font-bold uppercase tracking-widest text-text-primary hover:bg-text-primary hover:text-bg-elevated transition-colors"
+        >
+          Ver en BOE ↗
+        </a>
+      )}
     </div>
   )
 }
@@ -191,12 +202,6 @@ export default function RegulatoryPage() {
               <p className="text-text-secondary mb-1">Impactos</p>
               <p className="font-bold text-text-primary">{items.length} Docs</p>
             </div>
-            <button
-               disabled
-               className="bg-bg-elevated text-text-muted px-4 py-2 border border-border-heavy cursor-not-allowed hidden md:block"
-            >
-               SINC: AUTOMÁTICO
-            </button>
           </div>
         </header>
 
