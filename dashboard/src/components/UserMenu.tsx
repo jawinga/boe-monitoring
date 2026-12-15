@@ -7,6 +7,8 @@ interface UserMenuProps {
   email: string
   fullName: string | null
   role: 'admin' | 'member'
+  /** Mobile: only the sign-out button */
+  compact?: boolean
 }
 
 function getInitials(fullName: string | null, email: string): string {
@@ -20,7 +22,7 @@ function getInitials(fullName: string | null, email: string): string {
   return email.slice(0, 2).toUpperCase()
 }
 
-export default function UserMenu({ email, fullName, role }: UserMenuProps) {
+export default function UserMenu({ email, fullName, role, compact = false }: UserMenuProps) {
   const router = useRouter()
 
   async function handleSignOut() {
@@ -31,6 +33,18 @@ export default function UserMenu({ email, fullName, role }: UserMenuProps) {
   }
 
   const initials = getInitials(fullName, email)
+
+  if (compact) {
+    return (
+      <button
+        onClick={handleSignOut}
+        className="flex-shrink-0 font-mono text-[10px] font-bold uppercase tracking-widest text-text-primary border-b border-text-primary hover:text-accent-danger hover:border-accent-danger transition-colors cursor-pointer"
+        title={email}
+      >
+        Salir
+      </button>
+    )
+  }
 
   return (
     <div className="flex items-center gap-4">

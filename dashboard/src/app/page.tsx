@@ -5,6 +5,8 @@ import StatsRow from '@/components/StatsRow'
 import UrgentBanner from '@/components/UrgentBanner'
 import TeamActions from '@/components/TeamActions'
 import RegulatoryHighlights from '@/components/RegulatoryHighlights'
+import Onboarding from '@/components/Onboarding'
+import { fetchClients } from '@/lib/queries'
 import Footer from '@/components/Footer'
 import { fetchStats, fetchRegulatoryItems, fetchMatches } from '@/lib/queries'
 import { getAuthUser } from '@/lib/auth'
@@ -13,10 +15,11 @@ export default async function Home() {
   const user = await getAuthUser()
   if (!user) redirect('/login')
 
-  const [stats, regulatoryItems, matches] = await Promise.all([
+  const [stats, regulatoryItems, matches, clients] = await Promise.all([
     fetchStats(user.gestoriaId),
     fetchRegulatoryItems(),
     fetchMatches(user.gestoriaId),
+    fetchClients(user.gestoriaId),
   ])
 
   const today = new Date()
@@ -57,6 +60,8 @@ export default async function Home() {
             </div>
           </div>
         </header>
+
+        {clients.length === 0 && <Onboarding />}
 
         <div className="mb-8">
           <UrgentBanner matches={matches} />
