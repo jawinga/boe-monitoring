@@ -168,12 +168,13 @@ export async function fetchStats(gestoriaId: string): Promise<DashboardStats> {
     endOfWeek.setDate(now.getDate() + (7 - dayOfWeek))
     const endOfWeekStr = endOfWeek.toISOString().slice(0, 10)
 
-    const [boeItems, activeMatches, pendingActions, dueThisWeek, overdue] = await Promise.all([
+    const [boeItems, activeMatches, pendingActions, dueThisWeek, overdue, lastSync] = await Promise.all([
       sql`SELECT COUNT(*)::int AS count FROM regulatory_items WHERE publication_date = ${today}`,
       sql`SELECT COUNT(*)::int AS count FROM matches WHERE gestoria_id = ${gestoriaId} AND status IN ('pendiente', 'en_curso')`,
       sql`SELECT COUNT(*)::int AS count FROM matches WHERE gestoria_id = ${gestoriaId} AND status = 'pendiente'`,
       sql`SELECT COUNT(*)::int AS count FROM matches WHERE gestoria_id = ${gestoriaId} AND status IN ('pendiente', 'en_curso') AND deadline BETWEEN ${today} AND ${endOfWeekStr}`,
       sql`SELECT COUNT(*)::int AS count FROM matches WHERE gestoria_id = ${gestoriaId} AND status IN ('pendiente', 'en_curso') AND deadline < ${today}`,
+      sql`SELECT MAX(created_at) AS last_sync FROM regulatory_items`,
     ])
 
     const result: DashboardStats = {
@@ -182,6 +183,7 @@ export async function fetchStats(gestoriaId: string): Promise<DashboardStats> {
       pendingActions: pendingActions[0]?.count ?? 0,
       dueThisWeek: dueThisWeek[0]?.count ?? 0,
       overdueCount: overdue[0]?.count ?? 0,
+      lastSyncAt: lastSync[0]?.last_sync?.toISOString?.() ?? null,
     }
 
     return result
