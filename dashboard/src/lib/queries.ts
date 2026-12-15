@@ -232,8 +232,16 @@ export interface ClientProfile {
   numEmployees: number
 }
 
+const MOCK_CLIENTS: ClientProfile[] = [
+  { id: 'c1', gestoriaId: 'mock', cif: 'B12345678', name: 'Talleres García S.L.', cnaeCodes: ['4520'], taxRegime: 'general', entityType: 'SL', provincia: 'Madrid', comunidad: 'Comunidad de Madrid', convenioColectivo: 'Metal', numEmployees: 12 },
+  { id: 'c2', gestoriaId: 'mock', cif: 'B87654321', name: 'Restaurante El Patio S.L.', cnaeCodes: ['5610'], taxRegime: 'general', entityType: 'SL', provincia: 'Sevilla', comunidad: 'Andalucía', convenioColectivo: 'Hostelería', numEmployees: 8 },
+  { id: 'c3', gestoriaId: 'mock', cif: 'A11223344', name: 'Consultoría Técnica S.A.', cnaeCodes: ['7022'], taxRegime: 'general', entityType: 'SA', provincia: 'Barcelona', comunidad: 'Cataluña', convenioColectivo: 'Oficinas y despachos', numEmployees: 35 },
+  { id: 'c4', gestoriaId: 'mock', cif: 'B55667788', name: 'Clínica Dental Pérez', cnaeCodes: ['8623'], taxRegime: 'general', entityType: 'SL', provincia: 'Valencia', comunidad: 'Comunitat Valenciana', convenioColectivo: 'Sanidad privada', numEmployees: 6 },
+  { id: 'c5', gestoriaId: 'mock', cif: 'B99001122', name: 'Transportes Norte S.L.', cnaeCodes: ['4941'], taxRegime: 'general', entityType: 'SL', provincia: 'Bizkaia', comunidad: 'País Vasco', convenioColectivo: 'Transporte de mercancías', numEmployees: 22 },
+]
+
 export async function fetchClients(gestoriaId: string): Promise<ClientProfile[]> {
-  if (!sql) return []
+  if (!sql) return MOCK_CLIENTS
 
   try {
     const rows = await sql`
@@ -268,8 +276,8 @@ export async function fetchClients(gestoriaId: string): Promise<ClientProfile[]>
       numEmployees: row.num_employees ?? 0,
     }))
   } catch (error) {
-    console.error('[queries] fetchClients failed:', error)
-    return []
+    console.error('[queries] fetchClients failed, falling back to mock data:', error)
+    return MOCK_CLIENTS
   }
 }
 
