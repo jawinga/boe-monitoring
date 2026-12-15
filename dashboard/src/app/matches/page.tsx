@@ -27,6 +27,76 @@ const ALL_STATUSES: ClientMatch['status'][] = ['pendiente', 'en_curso', 'complet
 
 type StatusFilter = 'all' | ClientMatch['status']
 type PriorityFilter = 'all' | 'alta' | 'media' | 'baja' | 'informativa'
+type Scope = 'team' | 'mine'
+
+interface Filters {
+  scope: Scope
+  status: StatusFilter
+  priority: PriorityFilter
+  overdueOnly: boolean
+  search: string
+}
+
+interface SavedView {
+  id: string
+  name: string
+  filters: Filters
+}
+
+interface CurrentUser {
+  email: string
+  fullName: string | null
+  role: 'admin' | 'member'
+}
+
+const DEFAULT_FILTERS: Filters = {
+  scope: 'team',
+  status: 'all',
+  priority: 'all',
+  overdueOnly: false,
+  search: '',
+}
+
+const FILTERS_KEY = 'boe-monitor:matches:filters'
+const VIEWS_KEY = 'boe-monitor:matches:views'
+
+function readStorage<T>(key: string): T | null {
+  try {
+    const raw = window.localStorage.getItem(key)
+    return raw ? (JSON.parse(raw) as T) : null
+  } catch {
+    return null
+  }
+}
+
+function writeStorage(key: string, value: unknown) {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    // storage unavailable — filters simply won't persist
+  }
+}
+
+function isAssignedTo(match: ClientMatch, user: CurrentUser | null): boolean {
+  if (!user) return false
+  const assignee = match.assignedTo.trim().toLowerCase()
+  if (!assignee) return false
+  return (
+    (!!user.fullName && assignee === user.fullName.trim().toLowerCase()) ||
+    (!!user.email && assignee === user.email.trim().toLowerCase())
+  )
+}
+
+function isOpen(m: ClientMatch): boolean {
+  return m.status !== 'completada' && m.status !== 'descartada'
+}
+
+function compareDeadline(a: ClientMatch, b: ClientMatch): number {
+  if (!a.deadline && !b.deadline) return 0
+  if (!a.deadline) return 1
+  if (!b.deadline) return -1
+  return new Date(a.deadline).getTime() - new Date(b.deadline).getTime()
+}
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -265,9 +335,12 @@ export default function MatchesPage() {
   const router = useRouter()
   const [matches, setMatches] = useState<ClientMatch[]>([])
   const [loading, setLoading] = useState(true)
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
-  const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>('all')
-  const [search, setSearch] = useState('')
+  const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS)
+  const [savedViews, setSavedViews] = useState<SavedView[]>([])
+  const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null)
+  const [hydrated, setHydrated] = useState(false)
+  const [savingView, setSavingView] = useState(false)
+  const [viewName, setViewName] = useState('')
   const [selectedMatch, setSelectedMatch] = useState<ClientMatch | null>(null)
 
   const loadMatches = useCallback(async () => {
@@ -292,6 +365,48 @@ export default function MatchesPage() {
     loadMatches()
   }, [loadMatches])
 
+  // Restore persisted filters + saved views, and resolve the current user
+  useEffect(() => {
+    const stored = readStorage<Partial<Filters>>(FILTERS_KEY)
+    if (stored) setFilters({ ...DEFAULT_FILTERS, ...stored })
+    setSavedViews(readStorage<SavedView[]>(VIEWS_KEY) ?? [])
+    setHydrated(true)
+
+    fetch('/api/me')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => { if (data) setCurrentUser(data as CurrentUser) })
+      .catch(() => {})
+  }, [])
+
+  // Persist filters across navigation
+  useEffect(() => {
+    if (hydrated) writeStorage(FILTERS_KEY, filters)
+  }, [filters, hydrated])
+
+  useEffect(() => {
+    if (hydrated) writeStorage(VIEWS_KEY, savedViews)
+  }, [savedViews, hydrated])
+
+  function patchFilters(patch: Partial<Filters>) {
+    setFilters((prev) => ({ ...prev, ...patch }))
+  }
+
+  function showMine() {
+    setFilters({ ...DEFAULT_FILTERS, scope: 'mine' })
+  }
+
+  function saveCurrentView() {
+    const name = viewName.trim()
+    if (!name) return
+    setSavedViews((prev) => [...prev, { id: `${Date.now()}`, name, filters }])
+    setViewName('')
+    setSavingView(false)
+  }
+
+  function deleteView(id: string) {
+    setSavedViews((prev) => prev.filter((v) => v.id !== id))
+  }
+
   // Status update handler
   async function handleStatusChange(matchId: string, newStatus: ClientMatch['status']) {
     setMatches((prev) =>
@@ -314,18 +429,36 @@ export default function MatchesPage() {
   }
 
   // Filtering
-  const filtered = matches.filter((m) => {
-    const statusOk   = statusFilter   === 'all' || m.status   === statusFilter
-    const priorityOk = priorityFilter === 'all' || m.priority === priorityFilter
-    const searchOk   = !search ||
-      m.clientName.toLowerCase().includes(search.toLowerCase()) ||
-      m.clientCIF.toLowerCase().includes(search.toLowerCase()) ||
-      m.regulatoryTitle.toLowerCase().includes(search.toLowerCase()) ||
-      m.requiredAction.toLowerCase().includes(search.toLowerCase()) ||
-      m.assignedTo.toLowerCase().includes(search.toLowerCase())
+  const q = filters.search.toLowerCase()
+  const filtered = matches
+    .filter((m) => {
+      const scopeOk    = filters.scope === 'team' || (isAssignedTo(m, currentUser) && isOpen(m))
+      const statusOk   = filters.status   === 'all' || m.status   === filters.status
+      const priorityOk = filters.priority === 'all' || m.priority === filters.priority
+      const overdueOk  = !filters.overdueOnly || (isOverdue(m.deadline) && isOpen(m))
+      const searchOk   = !q ||
+        m.clientName.toLowerCase().includes(q) ||
+        m.clientCIF.toLowerCase().includes(q) ||
+        m.regulatoryTitle.toLowerCase().includes(q) ||
+        m.requiredAction.toLowerCase().includes(q) ||
+        m.assignedTo.toLowerCase().includes(q)
 
-    return statusOk && priorityOk && searchOk
-  })
+      return scopeOk && statusOk && priorityOk && overdueOk && searchOk
+    })
+  if (filters.scope === 'mine') filtered.sort(compareDeadline)
+
+  const mineCount = matches.filter((m) => isAssignedTo(m, currentUser) && isOpen(m)).length
+
+  // Active filter chips (scope is shown by the tabs, not as a chip)
+  const chips: { key: string; label: string; clear: () => void }[] = []
+  if (filters.status !== 'all')
+    chips.push({ key: 'status', label: `Estado: ${STATUS_LABELS[filters.status]}`, clear: () => patchFilters({ status: 'all' }) })
+  if (filters.priority !== 'all')
+    chips.push({ key: 'priority', label: `Prioridad: ${filters.priority}`, clear: () => patchFilters({ priority: 'all' }) })
+  if (filters.overdueOnly)
+    chips.push({ key: 'overdue', label: 'Vencidas', clear: () => patchFilters({ overdueOnly: false }) })
+  if (filters.search)
+    chips.push({ key: 'search', label: `Búsqueda: ${filters.search}`, clear: () => patchFilters({ search: '' }) })
 
   // Counts
   const pendingCount    = matches.filter((m) => m.status === 'pendiente').length
@@ -333,7 +466,7 @@ export default function MatchesPage() {
   const completedCount  = matches.filter((m) => m.status === 'completada').length
   const overdueCount    = matches.filter((m) => isOverdue(m.deadline) && m.status !== 'completada' && m.status !== 'descartada').length
 
-  const navUser = { email: '', fullName: null, role: 'member' as const }
+  const navUser = currentUser ?? { email: '', fullName: null, role: 'member' as const }
 
   return (
     <main className="min-h-screen border-t-[8px] border-border-heavy bg-bg-primary">
@@ -364,6 +497,75 @@ export default function MatchesPage() {
           </div>
         </header>
 
+        {/* Scope tabs + saved views */}
+        <div className="mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex" role="tablist" aria-label="Ámbito">
+            {([
+              { id: 'mine', label: `Mis acciones${currentUser ? ` (${mineCount})` : ''}`, onClick: showMine },
+              { id: 'team', label: 'Equipo', onClick: () => patchFilters({ scope: 'team' }) },
+            ] as const).map((tab) => (
+              <button
+                key={tab.id}
+                role="tab"
+                aria-selected={filters.scope === tab.id}
+                onClick={tab.onClick}
+                className={`font-mono text-[10px] uppercase font-bold tracking-widest px-4 py-2 border-2 border-border-heavy cursor-pointer transition-colors ${filters.scope === tab.id ? 'bg-text-primary text-bg-elevated' : 'bg-bg-elevated text-text-primary hover:bg-bg-secondary'}`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono text-[9px] uppercase tracking-widest text-text-secondary font-bold">VISTAS</span>
+            {savedViews.map((v) => (
+              <span key={v.id} className="inline-flex items-stretch border border-border-heavy bg-bg-elevated font-mono text-[10px] uppercase font-bold">
+                <button
+                  onClick={() => setFilters(v.filters)}
+                  className="px-2 py-1 cursor-pointer hover:bg-bg-secondary"
+                >
+                  {v.name}
+                </button>
+                <button
+                  onClick={() => deleteView(v.id)}
+                  aria-label={`Eliminar vista ${v.name}`}
+                  className="px-2 border-l border-border-light text-text-muted hover:text-accent-danger cursor-pointer"
+                >
+                  ×
+                </button>
+              </span>
+            ))}
+            {savingView ? (
+              <form
+                onSubmit={(e) => { e.preventDefault(); saveCurrentView() }}
+                className="inline-flex items-center gap-2"
+              >
+                <input
+                  autoFocus
+                  value={viewName}
+                  onChange={(e) => setViewName(e.target.value)}
+                  placeholder="NOMBRE DE LA VISTA"
+                  maxLength={40}
+                  className="border-b-2 border-border-heavy bg-transparent py-1 font-mono text-[10px] uppercase placeholder-text-muted outline-none"
+                />
+                <button type="submit" className="font-mono text-[10px] uppercase font-bold px-2 py-1 border border-text-primary bg-text-primary text-bg-elevated cursor-pointer">
+                  Guardar
+                </button>
+                <button type="button" onClick={() => { setSavingView(false); setViewName('') }} className="font-mono text-[10px] uppercase font-bold text-text-secondary cursor-pointer">
+                  Cancelar
+                </button>
+              </form>
+            ) : (
+              <button
+                onClick={() => setSavingView(true)}
+                className="font-mono text-[10px] uppercase font-bold px-2 py-1 border border-dashed border-border-heavy text-text-primary hover:bg-bg-secondary cursor-pointer"
+              >
+                + Guardar vista
+              </button>
+            )}
+          </div>
+        </div>
+
         {/* Search & Filters */}
         <div className="mb-10 p-4 border border-border-heavy bg-bg-elevated gap-6 flex flex-col xl:flex-row xl:items-center justify-between">
            {/* Search */}
@@ -371,8 +573,8 @@ export default function MatchesPage() {
               <input
                 type="text"
                 placeholder="BUSCAR [CLIENTE, ACCIÓN, RES.]..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                value={filters.search}
+                onChange={(e) => patchFilters({ search: e.target.value })}
                 className="w-full border-b-2 border-border-heavy bg-transparent py-2 placeholder-text-muted text-text-primary outline-none focus:border-text-primary transition-colors uppercase"
               />
            </div>
@@ -385,8 +587,8 @@ export default function MatchesPage() {
                     {(['all', 'pendiente', 'en_curso', 'completada', 'descartada'] as const).map((s) => (
                       <button
                         key={s}
-                        onClick={() => setStatusFilter(s)}
-                        className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${statusFilter === s ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
+                        onClick={() => patchFilters({ status: s })}
+                        className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${filters.status === s ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
                       >
                         {s === 'all' ? 'TODOS' : STATUS_LABELS[s]}
                       </button>
@@ -399,16 +601,41 @@ export default function MatchesPage() {
                     {(['all', 'alta', 'media', 'baja', 'informativa'] as const).map((p) => (
                       <button
                         key={p}
-                        onClick={() => setPriorityFilter(p)}
-                        className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${priorityFilter === p ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
+                        onClick={() => patchFilters({ priority: p })}
+                        className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${filters.priority === p ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
                       >
                         {p}
                       </button>
                     ))}
+                    <button
+                      onClick={() => patchFilters({ overdueOnly: !filters.overdueOnly })}
+                      aria-pressed={filters.overdueOnly}
+                      className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${filters.overdueOnly ? 'bg-accent-danger text-bg-elevated border-accent-danger' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
+                    >
+                      Vencidas
+                    </button>
                  </div>
               </div>
            </div>
         </div>
+
+        {/* Active filter chips */}
+        {chips.length > 0 && (
+          <div className="mb-8 -mt-6 flex flex-wrap items-center gap-2" aria-label="Filtros activos">
+            {chips.map((c) => (
+              <span key={c.key} className="inline-flex items-center gap-2 border border-border-heavy bg-bg-elevated px-2 py-1 font-mono text-[10px] uppercase font-bold tracking-widest">
+                {c.label}
+                <button onClick={c.clear} aria-label={`Quitar filtro ${c.label}`} className="text-text-muted hover:text-accent-danger cursor-pointer">×</button>
+              </span>
+            ))}
+            <button
+              onClick={() => setFilters((prev) => ({ ...DEFAULT_FILTERS, scope: prev.scope }))}
+              className="font-mono text-[10px] uppercase font-bold tracking-widest text-text-secondary underline cursor-pointer hover:text-text-primary"
+            >
+              Limpiar todo
+            </button>
+          </div>
+        )}
 
         {/* Dynamic Headers based on logic state */}
         {!loading && matches.length > 0 && (
