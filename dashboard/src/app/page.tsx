@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import Navbar from '@/components/Navbar'
 import StatsRow from '@/components/StatsRow'
@@ -46,6 +47,12 @@ export default async function Home() {
               <p className="border-l border-border-light pl-4 py-1">
                 {stats.boeItemsToday} disposiciones / <span className="font-bold text-text-primary">{stats.pendingActions} acciones req.</span> 
               </p>
+              <Link
+                href="/matches?status=pendiente"
+                className="mt-4 inline-block border-2 border-border-heavy bg-text-primary px-4 py-2 font-mono text-xs font-bold uppercase tracking-widest text-bg-elevated transition-colors hover:bg-bg-elevated hover:text-text-primary"
+              >
+                Revisar pendientes
+              </Link>
             </div>
           </div>
         </header>

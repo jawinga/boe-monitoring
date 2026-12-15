@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
@@ -291,6 +291,25 @@ export default function MatchesPage() {
   useEffect(() => {
     loadMatches()
   }, [loadMatches])
+
+  // Deep links from the home page: ?status=pendiente and ?match=<id>
+  const deepLinkApplied = useRef(false)
+  useEffect(() => {
+    if (deepLinkApplied.current || loading) return
+    deepLinkApplied.current = true
+    const params = new URLSearchParams(window.location.search)
+    const status = params.get('status')
+    if (status && (ALL_STATUSES as string[]).includes(status)) {
+      setStatusFilter(status as ClientMatch['status'])
+    }
+    const matchId = params.get('match')
+    const target = matchId ? matches.find((m) => m.id === matchId) : null
+    if (target) {
+      // Make sure the selected match is visible under the active filter
+      if (status !== target.status) setStatusFilter('all')
+      setSelectedMatch(target)
+    }
+  }, [loading, matches])
 
   // Status update handler
   async function handleStatusChange(matchId: string, newStatus: ClientMatch['status']) {

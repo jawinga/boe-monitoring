@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import type { ClientMatch } from '@/lib/mock-data'
 import PriorityBadge from './PriorityBadge'
 
@@ -108,7 +109,10 @@ function UrgentItemRow({
   const isOverdue = variant === 'overdue'
   
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-bg-elevated px-4 py-3">
+    <Link
+      href={`/matches?match=${encodeURIComponent(match.id)}`}
+      className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-bg-elevated px-4 py-3 transition-colors hover:bg-bg-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-text-primary"
+    >
       <div className="flex items-center gap-4">
         <PriorityBadge priority={match.priority} />
         <span className="font-serif font-bold text-text-primary text-xl leading-none pt-1">{match.clientName}</span>
@@ -126,6 +130,6 @@ function UrgentItemRow({
           )}
         </span>
       </div>
-    </div>
+    </Link>
   )
 }
