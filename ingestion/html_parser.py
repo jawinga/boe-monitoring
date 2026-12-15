@@ -1,6 +1,6 @@
 """Extract clean text and metadata from BOE disposición XML."""
 
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Tag
 import structlog
 
 logger = structlog.get_logger(__name__)
@@ -48,6 +48,20 @@ def _extract_metadata(soup: BeautifulSoup) -> dict:
     }
 
 
+# Block-level tags whose text we keep, in document order. Table rows are
+# included because BOE tables carry key data (salary tables in convenios,
+# tax rates, amounts, deadlines).
+_BLOCK_TAGS = ["p", "h1", "h2", "h3", "h4", "h5", "h6", "li", "tr"]
+
+
+def _table_row_text(tr: Tag) -> str:
+    """Render a table row as 'cell1 | cell2 | ...', skipping empty cells."""
+    cells = [
+        c.get_text(separator=" ", strip=True) for c in tr.find_all(["td", "th"])
+    ]
+    return " | ".join(c for c in cells if c)
+
+
 def _extract_text(soup: BeautifulSoup) -> str:
     """Extract and clean the regulatory text from the main <texto> block.
 
@@ -74,8 +88,16 @@ def _extract_text(soup: BeautifulSoup) -> str:
         tag.decompose()
 
     lines = []
-    for el in texto.find_all(["p", "h1", "h2", "h3", "li"]):
-        line = el.get_text(separator=" ", strip=True)
+    for el in texto.find_all(_BLOCK_TAGS):
+        # Skip blocks nested inside another block we already capture
+        # (e.g. <p> inside <li>, or <p> inside a table cell) to avoid
+        # emitting the same text twice.
+        if el.find_parent(_BLOCK_TAGS) is not None:
+            continue
+        if el.name == "tr":
+            line = _table_row_text(el)
+        else:
+            line = el.get_text(separator=" ", strip=True)
         if line:
             lines.append(line)
 
