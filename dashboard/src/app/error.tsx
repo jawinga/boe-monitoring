@@ -33,7 +33,7 @@ export default function Error({
           No se pudieron obtener los datos del panel. Esto puede deberse a un problema temporal con la base de datos o la conexion de red.
         </p>
         {error.message && (
-          <p className="mb-6 rounded-lg bg-red-50 px-4 py-2 text-xs text-red-700 font-mono">
+          <p className="mb-6 rounded-lg bg-red-50 px-4 py-2 text-xs text-red-700 font-sans">
             {error.message}
           </p>
         )}

@@ -177,16 +177,16 @@ export default function ClientImportModal({
     >
       <div className="flex h-full w-full items-center justify-center p-4 bg-bg-dark/80 backdrop-blur-sm">
         <div
-          className="w-full max-w-3xl overflow-hidden border-[3px] border-border-heavy bg-bg-primary shadow-[12px_12px_0_0_rgba(10,10,10,1)]"
+          className="w-full max-w-3xl overflow-hidden border border-line bg-bg-primary shadow-warm"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="flex items-center justify-between px-6 py-4 border-b-2 border-border-heavy bg-bg-elevated">
-            <h2 className="font-serif text-2xl font-bold uppercase tracking-tight text-text-primary">
+          <div className="flex items-center justify-between px-6 py-4 border-b border-line bg-bg-elevated">
+            <h2 className="font-display text-2xl font-bold text-text-primary">
               Importar clientes desde CSV
             </h2>
             <button
               onClick={onClose}
-              className="font-mono text-sm uppercase tracking-widest text-text-primary border border-border-heavy hover:bg-text-primary hover:text-bg-elevated transition-colors px-2 py-1"
+              className="font-sans text-sm text-text-primary border border-line hover:bg-terracotta hover:text-white transition-colors px-2 py-1"
               aria-label="Cerrar"
             >
               [X]
@@ -195,14 +195,14 @@ export default function ClientImportModal({
 
           <div className="px-6 py-5 space-y-5 max-h-[70vh] overflow-y-auto">
             {error && (
-              <div className="p-3 font-mono text-xs font-bold text-accent-danger border border-accent-danger bg-accent-danger-bg uppercase">
-                ERROR: {error}
+              <div className="p-3 font-sans text-xs font-bold text-accent-danger border border-accent-danger bg-accent-danger-bg ">
+                {error}
               </div>
             )}
 
             {result ? (
-              <div className="border border-border-heavy bg-bg-elevated p-6 text-center">
-                <p className="font-serif text-2xl font-bold uppercase text-text-primary">
+              <div className="border border-line bg-bg-elevated p-6 text-center">
+                <p className="font-display text-2xl font-bold text-text-primary">
                   {result.created} {result.created === 1 ? 'cliente importado' : 'clientes importados'}
                 </p>
                 {result.skipped > 0 && (
@@ -216,7 +216,7 @@ export default function ClientImportModal({
                 <div>
                   <label
                     htmlFor="csv-file"
-                    className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1"
+                    className="block text-xs font-sans font-bold text-text-secondary mb-1"
                   >
                     Archivo CSV
                   </label>
@@ -225,7 +225,7 @@ export default function ClientImportModal({
                     type="file"
                     accept=".csv,text/csv"
                     onChange={(e) => handleFile(e.target.files?.[0])}
-                    className="w-full bg-bg-elevated border border-border-light p-2 font-mono text-sm text-text-primary cursor-pointer"
+                    className="w-full bg-bg-elevated border border-border-light p-2 font-sans text-sm text-text-primary cursor-pointer"
                   />
                   <p className="mt-2 font-sans text-xs text-text-secondary leading-relaxed">
                     La primera fila debe tener los títulos de columna. Obligatorias: <strong>CIF</strong> y{' '}
@@ -236,13 +236,13 @@ export default function ClientImportModal({
 
                 {rows && (
                   <div>
-                    <p className="mb-2 font-mono text-[10px] uppercase tracking-widest text-text-secondary">
+                    <p className="mb-2 font-sans text-xs text-text-secondary">
                       {fileName} · {valid.length} listos para importar
                       {invalid.length > 0 && ` · ${invalid.length} con errores (se omitirán)`}
                     </p>
-                    <div className="max-h-72 overflow-auto border border-border-heavy">
+                    <div className="max-h-72 overflow-auto border border-line">
                       <table className="w-full text-left font-sans text-xs">
-                        <thead className="sticky top-0 bg-bg-elevated font-mono text-[10px] uppercase tracking-widest text-text-secondary">
+                        <thead className="sticky top-0 bg-bg-elevated font-sans text-xs text-text-secondary">
                           <tr>
                             <th className="p-2">Fila</th>
                             <th className="p-2">CIF</th>
@@ -255,10 +255,10 @@ export default function ClientImportModal({
                         <tbody>
                           {rows.slice(0, 200).map((r) => (
                             <tr key={r.line} className="border-t border-border-light">
-                              <td className="p-2 font-mono">{r.line}</td>
-                              <td className="p-2 font-mono">{r.cif}</td>
+                              <td className="p-2 font-sans">{r.line}</td>
+                              <td className="p-2 font-sans">{r.cif}</td>
                               <td className="p-2">{r.name}</td>
-                              <td className="p-2 font-mono">{r.cnaeCodes.join(', ')}</td>
+                              <td className="p-2 font-sans">{r.cnaeCodes.join(', ')}</td>
                               <td className="p-2">{r.provincia ?? '—'}</td>
                               <td className={`p-2 font-bold ${r.error ? 'text-accent-danger' : 'text-text-primary'}`}>
                                 {r.error ?? 'OK'}
@@ -279,11 +279,11 @@ export default function ClientImportModal({
             )}
           </div>
 
-          <div className="flex items-center justify-end gap-4 px-6 py-4 border-t-2 border-border-heavy bg-bg-elevated">
+          <div className="flex items-center justify-end gap-4 px-6 py-4 border-t border-line bg-bg-elevated">
             {result ? (
               <button
                 onClick={onImported}
-                className="bg-text-primary text-bg-elevated font-mono text-xs font-bold uppercase tracking-widest px-6 py-3 border border-text-primary hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer"
+                className="bg-terracotta text-white font-sans text-xs font-bold px-6 py-3 border border-terracotta hover:bg-terracotta-deep hover:text-white transition-colors cursor-pointer"
               >
                 Ver mi cartera
               </button>
@@ -292,7 +292,7 @@ export default function ClientImportModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="font-mono text-xs uppercase tracking-widest font-bold text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+                  className="font-sans text-xs font-bold text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
                 >
                   Cancelar
                 </button>
@@ -300,9 +300,9 @@ export default function ClientImportModal({
                   type="button"
                   onClick={handleConfirm}
                   disabled={saving || valid.length === 0}
-                  className="bg-text-primary text-bg-elevated font-mono text-xs font-bold uppercase tracking-widest px-6 py-3 border border-text-primary hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer disabled:opacity-50"
+                  className="bg-terracotta text-white font-sans text-xs font-bold px-6 py-3 border border-terracotta hover:bg-terracotta-deep hover:text-white transition-colors cursor-pointer disabled:opacity-50"
                 >
-                  {saving ? 'IMPORTANDO...' : `IMPORTAR ${valid.length} CLIENTES`}
+                  {saving ? 'Importando…' : `Importar ${valid.length} ${valid.length === 1 ? 'cliente' : 'clientes'}`}
                 </button>
               </>
             )}

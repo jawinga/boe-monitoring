@@ -97,12 +97,12 @@ export default function Onboarding() {
   }
 
   const done = imported !== null
-  const stepTitle = 'font-sans text-xs uppercase tracking-widest font-bold text-text-primary'
+  const stepTitle = 'font-display text-xl font-extrabold text-text-primary'
 
   return (
-    <section className="mb-12 border-2 border-border-heavy bg-bg-elevated p-6" aria-labelledby="onboarding-title">
-      <p className="font-mono text-xs uppercase tracking-widest text-text-secondary mb-2">Primeros pasos · 3 min</p>
-      <h2 id="onboarding-title" className="font-serif text-3xl font-bold uppercase text-text-primary mb-6">
+    <section className="rounded-[2rem] bg-butter p-8" aria-labelledby="onboarding-title">
+      <p className="font-sans text-sm font-bold text-accent-warning mb-2">Primeros pasos · 3 min</p>
+      <h2 id="onboarding-title" className="font-display text-4xl font-extrabold text-text-primary mb-6">
         Tu primer briefing matinal
       </h2>
 
@@ -123,40 +123,40 @@ export default function Onboarding() {
             <button
               onClick={() => fileRef.current?.click()}
               disabled={busy}
-              className="font-mono text-xs uppercase font-bold bg-text-primary text-bg-elevated px-4 py-2 border border-text-primary hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer disabled:opacity-50"
+              className="font-sans text-sm font-bold bg-terracotta text-white px-6 py-3 hover:bg-terracotta-deep transition-colors cursor-pointer disabled:opacity-50"
             >
-              {busy ? 'Importando...' : 'Subir CSV'}
+              {busy ? 'Importando…' : 'Subir CSV'}
             </button>
             <button
               onClick={() => importRows(SAMPLE_CLIENTS)}
               disabled={busy}
-              className="font-mono text-xs uppercase font-bold border border-border-heavy px-4 py-2 text-text-primary hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer disabled:opacity-50"
+              className="font-sans text-sm font-bold bg-bg-elevated px-6 py-3 text-text-primary hover:bg-ochre transition-colors cursor-pointer disabled:opacity-50"
             >
               Usar datos de ejemplo
             </button>
             <Link
               href="/clients"
-              className="font-mono text-xs uppercase font-bold text-text-secondary px-2 py-2 hover:text-text-primary"
+              className="font-sans text-sm font-bold text-text-secondary px-2 py-3 hover:text-text-primary"
             >
               Añadir manualmente
             </Link>
           </div>
           {error && (
-            <p role="alert" className="mt-3 font-mono text-xs text-accent-danger">{error}</p>
+            <p role="alert" className="mt-3 font-sans text-xs text-accent-danger">{error}</p>
           )}
         </li>
 
         <li>
           <h3 className={stepTitle}>2. Así se ve un briefing con tu cartera</h3>
           <p className="mt-2 mb-3 font-sans text-sm text-text-secondary">Ejemplo con datos ficticios.</p>
-          <ul className="border border-border-light divide-y divide-border-light bg-bg-primary">
+          <ul className="divide-y divide-border-light overflow-hidden rounded-2xl bg-bg-elevated">
             {CLIENT_MATCHES.slice(0, 3).map((m) => (
               <li key={m.id} className="p-3 flex flex-col gap-1">
                 <div className="flex items-center gap-2">
                   <PriorityBadge priority={m.priority} />
-                  <span className="font-serif font-bold text-text-primary">{m.clientName}</span>
+                  <span className="font-display font-bold text-text-primary">{m.clientName}</span>
                 </div>
-                <p className="font-mono text-[10px] uppercase tracking-widest text-text-secondary">{m.regulatoryTitle}</p>
+                <p className="font-sans text-xs text-text-secondary">{m.regulatoryTitle}</p>
                 <p className="font-sans text-sm text-text-primary">{m.requiredAction}</p>
               </li>
             ))}
@@ -169,7 +169,7 @@ export default function Onboarding() {
             {done
               ? 'Cartera lista. La próxima ingesta diaria (~7:45) cruzará el BOE con tus clientes; mientras tanto, revisa la normativa publicada.'
               : 'Cuando importes tus clientes, la próxima ingesta diaria (~7:45) cruzará el BOE con tu cartera.'}{' '}
-            <Link href="/regulatory" className="font-bold text-text-primary border-b border-text-primary">
+            <Link href="/regulatory" className="font-bold text-terracotta-deep underline">
               Ver normativa reciente
             </Link>
           </p>

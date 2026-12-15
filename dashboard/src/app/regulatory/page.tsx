@@ -12,9 +12,9 @@ import type { RegulatoryItem } from '@/lib/mock-data'
 // ─── Section styles ──────────────────────────────────────────────────────────
 
 const SECTION_STYLES: Record<string, string> = {
-  I:   'border-text-primary font-bold text-text-primary bg-text-primary text-bg-elevated',
-  II:  'border-border-heavy text-text-primary bg-bg-primary',
-  III: 'border-border-light text-text-secondary bg-transparent',
+  I:   'bg-terracotta text-white',
+  II:  'bg-ochre text-text-primary',
+  III: 'bg-sage text-text-primary',
 }
 
 const SECTION_LABELS: Record<string, string> = {
@@ -26,10 +26,8 @@ const SECTION_LABELS: Record<string, string> = {
 function SectionBadge({ section }: { section: string }) {
   const s = SECTION_STYLES[section] ?? SECTION_STYLES['III']
   return (
-    <span
-      className={`inline-flex items-center text-[10px] font-mono tracking-widest px-2 py-0.5 border ${s}`}
-    >
-      SR.{section}
+    <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-bold ${s}`}>
+      Sección {section} · {SECTION_LABELS[section] ?? 'Otras disposiciones'}
     </span>
   )
 }
@@ -48,92 +46,67 @@ function toISODate(date: Date): string {
 // ─── Regulatory card ─────────────────────────────────────────────────────────
 
 function RegulatoryCard({ item, affectedCount }: { item: RegulatoryItem; affectedCount: number }) {
+  const meta = [
+    { label: 'Publicado', value: formatDate(item.publicationDate), tone: '' },
+    { label: 'Entra en vigor', value: formatDate(item.effectiveDate), tone: '' },
+    { label: 'Plazo máximo', value: formatDate(item.deadline), tone: item.deadline ? 'text-accent-danger' : '' },
+    {
+      label: 'Sectores',
+      value: item.affectedSectors.length > 0
+        ? `${item.affectedSectors.length} ${item.affectedSectors.length === 1 ? 'sector' : 'sectores'}`
+        : 'Todos los sectores',
+      tone: '',
+    },
+  ]
   return (
-    <div className="border-[2px] border-border-heavy bg-bg-elevated transition-transform hover:-translate-y-1 relative shadow-[6px_6px_0_0_rgba(10,10,10,1)]">
-      <div className="p-6">
-        {/* Header row */}
-        <div className="mb-4 flex flex-wrap items-center gap-3">
+    <article className="flex h-full flex-col overflow-hidden rounded-[2rem] bg-bg-elevated shadow-warm transition-all hover:-translate-y-0.5 hover:shadow-lift">
+      <div className="flex-1 p-7">
+        <div className="mb-4 flex flex-wrap items-center gap-2">
           <SectionBadge section={item.section} />
-          {item.boeRef ? (
-            <a
-              href={`https://www.boe.es/diario_boe/txt.php?id=${encodeURIComponent(item.boeRef)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              title="Ver en boe.es"
-              className="font-mono text-sm font-bold border-b-2 border-border-light hover:border-text-primary transition-colors"
-            >
-              {item.boeRef} ↗
-            </a>
-          ) : (
-            <span className="font-mono text-sm font-bold border-b-2 border-border-light">—</span>
-          )}
           <span className="ml-auto">
             <PriorityBadge priority={item.priority} />
           </span>
         </div>
 
-        {/* Department & Title */}
-        <p className="mb-2 text-[10px] font-mono font-bold uppercase tracking-widest text-text-secondary">
-          {item.department}
-        </p>
-        <h3 className="mb-4 font-serif text-2xl font-bold leading-tight text-text-primary tracking-tight">
-          {item.title}
-        </h3>
+        <p className="mb-2 text-sm font-bold text-text-muted">{item.department}</p>
+        <h3 className="mb-4 font-display text-2xl font-extrabold leading-tight">{item.title}</h3>
 
-        {/* AI Summary */}
         {item.aiSummary && (
-          <p className="mb-6 font-sans text-sm text-text-secondary leading-relaxed border-l-[3px] border-text-primary pl-4 bg-bg-primary p-3">
-            {item.aiSummary}
-          </p>
+          <p className="mb-5 rounded-2xl bg-butter p-4 text-base leading-relaxed text-text-primary">{item.aiSummary}</p>
         )}
 
-        {/* Affected clients */}
-        <div className="font-mono text-[10px] uppercase font-bold tracking-widest">
-          {affectedCount > 0 ? (
-            <Link
-              href={`/matches?regulation=${encodeURIComponent(item.id)}`}
-              className="inline-block border border-text-primary bg-text-primary text-bg-elevated px-3 py-1.5 hover:bg-bg-elevated hover:text-text-primary transition-colors"
-            >
-              {affectedCount} {affectedCount === 1 ? 'cliente afectado' : 'clientes afectados'} →
-            </Link>
-          ) : (
-            <span className="text-text-muted">0 clientes afectados</span>
-          )}
-        </div>
+        {affectedCount > 0 ? (
+          <Link
+            href={`/matches?regulation=${encodeURIComponent(item.id)}`}
+            className="inline-block rounded-full bg-terracotta px-5 py-2 text-sm font-extrabold text-white transition-colors hover:bg-terracotta-deep"
+          >
+            {affectedCount} {affectedCount === 1 ? 'cliente afectado' : 'clientes afectados'} →
+          </Link>
+        ) : (
+          <span className="inline-block rounded-full bg-sand px-4 py-1.5 text-sm font-bold text-text-muted">Ningún cliente afectado</span>
+        )}
       </div>
 
-      {/* Meta footer */}
-      <div className="grid grid-cols-2 md:grid-cols-4 border-t-2 border-border-heavy bg-bg-primary divide-x divide-y md:divide-y-0 divide-border-light text-[10px] font-mono uppercase tracking-widest">
-         <div className="p-3">
-            <p className="text-text-muted mb-1 font-bold">Publicado</p>
-            <p className="text-text-primary">{formatDate(item.publicationDate)}</p>
-         </div>
-         <div className="p-3">
-            <p className="text-text-muted mb-1 font-bold">Vigente</p>
-            <p className="text-text-primary">{formatDate(item.effectiveDate)}</p>
-         </div>
-         <div className="p-3">
-            <p className="text-text-muted mb-1 font-bold">Plazo Max</p>
-            <p className={item.deadline ? 'text-accent-warning font-bold' : 'text-text-primary'}>{formatDate(item.deadline)}</p>
-         </div>
-         <div className="p-3">
-            <p className="text-text-muted mb-1 font-bold">Afección</p>
-            <p className="text-text-primary truncate">
-               {item.affectedSectors.length > 0 ? `CNAE x${item.affectedSectors.length}` : 'Universal'}
-            </p>
-         </div>
-      </div>
+      <dl className="mx-5 mb-5 grid grid-cols-2 gap-2 text-sm">
+        {meta.map((m) => (
+          <div key={m.label} className="rounded-2xl bg-bg-primary p-3">
+            <dt className="text-xs font-bold text-text-muted">{m.label}</dt>
+            <dd className={`truncate font-extrabold ${m.tone}`}>{m.value}</dd>
+          </div>
+        ))}
+      </dl>
+
       {boeUrl(item.boeRef) && (
         <a
           href={boeUrl(item.boeRef)!}
           target="_blank"
           rel="noopener noreferrer"
-          className="block border-t-2 border-border-heavy p-3 font-mono text-[10px] font-bold uppercase tracking-widest text-text-primary hover:bg-text-primary hover:text-bg-elevated transition-colors"
+          className="block bg-sand px-7 py-3 text-sm font-extrabold text-text-primary transition-colors hover:bg-ochre"
         >
-          Ver en BOE ↗
+          {item.boeRef} · Ver en boe.es ↗
         </a>
       )}
-    </div>
+    </article>
   )
 }
 
@@ -230,38 +203,35 @@ export default function RegulatoryPage() {
   })
 
   return (
-    <main id="main-content" className="min-h-screen border-t-[8px] border-border-heavy bg-bg-primary">
+    <main id="main-content" className="min-h-screen bg-bg-primary">
       <Navbar user={navUser} />
 
-      <div className="mx-auto max-w-[1200px] px-6 py-12">
+      <div className="mx-auto max-w-[1240px] px-6 pb-4 pt-4">
         {/* Header */}
-        <header className="mb-10 flex flex-col md:flex-row md:items-end justify-between border-b-2 border-border-heavy pb-6 gap-6">
-          <div>
-            <p className="font-mono text-xs uppercase tracking-widest text-text-secondary mb-3">
-              Edición Diaria · BOE
-            </p>
-            <h1 className="font-serif text-5xl font-bold tracking-tight text-text-primary uppercase">
-              Archivo Normativo
-            </h1>
-          </div>
-          <div className="flex items-center gap-4 border-l border-border-light pl-4 font-mono text-[10px] uppercase tracking-widest">
-            <div className="text-right">
-              <p className="text-text-secondary mb-1">Impactos</p>
-              <p className="font-bold text-text-primary">{items.length} {items.length === 1 ? 'disposición' : 'disposiciones'}</p>
+        <header className="mb-10 relative overflow-hidden rounded-[2.5rem] bg-bg-dark text-text-inverse px-8 py-10 md:px-12 md:py-12">
+          <div aria-hidden className="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-white/25" />
+          <div className="relative flex flex-col justify-between gap-6 md:flex-row md:items-end">
+            <div>
+              <p className="mb-3 text-base font-bold opacity-90">Lo que ha publicado el BOE</p>
+              <h1 className="font-display text-6xl font-extrabold leading-[0.95] md:text-7xl" style={{ color: 'inherit' }}>Normativa</h1>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="rounded-full bg-white/80 px-5 py-2 text-base font-extrabold text-text-primary">{items.length} {items.length === 1 ? 'disposición' : 'disposiciones'}</span>
+              
             </div>
           </div>
         </header>
 
         {/* Filter Controls Row */}
-        <div className="mb-10 p-5 border border-border-heavy bg-bg-elevated flex flex-col lg:flex-row justify-between gap-6">
+        <div className="mb-10 p-5 rounded-[2rem] bg-bg-elevated shadow-warm flex flex-col lg:flex-row justify-between gap-6">
            {/* Search */}
-           <div className="font-mono text-sm w-full lg:w-1/4">
+           <div className="font-sans text-sm w-full lg:flex-1">
               <input
                 type="text"
-                placeholder="BUSCAR [TÍTULO, REF, DEPTO...]"
+                placeholder="Buscar por título, referencia o departamento"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full border-b-2 border-border-heavy bg-transparent py-2 placeholder-text-muted text-text-primary outline-none focus:border-text-primary transition-colors uppercase"
+                className="w-full rounded-full border border-line bg-bg-primary px-5 py-3 placeholder-text-muted text-text-primary outline-none focus:border-terracotta transition-colors "
               />
            </div>
 
@@ -270,9 +240,9 @@ export default function RegulatoryPage() {
               <button
                 onClick={() => shiftDate(-1)}
                 aria-label="Día anterior"
-                className="font-mono text-[9px] font-bold p-2 border border-border-heavy hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
+                className="font-sans text-xs font-bold p-2 border border-line hover:bg-terracotta hover:text-white transition-colors cursor-pointer"
               >
-                 [-]
+                 ←
               </button>
               <input
                 type="date"
@@ -280,23 +250,23 @@ export default function RegulatoryPage() {
                 onChange={(e) => setSelectedDate(e.target.value)}
                 max={toISODate(new Date())}
                 aria-label="Fecha"
-                className="font-mono text-sm bg-transparent border-b-2 border-border-heavy outline-none focus:border-text-primary uppercase"
+                className="font-sans text-sm bg-transparent border-b border-line outline-none focus:border-terracotta "
               />
-              <span className="hidden md:inline font-mono text-[10px] uppercase tracking-widest text-text-secondary" aria-live="polite">
+              <span className="hidden md:inline font-sans text-xs text-text-secondary" aria-live="polite">
                 {displayDate}
               </span>
               <button
                 onClick={() => shiftDate(1)}
                 disabled={isToday}
                 aria-label="Día siguiente"
-                className="font-mono text-[9px] font-bold p-2 border border-border-heavy hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-text-primary"
+                className="font-sans text-xs font-bold p-2 border border-line hover:bg-terracotta hover:text-white transition-colors cursor-pointer disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-text-primary"
               >
-                 [+]
+                 →
               </button>
               {!isToday && (
                 <button
                   onClick={() => setSelectedDate(toISODate(new Date()))}
-                  className="ml-2 font-mono text-[10px] uppercase font-bold tracking-widest text-text-primary border-b border-text-primary hover:text-accent-danger hover:border-accent-danger transition-colors cursor-pointer"
+                  className="ml-2 font-sans text-xs font-bold text-text-primary border-b border-terracotta hover:text-accent-danger hover:border-accent-danger transition-colors cursor-pointer"
                 >
                   HOY
                 </button>
@@ -306,26 +276,26 @@ export default function RegulatoryPage() {
            {/* Filters */}
            <div className="flex flex-col md:flex-row gap-6 w-full lg:w-auto lg:justify-end">
               <div className="flex flex-col gap-2">
-                 <span className="font-mono text-[9px] uppercase tracking-widest text-text-secondary font-bold">SECCIÓN BOE</span>
+                 <span className="font-sans text-xs text-text-secondary font-bold">Sección del BOE</span>
                  <div className="flex flex-wrap gap-2">
-                    <button onClick={() => setSectionFilter('all')} className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${sectionFilter === 'all' ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}>Todas</button>
+                    <button onClick={() => setSectionFilter('all')} className={`font-sans text-xs font-bold px-4 py-1.5 border transition-colors ${sectionFilter === 'all' ? 'bg-terracotta text-white border-terracotta' : 'border-border-light text-text-secondary'}`}>Todas</button>
                     {(['I', 'II', 'III'] as const).map((s) => (
-                      <button key={s} onClick={() => setSectionFilter(s)} className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${sectionFilter === s ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}>{s}</button>
+                      <button key={s} onClick={() => setSectionFilter(s)} className={`font-sans text-xs font-bold px-4 py-1.5 border transition-colors ${sectionFilter === s ? 'bg-terracotta text-white border-terracotta' : 'border-border-light text-text-secondary'}`}>{s}</button>
                     ))}
                  </div>
               </div>
 
               <div className="flex flex-col gap-2">
-                 <span className="font-mono text-[9px] uppercase tracking-widest text-text-secondary font-bold">ALERTA/PRIORIDAD</span>
+                 <span className="font-sans text-xs text-text-secondary font-bold">Prioridad</span>
                  <div className="flex flex-wrap gap-2">
-                    <button onClick={() => setPriorityFilter('all')} className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${priorityFilter === 'all' ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}>Todas</button>
+                    <button onClick={() => setPriorityFilter('all')} className={`font-sans text-xs font-bold px-4 py-1.5 border transition-colors ${priorityFilter === 'all' ? 'bg-terracotta text-white border-terracotta' : 'border-border-light text-text-secondary'}`}>Todas</button>
                     {([
                       { value: 'alta' as const, label: 'Alta' },
                       { value: 'media' as const, label: 'Media' },
                       { value: 'baja' as const, label: 'Baja' },
                       { value: 'informativa' as const, label: 'Informativa' },
                     ]).map(({ value, label }) => (
-                      <button key={value} onClick={() => setPriorityFilter(value)} className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${priorityFilter === value ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}>{label}</button>
+                      <button key={value} onClick={() => setPriorityFilter(value)} className={`font-sans text-xs font-bold px-4 py-1.5 border transition-colors ${priorityFilter === value ? 'bg-terracotta text-white border-terracotta' : 'border-border-light text-text-secondary'}`}>{label}</button>
                     ))}
                  </div>
               </div>
@@ -334,25 +304,25 @@ export default function RegulatoryPage() {
 
         {/* Content Box */}
         {loading ? (
-          <div className="flex items-center justify-center py-32 font-mono text-sm uppercase tracking-widest animate-pulse border border-dashed border-border-heavy">
-            Recuperando Archivo y Analizando Texto...
+          <div className="flex items-center justify-center py-32 font-display text-2xl font-extrabold text-text-secondary animate-pulse rounded-[2rem] bg-sand">
+            Cargando las disposiciones…
           </div>
         ) : error ? (
-          <div role="alert" className="border border-accent-danger bg-accent-danger-bg p-16 text-center">
-            <p className="font-mono text-xs uppercase tracking-widest text-accent-danger font-bold mb-4">
+          <div role="alert" className="rounded-[2rem] bg-accent-danger-bg p-12 text-center">
+            <p className="font-display text-2xl text-accent-danger font-extrabold mb-4">
               No se han podido cargar las disposiciones.
             </p>
             <button
               onClick={() => loadItems(selectedDate)}
-              className="font-mono text-[10px] uppercase font-bold px-4 py-2 border border-accent-danger text-accent-danger hover:bg-accent-danger hover:text-bg-elevated transition-colors cursor-pointer"
+              className="font-sans text-sm font-bold px-6 py-2.5 bg-terracotta text-white hover:bg-terracotta-deep transition-colors cursor-pointer"
             >
               Reintentar
             </button>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="border border-border-heavy p-16 text-center bg-bg-elevated">
-            <p className="font-mono text-xs uppercase tracking-widest text-text-secondary font-bold mb-2">
-              {items.length === 0 ? 'NO HAY DISPOSICIONES PARA ESTA FECHA' : 'SIN RESULTADOS · AJUSTE LOS PARÁMETROS'}
+          <div className="rounded-[2rem] bg-bg-elevated shadow-warm p-14 text-center">
+            <p className="font-display text-2xl text-text-primary font-extrabold mb-2">
+              {items.length === 0 ? 'No hay disposiciones para esta fecha' : 'Ninguna disposición coincide con tu búsqueda'}
             </p>
             <p className="font-sans text-sm text-text-secondary mb-4">
               {items.length === 0
@@ -362,7 +332,7 @@ export default function RegulatoryPage() {
             {items.length > 0 && (
               <button
                 onClick={() => { setSearch(''); setSectionFilter('all'); setPriorityFilter('all') }}
-                className="font-mono text-[10px] uppercase font-bold px-4 py-2 border border-text-primary hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
+                className="font-sans text-sm font-bold px-6 py-2.5 bg-terracotta text-white hover:bg-terracotta-deep transition-colors cursor-pointer"
               >
                 Limpiar filtros
               </button>
@@ -376,11 +346,11 @@ export default function RegulatoryPage() {
           </div>
         )}
         {!loading && filtered.length > visible && (
-          <div className="mt-8 flex flex-col items-center gap-3 font-mono text-[10px] uppercase font-bold tracking-widest">
+          <div className="mt-8 flex flex-col items-center gap-3 font-sans text-xs font-bold ">
             <span className="text-text-secondary">Mostrando {visible} de {filtered.length}</span>
             <button
               onClick={() => setVisible((v) => v + PAGE_SIZE)}
-              className="border-2 border-border-heavy px-4 py-2 bg-bg-elevated cursor-pointer hover:bg-bg-secondary"
+              className="rounded-full bg-terracotta px-8 py-3 text-sm font-bold text-white cursor-pointer hover:bg-terracotta-deep"
             >
               Cargar más
             </button>

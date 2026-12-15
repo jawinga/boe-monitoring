@@ -114,7 +114,7 @@ function CnaePicker({ value, onChange }: { value: string[]; onChange: (v: string
 
   return (
     <div className="relative">
-      <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="cnae">
+      <label className="block text-xs font-sans font-bold text-text-secondary mb-1" htmlFor="cnae">
         Actividad (CNAE)
       </label>
 
@@ -127,15 +127,15 @@ function CnaePicker({ value, onChange }: { value: string[]; onChange: (v: string
               <li
                 key={code}
                 title={label ?? (unknown ? 'Código no incluido en CNAE-2025' : undefined)}
-                className={`flex items-center gap-2 border px-2 py-1 font-mono text-[11px] ${
+                className={`flex items-center gap-2 border px-2 py-1 font-sans text-[11px] ${
                   unknown
                     ? 'border-accent-warning bg-accent-warning-bg text-accent-warning'
-                    : 'border-border-heavy bg-bg-elevated text-text-primary'
+                    : 'border-line bg-bg-elevated text-text-primary'
                 }`}
               >
                 <span className="font-bold">{code}</span>
                 {label && <span className="font-sans max-w-[16rem] truncate">{label}</span>}
-                {unknown && <span className="uppercase tracking-widest text-[9px]">Revisar</span>}
+                {unknown && <span className="text-xs">Revisar</span>}
                 <button
                   type="button"
                   onClick={() => remove(code)}
@@ -175,14 +175,14 @@ function CnaePicker({ value, onChange }: { value: string[]; onChange: (v: string
         }}
         placeholder="Busca por actividad: hostelería, software, comercio…"
         disabled={failed}
-        className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-sans text-sm text-text-primary outline-none transition-colors"
+        className="w-full bg-bg-elevated border border-border-light focus:border-line p-2 font-sans text-sm text-text-primary outline-none transition-colors"
       />
 
       {open && results.length > 0 && (
         <ul
           id="cnae-results"
           role="listbox"
-          className="absolute left-0 right-0 z-10 mt-1 max-h-56 overflow-y-auto border-2 border-border-heavy bg-bg-elevated"
+          className="absolute left-0 right-0 z-10 mt-1 max-h-56 overflow-y-auto border border-line bg-bg-elevated"
         >
           {results.map((e) => (
             <li key={e.code} role="option" aria-selected={false}>
@@ -192,7 +192,7 @@ function CnaePicker({ value, onChange }: { value: string[]; onChange: (v: string
                 onClick={() => add(e.code)}
                 className="flex w-full items-baseline gap-3 px-3 py-2 text-left hover:bg-bg-secondary transition-colors cursor-pointer"
               >
-                <span className="font-mono text-xs font-bold text-text-primary">{e.code}</span>
+                <span className="font-sans text-xs font-bold text-text-primary">{e.code}</span>
                 <span className="font-sans text-sm text-text-primary">{e.label}</span>
               </button>
             </li>
@@ -201,22 +201,22 @@ function CnaePicker({ value, onChange }: { value: string[]; onChange: (v: string
       )}
 
       {open && query.trim() && results.length === 0 && entries.length > 0 && (
-        <p className="mt-1 font-mono text-[9px] uppercase tracking-widest text-text-secondary">
+        <p className="mt-1 font-sans text-xs text-text-secondary">
           Sin resultados. Prueba con otra palabra.
         </p>
       )}
       {invalidTyped && (
-        <p className="mt-1 font-mono text-[9px] uppercase tracking-widest text-accent-danger">
+        <p className="mt-1 font-sans text-xs text-accent-danger">
           El código {typed} no existe en CNAE-2025.
         </p>
       )}
       {failed && (
-        <p className="mt-1 font-mono text-[9px] uppercase tracking-widest text-accent-danger">
+        <p className="mt-1 font-sans text-xs text-accent-danger">
           No se pudo cargar el listado CNAE.
         </p>
       )}
       {!failed && !invalidTyped && (
-        <p className="mt-1 font-mono text-[9px] uppercase tracking-widest text-text-secondary">
+        <p className="mt-1 font-sans text-xs text-text-secondary">
           Escribe la actividad o el código y selecciona de la lista
         </p>
       )}
@@ -301,17 +301,17 @@ export default function ClientFormModal({ client, onClose, onSaved, onDelete }: 
       <div className="flex h-full w-full items-center justify-center p-4 bg-bg-dark/80 backdrop-blur-sm">
         {/* Modal */}
         <div
-          className="w-full max-w-lg overflow-hidden border-[3px] border-border-heavy bg-bg-primary shadow-[12px_12px_0_0_rgba(10,10,10,1)]"
+          className="w-full max-w-lg overflow-hidden border border-line bg-bg-primary shadow-warm"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
-          <div className="flex items-center justify-between px-6 py-4 border-b-2 border-border-heavy bg-bg-elevated">
-            <h2 className="font-serif text-2xl font-bold uppercase tracking-tight text-text-primary">
+          <div className="flex items-center justify-between px-6 py-4 border-b border-line bg-bg-elevated">
+            <h2 className="font-display text-2xl font-bold text-text-primary">
               {isEdit ? 'Editar Cliente' : 'Nuevo Cliente'}
             </h2>
             <button
               onClick={onClose}
-              className="font-mono text-sm uppercase tracking-widest text-text-primary border border-border-heavy hover:bg-text-primary hover:text-bg-elevated transition-colors px-2 py-1"
+              className="font-sans text-sm text-text-primary border border-line hover:bg-terracotta hover:text-white transition-colors px-2 py-1"
               aria-label="Cerrar"
             >
               [X]
@@ -321,15 +321,15 @@ export default function ClientFormModal({ client, onClose, onSaved, onDelete }: 
           {/* Form */}
           <form onSubmit={handleSubmit} className="px-6 py-5 space-y-5 max-h-[70vh] overflow-y-auto">
             {error && (
-              <div className="p-3 font-mono text-xs font-bold text-accent-danger border border-accent-danger bg-accent-danger-bg uppercase">
-                ERROR: {error}
+              <div className="p-3 font-sans text-xs font-bold text-accent-danger border border-accent-danger bg-accent-danger-bg ">
+                {error}
               </div>
             )}
 
             {/* CIF + Name */}
             <div className="grid grid-cols-3 gap-5">
               <div>
-                <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="cif">CIF / NIF</label>
+                <label className="block text-xs font-sans font-bold text-text-secondary mb-1" htmlFor="cif">CIF / NIF</label>
                 <input
                   id="cif"
                   type="text"
@@ -338,11 +338,11 @@ export default function ClientFormModal({ client, onClose, onSaved, onDelete }: 
                   placeholder="B12345678"
                   required
                   maxLength={9}
-                  className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-mono text-sm text-text-primary outline-none transition-colors"
+                  className="w-full bg-bg-elevated border border-border-light focus:border-line p-2 font-sans text-sm text-text-primary outline-none transition-colors"
                 />
               </div>
               <div className="col-span-2">
-                <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="name">Nombre</label>
+                <label className="block text-xs font-sans font-bold text-text-secondary mb-1" htmlFor="name">Nombre</label>
                 <input
                   id="name"
                   type="text"
@@ -350,7 +350,7 @@ export default function ClientFormModal({ client, onClose, onSaved, onDelete }: 
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Sindicada Co."
                   required
-                  className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-sans text-sm text-text-primary outline-none transition-colors"
+                  className="w-full bg-bg-elevated border border-border-light focus:border-line p-2 font-sans text-sm text-text-primary outline-none transition-colors"
                 />
               </div>
             </div>
@@ -358,26 +358,26 @@ export default function ClientFormModal({ client, onClose, onSaved, onDelete }: 
             {/* Entity type + Tax regime */}
             <div className="grid grid-cols-2 gap-5">
               <div>
-                <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="entityType">Tipo de entidad</label>
+                <label className="block text-xs font-sans font-bold text-text-secondary mb-1" htmlFor="entityType">Tipo de entidad</label>
                 <select
                   id="entityType"
                   value={entityType}
                   onChange={(e) => setEntityType(e.target.value)}
-                  className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-sans text-sm text-text-primary outline-none transition-colors cursor-pointer"
+                  className="w-full bg-bg-elevated border border-border-light focus:border-line p-2 font-sans text-sm text-text-primary outline-none transition-colors cursor-pointer"
                 >
-                  <option value="">— SELECCIONAR —</option>
+                  <option value="">Selecciona…</option>
                   {ENTITY_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
                 </select>
               </div>
               <div>
-                <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="taxRegime">Régimen fiscal</label>
+                <label className="block text-xs font-sans font-bold text-text-secondary mb-1" htmlFor="taxRegime">Régimen fiscal</label>
                 <select
                   id="taxRegime"
                   value={taxRegime}
                   onChange={(e) => setTaxRegime(e.target.value)}
-                  className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-sans text-sm text-text-primary outline-none transition-colors cursor-pointer"
+                  className="w-full bg-bg-elevated border border-border-light focus:border-line p-2 font-sans text-sm text-text-primary outline-none transition-colors cursor-pointer"
                 >
-                  <option value="">— SELECCIONAR —</option>
+                  <option value="">Selecciona…</option>
                   {TAX_REGIMES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
                 </select>
               </div>
@@ -386,25 +386,25 @@ export default function ClientFormModal({ client, onClose, onSaved, onDelete }: 
             {/* Provincia + CCAA */}
             <div className="grid grid-cols-2 gap-5">
               <div>
-                <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="provincia">Provincia</label>
+                <label className="block text-xs font-sans font-bold text-text-secondary mb-1" htmlFor="provincia">Provincia</label>
                 <input
                   id="provincia"
                   type="text"
                   value={provincia}
                   onChange={(e) => setProvincia(e.target.value)}
                   placeholder="Madrid"
-                  className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-sans text-sm text-text-primary outline-none transition-colors"
+                  className="w-full bg-bg-elevated border border-border-light focus:border-line p-2 font-sans text-sm text-text-primary outline-none transition-colors"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="comunidad">CCAA</label>
+                <label className="block text-xs font-sans font-bold text-text-secondary mb-1" htmlFor="comunidad">Comunidad autónoma</label>
                 <select
                   id="comunidad"
                   value={comunidad}
                   onChange={(e) => setComunidad(e.target.value)}
-                  className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-sans text-sm text-text-primary outline-none transition-colors cursor-pointer"
+                  className="w-full bg-bg-elevated border border-border-light focus:border-line p-2 font-sans text-sm text-text-primary outline-none transition-colors cursor-pointer"
                 >
-                  <option value="">— SELECCIONAR —</option>
+                  <option value="">Selecciona…</option>
                   {COMUNIDADES.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
               </div>
@@ -413,25 +413,25 @@ export default function ClientFormModal({ client, onClose, onSaved, onDelete }: 
             {/* Convenio + Employees */}
             <div className="grid grid-cols-3 gap-5">
               <div className="col-span-2">
-                <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="convenio">Convenio colectivo</label>
+                <label className="block text-xs font-sans font-bold text-text-secondary mb-1" htmlFor="convenio">Convenio colectivo</label>
                 <input
                   id="convenio"
                   type="text"
                   value={convenioColectivo}
                   onChange={(e) => setConvenioColectivo(e.target.value)}
                   placeholder="Comercio del Metal"
-                  className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-sans text-sm text-text-primary outline-none transition-colors"
+                  className="w-full bg-bg-elevated border border-border-light focus:border-line p-2 font-sans text-sm text-text-primary outline-none transition-colors"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="employees">Empleados</label>
+                <label className="block text-xs font-sans font-bold text-text-secondary mb-1" htmlFor="employees">Empleados</label>
                 <input
                   id="employees"
                   type="number"
                   min={0}
                   value={numEmployees}
                   onChange={(e) => setNumEmployees(parseInt(e.target.value) || 0)}
-                  className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-sans text-sm text-text-primary outline-none transition-colors"
+                  className="w-full bg-bg-elevated border border-border-light focus:border-line p-2 font-sans text-sm text-text-primary outline-none transition-colors"
                 />
               </div>
             </div>
@@ -441,12 +441,12 @@ export default function ClientFormModal({ client, onClose, onSaved, onDelete }: 
           </form>
 
           {/* Footer */}
-          <div className="flex items-center justify-end gap-4 px-6 py-4 border-t-2 border-border-heavy bg-bg-elevated">
+          <div className="flex items-center justify-end gap-4 px-6 py-4 border-t border-line bg-bg-elevated">
             {isEdit && onDelete && (
               <button
                 type="button"
                 onClick={onDelete}
-                className="mr-auto font-mono text-xs uppercase tracking-widest font-bold text-accent-danger hover:underline transition-colors cursor-pointer"
+                className="mr-auto font-sans text-xs font-bold text-accent-danger hover:underline transition-colors cursor-pointer"
               >
                 Eliminar cliente
               </button>
@@ -454,7 +454,7 @@ export default function ClientFormModal({ client, onClose, onSaved, onDelete }: 
             <button
               type="button"
               onClick={onClose}
-              className="font-mono text-xs uppercase tracking-widest font-bold text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+              className="font-sans text-xs font-bold text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
             >
               Cancelar
             </button>
@@ -466,9 +466,9 @@ export default function ClientFormModal({ client, onClose, onSaved, onDelete }: 
                 const form = dialogRef.current?.querySelector('form')
                 form?.requestSubmit()
               }}
-              className="bg-text-primary text-bg-elevated font-mono text-xs font-bold uppercase tracking-widest px-6 py-3 border border-text-primary hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer disabled:opacity-50"
+              className="bg-terracotta text-white font-sans text-xs font-bold px-6 py-3 border border-terracotta hover:bg-terracotta-deep hover:text-white transition-colors cursor-pointer disabled:opacity-50"
             >
-              {saving ? 'PROCESANDO...' : isEdit ? 'ACTUALIZAR DATOS' : 'Guardar cliente'}
+              {saving ? 'Guardando…' : isEdit ? 'Guardar cambios' : 'Guardar cliente'}
             </button>
           </div>
         </div>

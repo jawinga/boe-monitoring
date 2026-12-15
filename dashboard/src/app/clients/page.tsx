@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import ClientFormModal from '@/components/ClientFormModal'
@@ -51,25 +52,30 @@ function formatShortDate(iso: string): string {
 
 function WorkloadBadge({ workload }: { workload?: Workload }) {
   if (!workload || workload.open === 0) {
-    return (
-      <span className="font-mono text-[10px] uppercase font-bold tracking-widest text-text-muted border border-border-light border-dashed px-2 py-1">
-        Sin acciones
-      </span>
-    )
+    return <span className="inline-block rounded-full bg-bg-primary px-4 py-1.5 text-sm font-bold text-text-muted">Sin acciones</span>
   }
   const label = `${workload.open} ${workload.open === 1 ? 'acción' : 'acciones'}`
   const due = workload.nextDeadline ? ` · vence ${formatShortDate(workload.nextDeadline)}` : ''
   return (
     <span
-      className={`font-mono text-[10px] uppercase font-bold tracking-widest px-2 py-1 border ${workload.overdue > 0 ? 'bg-accent-danger text-bg-elevated border-accent-danger' : 'bg-bg-primary text-text-primary border-border-heavy'}`}
+      className={`inline-block rounded-full px-4 py-1.5 text-sm font-extrabold ${workload.overdue > 0 ? 'bg-terracotta text-white' : 'bg-ochre text-text-primary'}`}
     >
       {label}{due}
-      {workload.overdue > 0 && ` · ${workload.overdue} vencida${workload.overdue === 1 ? '' : 's'}`}
+      {workload.overdue > 0 && ` · ${workload.overdue} ${workload.overdue === 1 ? 'vencida' : 'vencidas'}`}
     </span>
   )
 }
 
 // ─── Avatar ───────────────────────────────────────────────────────────────────
+
+const AVATAR_TONES = ['bg-terracotta text-white', 'bg-ochre text-text-primary', 'bg-bg-dark text-text-inverse', 'bg-accent-success text-white']
+const CARD_TONES = ['bg-peach', 'bg-butter', 'bg-sage', 'bg-sand']
+
+function toneIndex(name: string) {
+  let h = 0
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 997
+  return h % 4
+}
 
 function ClientAvatar({ name }: { name: string }) {
   const initials = name
@@ -80,7 +86,7 @@ function ClientAvatar({ name }: { name: string }) {
 
   return (
     <div
-      className="flex h-12 w-12 flex-shrink-0 items-center justify-center font-serif text-xl border-4 border-text-primary bg-text-primary text-bg-primary select-none mt-1"
+      className={`flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-full font-display text-2xl font-extrabold select-none ${AVATAR_TONES[toneIndex(name)]}`}
       aria-hidden="true"
     >
       {initials}
@@ -109,34 +115,34 @@ function DeleteConfirm({
       onClick={onCancel}
     >
       <div
-        className="w-full max-w-sm border-[3px] border-border-heavy bg-bg-elevated p-6 shadow-[12px_12px_0_0_rgba(10,10,10,1)]"
+        className="w-full max-w-sm rounded-[2rem] bg-bg-elevated p-7 shadow-lift"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-4 inline-block font-mono text-xs font-bold text-accent-danger border border-accent-danger px-2 py-1 bg-accent-danger-bg">
-          !! PELIGRO
+        <div className="mb-4 inline-block rounded-full bg-accent-danger-bg px-4 py-1 font-sans text-xs font-bold text-accent-danger">
+          Atención
         </div>
-        <h3 className="font-serif text-2xl font-bold uppercase text-text-primary">Eliminar Registro</h3>
-        <p className="mt-2 text-sm font-sans text-text-secondary leading-relaxed border-l-[3px] border-text-primary pl-3 bg-bg-primary p-2">
-          ¿Confirma eliminación absoluta de entidad <strong className="text-text-primary font-bold">{clientName}</strong>? No se admiten reversiones.
+        <h3 className="font-display text-3xl font-extrabold text-text-primary">Eliminar cliente</h3>
+        <p className="mt-3 rounded-2xl bg-bg-primary p-4 text-base font-sans text-text-secondary leading-relaxed">
+          ¿Seguro que quieres eliminar a <strong className="text-text-primary font-bold">{clientName}</strong>? Esta acción no se puede deshacer.
         </p>
         {error && (
-          <p role="alert" className="mt-3 font-mono text-xs font-bold text-accent-danger">
-            No se ha podido eliminar el registro. Inténtelo de nuevo.
+          <p role="alert" className="mt-3 font-sans text-xs font-bold text-accent-danger">
+            No se ha podido eliminar el cliente. Inténtalo de nuevo.
           </p>
         )}
         <div className="mt-6 flex items-center justify-end gap-4">
           <button
             onClick={onCancel}
-            className="font-mono text-xs font-bold uppercase tracking-widest text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+            className="font-sans text-xs font-bold text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
           >
-            Abortar
+            Cancelar
           </button>
           <button
             onClick={onConfirm}
             disabled={deleting}
-            className="font-mono text-xs font-bold uppercase tracking-widest bg-accent-danger text-bg-elevated px-4 py-2 border border-accent-danger hover:bg-bg-elevated hover:text-accent-danger transition-colors cursor-pointer disabled:opacity-50"
+            className="font-sans text-sm font-bold bg-terracotta text-white px-6 py-2.5 hover:bg-terracotta-deep transition-colors cursor-pointer disabled:opacity-50"
           >
-            {deleting ? 'Borrado en curso...' : 'Ejecutar Borrado'}
+            {deleting ? 'Eliminando…' : 'Sí, eliminar'}
           </button>
         </div>
       </div>
@@ -156,75 +162,73 @@ function ClientCard({
   onEdit: () => void
 }) {
   return (
-    <div className="group border-[2px] border-border-heavy bg-bg-elevated relative transition-transform hover:-translate-y-1 hover:shadow-[6px_6px_0_0_rgba(10,10,10,1)] flex flex-col justify-between">
-      {/* Header */}
-      <div className="p-5">
-        <div className="mb-4 flex items-start gap-4">
+    <div className={`group relative flex h-full flex-col justify-between overflow-hidden rounded-[2rem] shadow-warm transition-all hover:-translate-y-1 hover:shadow-lift ${CARD_TONES[toneIndex(client.name)]}`}>
+      <div className="p-6">
+        <div className="mb-5 flex items-start gap-4">
           <ClientAvatar name={client.name} />
           <div className="min-w-0 flex-1">
-            <h3 className="font-serif text-2xl font-bold leading-tight uppercase line-clamp-2" title={client.name}>
+            <h3 className="font-display text-2xl font-extrabold leading-tight line-clamp-2" title={client.name}>
               {client.name}
             </h3>
-            <p className="font-mono text-sm border-b border-border-light inline-block pb-px mt-1">{client.cif}</p>
+            <p className="mt-1 text-sm font-bold text-text-secondary">{client.cif}</p>
           </div>
         </div>
 
-        <div className="mb-4">
+        <div className="mb-5">
           <WorkloadBadge workload={workload} />
         </div>
 
-        {/* Details grid */}
-        <div className="grid grid-cols-2 gap-px bg-border-light border border-border-light">
+        <dl className="grid grid-cols-2 gap-2 text-sm">
           {client.provincia && (
-            <div className="bg-bg-primary p-2">
-              <p className="font-mono text-[9px] uppercase tracking-widest text-text-secondary mb-1">Zona</p>
-              <p className="font-sans text-xs font-bold truncate" title={client.provincia}>{client.provincia}</p>
+            <div className="rounded-2xl bg-bg-elevated/80 p-3">
+              <dt className="text-xs font-bold text-text-muted">Provincia</dt>
+              <dd className="truncate font-extrabold" title={client.provincia}>{client.provincia}</dd>
             </div>
           )}
           {client.taxRegime && (
-            <div className="bg-bg-primary p-2">
-              <p className="font-mono text-[9px] uppercase tracking-widest text-text-secondary mb-1">Fiscalidad</p>
-              <p className="font-sans text-xs font-bold truncate">{regimeLabel(client.taxRegime)}</p>
+            <div className="rounded-2xl bg-bg-elevated/80 p-3">
+              <dt className="text-xs font-bold text-text-muted">Fiscalidad</dt>
+              <dd className="truncate font-extrabold">{regimeLabel(client.taxRegime)}</dd>
             </div>
           )}
           {client.convenioColectivo && (
-            <div className="col-span-2 bg-bg-primary p-2">
-              <p className="font-mono text-[9px] uppercase tracking-widest text-text-secondary mb-1">Convenio</p>
-              <p className="font-sans text-xs font-bold truncate">{client.convenioColectivo}</p>
+            <div className="col-span-2 rounded-2xl bg-bg-elevated/80 p-3">
+              <dt className="text-xs font-bold text-text-muted">Convenio</dt>
+              <dd className="truncate font-extrabold">{client.convenioColectivo}</dd>
             </div>
           )}
-        </div>
+        </dl>
 
-        {/* CNAE codes */}
-        <div className="mt-4 pt-4 border-t border-dashed border-border-light">
-          <p className="font-mono text-[9px] uppercase tracking-widest text-text-secondary mb-2">Clasificación CNAE</p>
+        <div className="mt-5">
+          <p className="mb-2 text-xs font-bold text-text-muted">Actividad (CNAE)</p>
           {client.cnaeCodes.length > 0 ? (
-            <div className="flex flex-wrap gap-1">
+            <div className="flex flex-wrap gap-1.5">
               {client.cnaeCodes.slice(0, 4).map((code) => (
-                <span key={code} className="font-mono text-[10px] bg-bg-primary border border-border-light px-1.5 py-0.5 font-bold">
-                  {code}
-                </span>
+                <span key={code} className="rounded-full bg-bg-elevated px-3 py-0.5 text-xs font-extrabold">{code}</span>
               ))}
               {client.cnaeCodes.length > 4 && (
-                <span className="font-mono text-[10px] text-text-secondary py-0.5 ml-1">
-                  +{client.cnaeCodes.length - 4}
-                </span>
+                <span className="py-0.5 text-xs font-bold text-text-secondary">+{client.cnaeCodes.length - 4}</span>
               )}
             </div>
           ) : (
-             <span className="font-mono text-[10px] italic text-text-secondary">Sin CNAE</span>
+            <span className="text-sm text-text-secondary">Sin CNAE</span>
           )}
         </div>
       </div>
-      
-      {/* Actions footer */}
-      <div className="border-t-2 border-border-heavy mt-2 font-mono text-[10px] uppercase font-bold tracking-widest bg-bg-primary">
-          <button
-            onClick={onEdit}
-            className="w-full py-2 hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
-          >
-            Modificar
-          </button>
+
+      <div className="flex gap-2 p-4 pt-0">
+        <Link
+          href={`/matches?search=${encodeURIComponent(client.name)}`}
+          className="flex-1 rounded-full bg-terracotta py-2.5 text-center text-sm font-extrabold text-white transition-colors hover:bg-terracotta-deep"
+        >
+          Ver acciones
+        </Link>
+        <button
+          onClick={onEdit}
+          className="flex-1 rounded-full bg-bg-elevated py-2.5 text-sm font-extrabold transition-colors hover:bg-ochre cursor-pointer"
+        >
+          Editar
+        </button>
       </div>
     </div>
   )
@@ -234,24 +238,24 @@ function ClientCard({
 
 function EmptyClients({ onAdd, onImport }: { onAdd: () => void; onImport: () => void }) {
   return (
-    <div className="flex flex-col items-center justify-center border-2 border-dashed border-border-heavy bg-bg-primary py-24 px-4 text-center">
-      <h3 className="font-serif text-4xl font-bold uppercase text-text-primary mb-4">Aún no tiene clientes</h3>
-      <p className="max-w-md font-sans text-sm text-text-secondary leading-relaxed mb-8">
-        Suba un archivo CSV con su cartera (CIF, nombre, CNAE, provincia…) y le avisaremos de qué cambios
-        del BOE afectan a cada cliente. También puede añadirlos uno a uno.
+    <div className="flex flex-col items-center justify-center rounded-[2.5rem] bg-butter py-20 px-6 text-center">
+      <h3 className="font-display text-5xl font-extrabold text-text-primary mb-4">Todavía no tienes clientes</h3>
+      <p className="max-w-md font-sans text-lg text-text-secondary leading-relaxed mb-8">
+        Sube un archivo CSV con tu cartera (CIF, nombre, CNAE, provincia…) y te avisaremos de qué cambios
+        del BOE afectan a cada cliente. También puedes añadirlos uno a uno.
       </p>
       <div className="flex flex-wrap items-center justify-center gap-4">
         <button
           onClick={onImport}
-          className="font-mono text-sm uppercase font-bold bg-text-primary text-bg-elevated px-8 py-3 border border-text-primary hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer"
+          className="font-sans text-base font-extrabold bg-terracotta text-white px-8 py-3.5 hover:bg-terracotta-deep transition-colors cursor-pointer"
         >
           Importar clientes desde CSV
         </button>
         <button
           onClick={onAdd}
-          className="font-mono text-sm uppercase font-bold bg-bg-elevated text-text-primary px-8 py-3 border border-text-primary hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
+          className="font-sans text-base font-extrabold bg-bg-elevated text-text-primary px-8 py-3.5 hover:bg-ochre transition-colors cursor-pointer"
         >
-          [+] Añadir uno a uno
+          + Añadir uno a uno
         </button>
       </div>
     </div>
@@ -379,45 +383,41 @@ export default function ClientsPage() {
   const navUser = { email: '', fullName: null, role: 'member' as const }
 
   return (
-    <main id="main-content" className="min-h-screen border-t-[8px] border-border-heavy bg-bg-primary">
+    <main id="main-content" className="min-h-screen bg-bg-primary">
       <Navbar user={navUser} />
 
-      <div className="mx-auto max-w-[1200px] px-6 py-12">
+      <div className="mx-auto max-w-[1240px] px-6 pb-4 pt-4">
         {/* Header */}
-        <header className="mb-10 flex flex-col md:flex-row md:items-end justify-between border-b-2 border-border-heavy pb-6 gap-6">
-          <div>
-             <p className="font-mono text-xs uppercase tracking-widest text-text-secondary mb-3">
-                Registros · Directorio
-              </p>
-            <h1 className="font-serif text-5xl font-bold tracking-tight text-text-primary uppercase">
-              Cartera Activa
-            </h1>
-          </div>
-          <div className="flex items-center gap-4 border-l border-border-light pl-4 font-mono text-[10px] uppercase tracking-widest">
-            <div className="text-right">
-              <p className="text-text-secondary mb-1">Volumen</p>
-              <p className="font-bold text-text-primary">{clients.length} {clients.length === 1 ? 'cliente' : 'clientes'}</p>
+        <header className="mb-10 relative overflow-hidden rounded-[2.5rem] bg-sage text-text-primary px-8 py-10 md:px-12 md:py-12">
+          <div aria-hidden className="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-white/25" />
+          <div className="relative flex flex-col justify-between gap-6 md:flex-row md:items-end">
+            <div>
+              <p className="mb-3 text-base font-bold opacity-90">Tu cartera</p>
+              <h1 className="font-display text-6xl font-extrabold leading-[0.95] md:text-7xl" style={{ color: 'inherit' }}>Clientes</h1>
             </div>
-            <button
-              onClick={handleAdd}
-              className="bg-text-primary text-bg-elevated px-4 py-2 border border-text-primary hover:bg-bg-primary hover:text-text-primary transition-colors cursor-pointer"
-            >
-              [+] NUEVO
-            </button>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="rounded-full bg-white/80 px-5 py-2 text-base font-extrabold text-text-primary">{clients.length} {clients.length === 1 ? 'cliente' : 'clientes'}</span>
+              <button
+                onClick={handleAdd}
+                className="rounded-full bg-terracotta px-6 py-3 text-base font-extrabold text-white shadow-warm transition-colors hover:bg-terracotta-deep cursor-pointer"
+              >
+                + Nuevo cliente
+              </button>
+            </div>
           </div>
         </header>
 
         {/* Search + Filters */}
         {clients.length > 0 && (
-          <div className="mb-10 p-4 border border-border-heavy bg-bg-elevated gap-4 flex flex-col lg:flex-row justify-between lg:items-center">
+          <div className="mb-10 p-4 rounded-[2rem] bg-bg-elevated shadow-warm gap-4 flex flex-col lg:flex-row justify-between lg:items-center">
             {/* Search */}
-            <div className="font-mono text-sm w-full lg:w-1/3">
+            <div className="font-sans text-sm w-full lg:w-1/3">
               <input
                 type="text"
                 placeholder="Buscar por nombre, CIF, provincia o CNAE"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full border-b-2 border-border-heavy bg-transparent py-2 placeholder-text-muted text-text-primary outline-none focus:border-text-primary transition-colors uppercase"
+                className="w-full rounded-full border border-line bg-bg-primary px-5 py-3 placeholder-text-muted text-text-primary outline-none focus:border-terracotta transition-colors "
               />
             </div>
 
@@ -425,14 +425,14 @@ export default function ClientsPage() {
             <div className="flex flex-wrap gap-2">
               <button 
                 onClick={() => setEntityFilter('all')} 
-                className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${entityFilter === 'all' ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
+                className={`font-sans text-xs font-bold px-4 py-1.5 border transition-colors ${entityFilter === 'all' ? 'bg-terracotta text-white border-terracotta' : 'border-border-light text-text-secondary hover:border-terracotta hover:text-text-primary'}`}
               >
                 Todos ({clients.length})
               </button>
               <button
                 onClick={() => setOverdueOnly((v) => !v)}
                 aria-pressed={overdueOnly}
-                className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${overdueOnly ? 'bg-accent-danger text-bg-elevated border-accent-danger' : 'border-accent-danger text-accent-danger hover:bg-accent-danger hover:text-bg-elevated'}`}
+                className={`font-sans text-xs font-bold px-4 py-1.5 border transition-colors ${overdueOnly ? 'bg-accent-danger text-bg-elevated border-accent-danger' : 'border-accent-danger text-accent-danger hover:bg-accent-danger hover:text-bg-elevated'}`}
               >
                 Con vencidas ({overdueClients})
               </button>
@@ -440,7 +440,7 @@ export default function ClientsPage() {
                 <button 
                   key={type} 
                   onClick={() => setEntityFilter(type)} 
-                  className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${entityFilter === type ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
+                  className={`font-sans text-xs font-bold px-4 py-1.5 border transition-colors ${entityFilter === type ? 'bg-terracotta text-white border-terracotta' : 'border-border-light text-text-secondary hover:border-terracotta hover:text-text-primary'}`}
                 >
                   {entityLabel(type)} ({count})
                 </button>
@@ -451,17 +451,17 @@ export default function ClientsPage() {
 
         {/* Content */}
         {loading ? (
-          <div className="flex items-center justify-center py-32 font-mono text-sm uppercase tracking-widest animate-pulse border border-dashed border-border-heavy">
+          <div className="flex items-center justify-center py-32 font-display text-2xl font-extrabold text-text-secondary animate-pulse rounded-[2rem] bg-sand">
             Recuperando Registros...
           </div>
         ) : error ? (
-          <div role="alert" className="border border-accent-danger bg-accent-danger-bg p-16 text-center">
-            <p className="font-mono text-xs uppercase tracking-widest text-accent-danger font-bold mb-4">
+          <div role="alert" className="rounded-[2rem] bg-accent-danger-bg p-12 text-center">
+            <p className="font-display text-2xl text-accent-danger font-extrabold mb-4">
               No se han podido cargar los clientes.
             </p>
             <button
               onClick={() => { setLoading(true); loadClients() }}
-              className="font-mono text-[10px] uppercase font-bold px-4 py-2 border border-accent-danger text-accent-danger hover:bg-accent-danger hover:text-bg-elevated transition-colors cursor-pointer"
+              className="font-sans text-sm font-bold px-6 py-2.5 bg-terracotta text-white hover:bg-terracotta-deep transition-colors cursor-pointer"
             >
               Reintentar
             </button>
@@ -469,22 +469,22 @@ export default function ClientsPage() {
         ) : clients.length === 0 ? (
           <EmptyClients onAdd={handleAdd} onImport={() => setShowImport(true)} />
         ) : filtered.length === 0 ? (
-          <div className="border border-border-heavy p-16 text-center bg-bg-elevated">
-            <p className="font-mono text-xs uppercase tracking-widest text-text-secondary font-bold mb-2">
-              SIN RESULTADOS · AJUSTE LOS PARÁMETROS
+          <div className="rounded-[2rem] bg-bg-elevated shadow-warm p-14 text-center">
+            <p className="font-display text-2xl text-text-primary font-extrabold mb-2">
+              Ningún cliente coincide con tu búsqueda
             </p>
             <p className="font-sans text-sm text-text-secondary mb-4">
               Pruebe con otro CIF, nombre o provincia, o elija otro tipo de entidad.
             </p>
             <button
               onClick={() => { setSearch(''); setEntityFilter('all') }}
-              className="font-mono text-[10px] uppercase font-bold px-4 py-2 border border-text-primary hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
+              className="font-sans text-sm font-bold px-6 py-2.5 bg-terracotta text-white hover:bg-terracotta-deep transition-colors cursor-pointer"
             >
               Limpiar filtros
             </button>
           </div>
         ) : (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {filtered.slice(0, visible).map((client) => (
               <ClientCard
                 key={client.id}
@@ -496,11 +496,11 @@ export default function ClientsPage() {
           </div>
         )}
         {!loading && filtered.length > visible && (
-          <div className="mt-8 flex flex-col items-center gap-3 font-mono text-[10px] uppercase font-bold tracking-widest">
+          <div className="mt-8 flex flex-col items-center gap-3 font-sans text-xs font-bold ">
             <span className="text-text-secondary">Mostrando {visible} de {filtered.length}</span>
             <button
               onClick={() => setVisible((v) => v + PAGE_SIZE)}
-              className="border-2 border-border-heavy px-4 py-2 bg-bg-elevated cursor-pointer hover:bg-bg-secondary"
+              className="rounded-full bg-terracotta px-8 py-3 text-sm font-bold text-white cursor-pointer hover:bg-terracotta-deep"
             >
               Cargar más
             </button>

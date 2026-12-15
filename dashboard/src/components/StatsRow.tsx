@@ -13,67 +13,58 @@ function formatLastSync(iso: string | null): string | null {
   return `Actualizado el ${day} a las ${time}`
 }
 
+function plural(n: number, one: string, many: string) {
+  return `${n} ${n === 1 ? one : many}`
+}
+
+/** Four bold colour blocks. Only real numbers from fetchStats — no invented trends. */
 export default function StatsRow({ stats }: { stats: DashboardStats }) {
   const lastSync = formatLastSync(stats.lastSyncAt)
-  const cards: {
-    label: string
-    value: number
-    trend?: string
-    isWarning?: boolean
-  }[] = [
+  const cards = [
     {
-      label: 'REG. DIARIO',
       value: stats.boeItemsToday,
+      label: stats.boeItemsToday === 1 ? 'disposición publicada hoy' : 'disposiciones publicadas hoy',
+      note: null as string | null,
+      tone: 'bg-butter text-text-primary',
     },
     {
-      label: 'VÍNCULOS',
       value: stats.activeMatches,
+      label: stats.activeMatches === 1 ? 'acción activa' : 'acciones activas',
+      note: null,
+      tone: 'bg-sage text-text-primary',
     },
     {
-      label: 'TRÁMITE',
       value: stats.pendingActions,
-      trend: stats.overdueCount > 0 ? `${stats.overdueCount} RETRASADOS` : 'AL CORRIENTE',
-      isWarning: stats.overdueCount > 0
+      label: stats.pendingActions === 1 ? 'acción pendiente' : 'acciones pendientes',
+      note: stats.overdueCount > 0 ? plural(stats.overdueCount, 'vencida', 'vencidas') : 'Ninguna vencida',
+      tone: 'bg-peach text-text-primary',
     },
     {
-      label: 'VENCIMIENTO',
       value: stats.dueThisWeek,
-      trend: stats.dueThisWeek > 0 ? 'CRÍTICO SEMANAL' : 'TODO AL DÍA',
-      isWarning: stats.dueThisWeek > 0
+      label: stats.dueThisWeek === 1 ? 'vence esta semana' : 'vencen esta semana',
+      note: null,
+      tone: 'bg-bg-dark text-text-inverse',
     },
   ]
 
   return (
     <div>
-    <div className="grid grid-cols-2 gap-px bg-border-heavy border-2 border-border-heavy lg:grid-cols-4">
-      {cards.map((card) => (
-        <div
-          key={card.label}
-          className={`bg-bg-elevated p-6 flex flex-col justify-between transition-colors hover:bg-bg-secondary ${card.isWarning ? 'border-b-4 border-b-accent-danger' : ''}`}
-        >
-          <div className="mb-8">
-            <p className="font-mono text-[10px] uppercase font-bold tracking-widest text-text-secondary">
-              {card.label}
-            </p>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {cards.map((card) => (
+          <div key={card.label} className={`flex min-h-[190px] flex-col justify-between rounded-[2rem] p-6 ${card.tone}`}>
+            <p className="font-display text-7xl font-extrabold leading-none tracking-tighter">{card.value}</p>
+            <div>
+              <p className="mt-6 text-base font-bold leading-tight">{card.label}</p>
+              {card.note && (
+                <p className={`mt-2 inline-block rounded-full px-3 py-0.5 text-xs font-bold ${stats.overdueCount > 0 ? 'bg-terracotta text-white' : 'bg-bg-elevated/70'}`}>
+                  {card.note}
+                </p>
+              )}
+            </div>
           </div>
-          <div>
-            <p className={`font-serif text-6xl font-bold tracking-tighter leading-none mb-4 ${card.isWarning ? 'text-accent-danger' : 'text-text-primary'}`}>
-              {card.value}
-            </p>
-            {card.trend && (
-              <p className={`font-mono text-[9px] uppercase font-bold tracking-widest inline-block border px-1.5 py-0.5 ${card.isWarning ? 'bg-accent-danger-bg text-accent-danger border-accent-danger' : 'text-text-secondary border-border-light'}`}>
-                {card.trend}
-              </p>
-            )}
-          </div>
-        </div>
-      ))}
-    </div>
-    {lastSync && (
-      <p className="mt-3 font-mono text-[10px] uppercase tracking-widest text-text-secondary">
-        {lastSync}
-      </p>
-    )}
+        ))}
+      </div>
+      {lastSync && <p className="mt-4 text-sm text-text-secondary">{lastSync}</p>}
     </div>
   )
 }

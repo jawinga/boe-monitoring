@@ -11,10 +11,10 @@ import type { ClientMatch } from '@/lib/mock-data'
 // ─── Status config ────────────────────────────────────────────────────────────
 
 const STATUS_STYLES: Record<ClientMatch['status'], string> = {
-  pendiente:  'bg-accent-warning text-bg-elevated border-accent-warning',
-  en_curso:   'bg-text-primary text-bg-elevated border-text-primary',
-  completada: 'bg-bg-elevated text-text-primary border-border-heavy',
-  descartada: 'bg-transparent text-text-muted border-border-light border-dashed',
+  pendiente:  'bg-butter text-accent-warning',
+  en_curso:   'bg-peach text-accent-danger',
+  completada: 'bg-sage text-accent-success',
+  descartada: 'bg-sand text-text-muted',
 }
 
 const STATUS_LABELS: Record<ClientMatch['status'], string> = {
@@ -131,7 +131,7 @@ function StatusSelect({
     <div className="relative">
       <button
         onClick={(e) => { e.stopPropagation(); setOpen(!open) }}
-        className={`font-mono text-[9px] uppercase font-bold tracking-widest px-2 py-0.5 border flex items-center gap-1 cursor-pointer transition-colors ${dropdownStyle}`}
+        className={`font-sans text-xs font-bold px-3 py-1 flex items-center gap-1 cursor-pointer transition-colors hover:brightness-95 ${dropdownStyle}`}
         aria-haspopup="listbox"
         aria-expanded={open}
       >
@@ -145,7 +145,7 @@ function StatusSelect({
         <>
           <div className="fixed inset-0 z-40" onClick={(e) => { e.stopPropagation(); setOpen(false) }} />
           <div
-            className="absolute right-0 top-full z-50 mt-1 w-32 border-2 border-border-heavy bg-bg-elevated shadow-[4px_4px_0_0_rgba(10,10,10,1)] divide-y divide-border-light"
+            className="absolute right-0 top-full z-50 mt-1 w-32 rounded-[2rem] bg-bg-elevated shadow-warm shadow-warm divide-y divide-border-light"
             role="listbox"
           >
             {ALL_STATUSES.map((status) => {
@@ -161,7 +161,7 @@ function StatusSelect({
                     if (!isActive) onStatusChange(matchId, status)
                     setOpen(false)
                   }}
-                  className={`flex w-full px-3 py-2 text-[10px] font-mono uppercase font-bold tracking-widest cursor-pointer hover:bg-bg-secondary ${isActive ? 'bg-bg-secondary text-text-primary' : 'text-text-secondary'}`}
+                  className={`flex w-full rounded-xl px-3 py-2 text-sm font-sans font-bold cursor-pointer hover:bg-sand ${isActive ? 'bg-butter text-text-primary' : 'text-text-secondary'}`}
                 >
                   {STATUS_LABELS[status]}
                 </button>
@@ -192,55 +192,49 @@ function MatchCard({
   const overdue = isOverdue(match.deadline) && match.status !== 'completada' && match.status !== 'descartada'
 
   return (
-    <div 
+    <div
       onClick={onClick}
       data-match-id={match.id}
       aria-current={focused ? 'true' : undefined}
-      className={`${focused ? 'outline outline-4 outline-offset-4 outline-text-primary ' : ''}cursor-pointer border-[2px] bg-bg-elevated flex flex-col justify-between transition-transform hover:-translate-y-1 ${overdue ? 'border-accent-danger shadow-[6px_6px_0_0_rgba(153,27,27,1)]' : 'border-border-heavy shadow-[6px_6px_0_0_rgba(10,10,10,1)]'}`}
+      className={`${focused ? 'outline outline-4 outline-offset-4 outline-terracotta ' : ''}cursor-pointer rounded-[2rem] flex h-full flex-col justify-between overflow-hidden shadow-warm transition-all hover:-translate-y-1 hover:shadow-lift ${overdue ? 'bg-peach' : 'bg-bg-elevated'}`}
     >
-      <div className="p-5">
-        <div className="mb-4 flex items-start justify-between gap-4">
+      <div className="p-6 pl-12">
+        <div className="mb-4 flex items-start justify-between gap-3">
           <div className="min-w-0">
-             <h3 className="font-serif text-2xl font-bold leading-tight uppercase line-clamp-2" title={match.clientName}>
+            <h3 className="font-display text-2xl font-extrabold leading-tight line-clamp-2" title={match.clientName}>
               {match.clientName}
             </h3>
-            <p className="font-mono text-sm border-b border-border-light inline-block pb-px mt-1">{match.clientCIF}</p>
+            <p className="mt-1 text-sm text-text-secondary">{match.clientCIF}</p>
           </div>
           <PriorityBadge priority={match.priority} />
         </div>
 
-        <p className="mb-4 text-xs font-bold font-sans text-text-primary uppercase tracking-wide border-l-2 border-text-primary pl-2 bg-bg-primary p-2">
+        <p className="mb-3 rounded-2xl bg-bg-primary px-4 py-2 text-sm font-bold text-text-primary">
           {match.regulatoryTitle}
         </p>
 
-        <p className="mb-6 text-sm font-sans text-text-secondary line-clamp-3 leading-relaxed">
-          {match.requiredAction}
-        </p>
+        <p className="text-base leading-relaxed text-text-secondary line-clamp-3">{match.requiredAction}</p>
       </div>
 
-      <div className="grid grid-cols-3 border-t-2 border-border-heavy bg-bg-primary divide-x divide-border-light text-[10px] uppercase font-mono font-bold tracking-widest">
-         <div className="p-2 flex flex-col justify-center items-center text-center">
-            <span className="text-text-muted mb-1">RSP</span>
-            <span className="text-text-primary truncate max-w-full" title={match.assignedTo}>{match.assignedTo.split(' ')[0]}</span>
-         </div>
-         <div className={`p-2 flex flex-col justify-center items-center text-center ${overdue ? 'bg-accent-danger text-bg-elevated' : ''}`}>
-            <span className={overdue ? 'text-bg-elevated opacity-80 mb-1' : 'text-text-muted mb-1'}>PLAZO</span>
-            <span className={overdue ? '' : 'text-text-primary'}>{formatDate(match.deadline)}</span>
-         </div>
-         <div className="p-2 flex flex-col gap-1 justify-center items-center" onClick={(e) => e.stopPropagation()}>
-            <button
-              onClick={onSnooze}
-              className="font-mono text-[9px] uppercase font-bold tracking-widest px-2 py-0.5 border border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary cursor-pointer"
-              title="Recordar el viernes (H)"
-            >
-              Posponer
-            </button>
-            <StatusSelect
-              matchId={match.id}
-              currentStatus={match.status}
-              onStatusChange={onStatusChange}
-            />
-         </div>
+      <div className="grid grid-cols-2 gap-2 border-t border-line/60 p-3 text-xs font-bold">
+        <div className="flex flex-col items-center justify-center rounded-2xl bg-bg-primary p-2 text-center">
+          <span className="mb-0.5 text-text-muted">Responsable</span>
+          <span className="max-w-full truncate text-text-primary" title={match.assignedTo}>{match.assignedTo.split(' ')[0]}</span>
+        </div>
+        <div className={`flex flex-col items-center justify-center rounded-2xl p-2 text-center ${overdue ? 'bg-terracotta text-white' : 'bg-bg-primary'}`}>
+          <span className={overdue ? 'mb-0.5 text-white/85' : 'mb-0.5 text-text-muted'}>{overdue ? 'Vencida' : 'Plazo'}</span>
+          <span className={overdue ? '' : 'text-text-primary'}>{formatDate(match.deadline)}</span>
+        </div>
+        <div className="col-span-2 flex items-center justify-between gap-2" onClick={(e) => e.stopPropagation()}>
+          <button
+            onClick={onSnooze}
+            className="rounded-full bg-sand px-3 py-0.5 text-xs font-bold text-text-secondary hover:bg-ochre hover:text-text-primary cursor-pointer"
+            title="Recordar el viernes (H)"
+          >
+            Posponer
+          </button>
+          <StatusSelect matchId={match.id} currentStatus={match.status} onStatusChange={onStatusChange} />
+        </div>
       </div>
     </div>
   )
@@ -266,6 +260,15 @@ function buildClientEmail(match: ClientMatch): string {
   return parts.join('\n')
 }
 
+function Section({ title, tone, children }: { title: string; tone: string; children: React.ReactNode }) {
+  return (
+    <section className={`rounded-3xl p-6 ${tone}`}>
+      <h3 className="mb-2 font-display text-xl font-extrabold">{title}</h3>
+      {children}
+    </section>
+  )
+}
+
 function MatchModal({
   match,
   onClose,
@@ -279,8 +282,13 @@ function MatchModal({
 }) {
   useEffect(() => {
     document.body.style.overflow = 'hidden'
-    return () => { document.body.style.overflow = 'auto' }
-  }, [])
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = 'auto'
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [onClose])
 
   const [copied, setCopied] = useState(false)
 
@@ -296,120 +304,101 @@ function MatchModal({
 
   if (!match) return null
 
+  const overdue = isOverdue(match.deadline) && match.status !== 'completada' && match.status !== 'descartada'
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
-      <div className="absolute inset-0 bg-bg-primary/80 backdrop-blur-sm" onClick={onClose} />
-      
-      <div className="relative w-full max-w-3xl border-[3px] border-border-heavy bg-bg-elevated shadow-[12px_12px_0_0_rgba(10,10,10,1)] flex flex-col max-h-[90vh]">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b-[3px] border-border-heavy p-6 bg-bg-primary">
-          <div className="flex gap-4 items-center">
-            <h2 className="font-serif text-3xl font-bold uppercase tracking-tight">{match.clientName}</h2>
-            <PriorityBadge priority={match.priority} />
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6" role="dialog" aria-modal="true" aria-label={`Acción de ${match.clientName}`}>
+      <div className="absolute inset-0 bg-bg-dark/60 backdrop-blur-sm" onClick={onClose} />
+
+      <div className="relative flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-[2.5rem] bg-bg-primary shadow-lift">
+        {/* Header colour block */}
+        <div className="relative overflow-hidden bg-terracotta px-8 py-7 text-white">
+          <div aria-hidden className="absolute -right-10 -top-14 h-44 w-44 rounded-full bg-ochre" />
+          <div className="relative flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="mb-1 text-sm font-bold text-peach">{match.clientCIF}</p>
+              <h2 className="font-display text-4xl font-extrabold leading-none" style={{ color: 'inherit' }}>{match.clientName}</h2>
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <span className="rounded-full bg-bg-elevated p-0.5"><PriorityBadge priority={match.priority} /></span>
+                <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-bold">Responsable: {match.assignedTo || 'Sin asignar'}</span>
+                <span className={`rounded-full px-3 py-1 text-xs font-bold ${overdue ? 'bg-bg-dark text-white' : 'bg-white/20'}`}>
+                  {overdue ? 'Vencida el' : 'Plazo:'} {formatDate(match.deadline)}
+                </span>
+              </div>
+            </div>
+            <button
+              onClick={onClose}
+              aria-label="Cerrar"
+              className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-white/90 text-text-primary transition-colors hover:bg-ochre cursor-pointer"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
           </div>
-          <button 
-            onClick={onClose}
-            className="p-2 border-2 border-transparent hover:border-text-primary transition-colors cursor-pointer"
-          >
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square">
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
-          </button>
         </div>
 
         {/* Content */}
-        <div className="p-8 overflow-y-auto flex-1 custom-scrollbar">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
-            <div>
-               <p className="font-mono text-[10px] uppercase tracking-widest text-text-secondary font-bold mb-2 border-b border-border-light pb-2">Datos del Cliente</p>
-               <p className="font-sans text-lg text-text-primary mb-1 font-bold">{match.clientName}</p>
-               <p className="font-mono text-sm text-text-muted">CIF: {match.clientCIF}</p>
-            </div>
-            
-            <div>
-               <p className="font-mono text-[10px] uppercase tracking-widest text-text-secondary font-bold mb-2 border-b border-border-light pb-2">Gestión</p>
-               <div className="grid grid-cols-2 gap-4">
-                 <div>
-                   <p className="font-mono text-xs text-text-muted mb-1">Responsable</p>
-                   <p className="font-sans font-bold">{match.assignedTo}</p>
-                 </div>
-                 <div>
-                   <p className="font-mono text-xs text-text-muted mb-1">Plazo Límite</p>
-                   <p className="font-sans font-bold">{formatDate(match.deadline)}</p>
-                 </div>
-               </div>
-            </div>
-          </div>
-
+        <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-6 sm:p-8">
           {match.impactSummary && (
-            <div className="mb-8">
-              <p className="font-mono text-[10px] uppercase tracking-widest text-text-secondary font-bold mb-4 border-b border-border-light pb-2">Por qué le afecta</p>
-              <p className="font-sans text-base leading-relaxed text-text-primary whitespace-pre-wrap">{match.impactSummary}</p>
-            </div>
+            <Section title="Por qué le afecta" tone="bg-butter">
+              <p className="whitespace-pre-wrap text-base leading-relaxed">{match.impactSummary}</p>
+            </Section>
           )}
 
           {match.specificObligation && (
-            <div className="mb-8">
-              <p className="font-mono text-[10px] uppercase tracking-widest text-text-secondary font-bold mb-4 border-b border-border-light pb-2">Obligación Específica</p>
-              <p className="font-sans text-base leading-relaxed text-text-primary whitespace-pre-wrap">{match.specificObligation}</p>
-            </div>
+            <Section title="Qué tiene que hacer el cliente" tone="bg-bg-elevated">
+              <p className="whitespace-pre-wrap text-base leading-relaxed">{match.specificObligation}</p>
+            </Section>
           )}
 
-          <div className="mb-8">
-             <p className="font-mono text-[10px] uppercase tracking-widest text-text-secondary font-bold mb-4 border-b border-border-light pb-2">Normativa Aplicable</p>
-             <div className="bg-bg-primary border-l-4 border-text-primary p-4">
-                <p className="font-sans text-lg font-bold mb-2 uppercase">{match.regulatoryTitle}</p>
-                {match.sourceUrl && (
-                  <a
-                    href={match.sourceUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-mono text-[10px] uppercase font-bold tracking-widest underline hover:text-text-secondary"
-                  >
-                    Ver en boe.es ↗
-                  </a>
-                )}
-             </div>
-          </div>
-
-          <div>
-             <p className="font-mono text-[10px] uppercase tracking-widest text-text-secondary font-bold mb-4 border-b border-border-light pb-2">Acción Requerida</p>
-             <p className="font-sans text-base leading-relaxed text-text-primary whitespace-pre-wrap">
-               {match.requiredAction}
-             </p>
-          </div>
+          <Section title="Qué hacemos nosotros" tone="bg-sage">
+            <p className="whitespace-pre-wrap text-base leading-relaxed">{match.requiredAction}</p>
+          </Section>
 
           {match.nonComplianceRisk && (
-            <div className="mt-8">
-              <p className="font-mono text-[10px] uppercase tracking-widest text-accent-danger font-bold mb-4 border-b border-border-light pb-2">Riesgo de Incumplimiento</p>
-              <p className="font-sans text-base leading-relaxed text-text-primary whitespace-pre-wrap">{match.nonComplianceRisk}</p>
-            </div>
+            <Section title="Qué pasa si no se cumple" tone="bg-peach">
+              <p className="whitespace-pre-wrap text-base leading-relaxed">{match.nonComplianceRisk}</p>
+            </Section>
           )}
+
+          <Section title="La norma" tone="bg-bg-elevated">
+            <p className="mb-3 text-base font-bold">{match.regulatoryTitle}</p>
+            {match.sourceUrl && (
+              <a
+                href={match.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-block rounded-full bg-sand px-4 py-1.5 text-sm font-bold hover:bg-ochre transition-colors"
+              >
+                Ver en boe.es ↗
+              </a>
+            )}
+          </Section>
         </div>
 
-        {/* Footer */}
-        <div className="border-t-[3px] border-border-heavy bg-bg-primary p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-           <div className="flex items-center gap-4 w-full sm:w-auto">
-             <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-text-secondary">Estado Actual:</span>
-             <StatusSelect matchId={match.id} currentStatus={match.status} onStatusChange={(id, st) => {
-               onStatusChange(id, st);
-               // Wait we could close if we want, but better keep it open maybe
-             }} />
-           </div>
-           <button
-             onClick={onSnooze}
-             className="font-mono text-[10px] uppercase font-bold tracking-widest px-3 py-1 border border-border-heavy text-text-primary hover:bg-bg-secondary cursor-pointer"
-             title="Recordar el viernes (H)"
-           >
-             Posponer · viernes
-           </button>
-           <button
-             onClick={copyEmail}
-             className="font-mono text-[10px] uppercase font-bold tracking-widest px-3 py-2 border-2 border-border-heavy bg-text-primary text-bg-elevated cursor-pointer hover:bg-bg-elevated hover:text-text-primary transition-colors"
-           >
-             {copied ? 'Copiado ✓' : 'Copiar correo para el cliente'}
-           </button>
+        {/* Footer: every action is a button; keyboard shortcuts only accelerate */}
+        <div className="flex flex-col items-stretch justify-between gap-3 bg-bg-elevated p-5 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-3">
+            <span className="text-sm font-bold text-text-secondary">Estado:</span>
+            <StatusSelect matchId={match.id} currentStatus={match.status} onStatusChange={onStatusChange} />
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={onSnooze}
+              className="rounded-full bg-sand px-5 py-2.5 text-sm font-bold text-text-primary hover:bg-ochre cursor-pointer transition-colors"
+              title="Recordar el viernes (H)"
+            >
+              Posponer hasta el viernes
+            </button>
+            <button
+              onClick={copyEmail}
+              className="rounded-full bg-terracotta px-6 py-2.5 text-sm font-extrabold text-white hover:bg-terracotta-deep cursor-pointer transition-colors"
+            >
+              {copied ? 'Copiado ✓' : 'Copiar correo para el cliente'}
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -472,7 +461,10 @@ export default function MatchesPage() {
   // Restore persisted filters + saved views, and resolve the current user
   useEffect(() => {
     const stored = readStorage<Partial<Filters>>(FILTERS_KEY)
-    if (stored) setFilters({ ...DEFAULT_FILTERS, ...stored })
+    // ?search=<client> comes from the client cards on the home page and wins over stored filters
+    const searchParam = new URLSearchParams(window.location.search).get('search')
+    if (searchParam) setFilters({ ...DEFAULT_FILTERS, search: searchParam })
+    else if (stored) setFilters({ ...DEFAULT_FILTERS, ...stored })
     setSavedViews(readStorage<SavedView[]>(VIEWS_KEY) ?? [])
     setHydrated(true)
 
@@ -780,7 +772,7 @@ export default function MatchesPage() {
   if (filters.status !== 'all')
     chips.push({ key: 'status', label: `Estado: ${STATUS_LABELS[filters.status]}`, clear: () => patchFilters({ status: 'all' }) })
   if (filters.priority !== 'all')
-    chips.push({ key: 'priority', label: `Prioridad: ${filters.priority}`, clear: () => patchFilters({ priority: 'all' }) })
+    chips.push({ key: 'priority', label: `Prioridad: ${filters.priority.charAt(0).toUpperCase() + filters.priority.slice(1)}`, clear: () => patchFilters({ priority: 'all' }) })
   if (filters.overdueOnly)
     chips.push({ key: 'overdue', label: 'Vencidas', clear: () => patchFilters({ overdueOnly: false }) })
   if (filters.search)
@@ -789,36 +781,31 @@ export default function MatchesPage() {
   const navUser = currentUser ?? { email: '', fullName: null, role: 'member' as const }
 
   return (
-    <main id="main-content" className="min-h-screen border-t-[8px] border-border-heavy bg-bg-primary">
+    <main id="main-content" className="min-h-screen bg-bg-primary">
       <Navbar user={navUser} />
 
-      <div className="mx-auto max-w-[1200px] px-6 py-12">
+      <div className="mx-auto max-w-[1240px] px-6 pb-4 pt-4">
         {/* Header */}
-        <header className="mb-10 flex flex-col md:flex-row md:items-end justify-between border-b-2 border-border-heavy pb-6 gap-6">
-          <div>
-            <p className="font-mono text-xs uppercase tracking-widest text-text-secondary mb-3">
-              Expedientes · Estado
-            </p>
-            <h1 className="font-serif text-5xl font-bold tracking-tight text-text-primary uppercase">
-              Acciones y Tracking
-            </h1>
-          </div>
-          <div className="flex items-center gap-4 border-l border-border-light pl-4 font-mono text-[10px] uppercase tracking-widest">
-             <div className="text-right">
-                <p className="text-text-secondary mb-1">Volumen</p>
-                <p className="font-bold text-text-primary">{total} Docs</p>
-             </div>
-             {overdueCount > 0 && (
-                <div className="text-right border-l border-border-light pl-4">
-                  <p className="text-accent-danger mb-1 font-bold">ALERTA</p>
-                  <p className="bg-accent-danger text-bg-elevated px-2 py-0.5">{overdueCount} VENCIDAS</p>
-                </div>
-             )}
+        <header className="mb-10 relative overflow-hidden rounded-[2.5rem] bg-ochre text-text-primary px-8 py-10 md:px-12 md:py-12">
+          <div aria-hidden className="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-white/25" />
+          <div className="relative flex flex-col justify-between gap-6 md:flex-row md:items-end">
+            <div>
+              <p className="mb-3 text-base font-bold opacity-90">Tu cola de trabajo</p>
+              <h1 className="font-display text-6xl font-extrabold leading-[0.95] md:text-7xl" style={{ color: 'inherit' }}>Acciones</h1>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="rounded-full bg-white/80 px-5 py-2 text-base font-extrabold text-text-primary">{total} {total === 1 ? 'acción' : 'acciones'}</span>
+              {overdueCount > 0 && (
+                <span className="rounded-full bg-terracotta px-5 py-2 text-base font-extrabold text-white">
+                  {overdueCount} {overdueCount === 1 ? 'vencida' : 'vencidas'}
+                </span>
+              )}
+            </div>
           </div>
         </header>
 
         {regulationFilter && (
-          <div className="mb-6 flex items-center gap-4 border border-border-heavy bg-bg-elevated p-3 font-mono text-[10px] uppercase font-bold tracking-widest">
+          <div className="mb-6 flex items-center gap-4 rounded-[2rem] bg-bg-elevated shadow-warm p-3 font-sans text-xs font-bold ">
             <span className="text-text-secondary">Filtrado por normativa:</span>
             <span className="text-text-primary truncate">
               {matches.find((m) => m.regulatoryItemId === regulationFilter)?.regulatoryTitle ?? regulationFilter}
@@ -828,7 +815,7 @@ export default function MatchesPage() {
                 setRegulationFilter(null)
                 window.history.replaceState(null, '', '/matches')
               }}
-              className="ml-auto border border-border-light px-2 py-1 text-text-secondary hover:border-text-primary hover:text-text-primary transition-colors cursor-pointer"
+              className="ml-auto border border-border-light px-2 py-1 text-text-secondary hover:border-terracotta hover:text-text-primary transition-colors cursor-pointer"
             >
               Quitar ✕
             </button>
@@ -837,7 +824,7 @@ export default function MatchesPage() {
 
         {/* Scope tabs + saved views */}
         <div className="mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex" role="tablist" aria-label="Ámbito">
+          <div className="flex gap-1 self-start rounded-full bg-sand p-1.5" role="tablist" aria-label="Ámbito">
             {([
               { id: 'mine', label: `Mis acciones${filters.scope === 'mine' ? ` (${mineCount})` : ''}`, onClick: showMine },
               { id: 'team', label: 'Equipo', onClick: () => patchFilters({ scope: 'team' }) },
@@ -847,7 +834,7 @@ export default function MatchesPage() {
                 role="tab"
                 aria-selected={filters.scope === tab.id}
                 onClick={tab.onClick}
-                className={`font-mono text-[10px] uppercase font-bold tracking-widest px-4 py-2 border-2 border-border-heavy cursor-pointer transition-colors ${filters.scope === tab.id ? 'bg-text-primary text-bg-elevated' : 'bg-bg-elevated text-text-primary hover:bg-bg-secondary'}`}
+                className={`font-sans text-base font-extrabold px-6 py-2.5 cursor-pointer transition-colors ${filters.scope === tab.id ? 'bg-terracotta text-white shadow-warm' : 'text-text-secondary hover:bg-bg-elevated'}`}
               >
                 {tab.label}
               </button>
@@ -855,9 +842,9 @@ export default function MatchesPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-[9px] uppercase tracking-widest text-text-secondary font-bold">VISTAS</span>
+            <span className="font-sans text-xs text-text-secondary font-bold">Vistas guardadas</span>
             {savedViews.map((v) => (
-              <span key={v.id} className="inline-flex items-stretch border border-border-heavy bg-bg-elevated font-mono text-[10px] uppercase font-bold">
+              <span key={v.id} className="inline-flex items-stretch rounded-[2rem] bg-bg-elevated shadow-warm font-sans text-xs font-bold">
                 <button
                   onClick={() => setFilters(v.filters)}
                   className="px-2 py-1 cursor-pointer hover:bg-bg-secondary"
@@ -882,21 +869,21 @@ export default function MatchesPage() {
                   autoFocus
                   value={viewName}
                   onChange={(e) => setViewName(e.target.value)}
-                  placeholder="NOMBRE DE LA VISTA"
+                  placeholder="Nombre de la vista"
                   maxLength={40}
-                  className="border-b-2 border-border-heavy bg-transparent py-1 font-mono text-[10px] uppercase placeholder-text-muted outline-none"
+                  className="border-b border-line bg-transparent py-1 font-sans text-xs placeholder-text-muted outline-none"
                 />
-                <button type="submit" className="font-mono text-[10px] uppercase font-bold px-2 py-1 border border-text-primary bg-text-primary text-bg-elevated cursor-pointer">
+                <button type="submit" className="font-sans text-xs font-bold px-3 py-1 border border-terracotta bg-terracotta text-white cursor-pointer">
                   Guardar
                 </button>
-                <button type="button" onClick={() => { setSavingView(false); setViewName('') }} className="font-mono text-[10px] uppercase font-bold text-text-secondary cursor-pointer">
+                <button type="button" onClick={() => { setSavingView(false); setViewName('') }} className="font-sans text-xs font-bold text-text-secondary cursor-pointer">
                   Cancelar
                 </button>
               </form>
             ) : (
               <button
                 onClick={() => setSavingView(true)}
-                className="font-mono text-[10px] uppercase font-bold px-2 py-1 border border-dashed border-border-heavy text-text-primary hover:bg-bg-secondary cursor-pointer"
+                className="font-sans text-xs font-bold px-3 py-1 border border-dashed border-line rounded-[2rem] text-text-primary hover:bg-bg-secondary cursor-pointer"
               >
                 + Guardar vista
               </button>
@@ -905,28 +892,28 @@ export default function MatchesPage() {
         </div>
 
         {/* Search & Filters */}
-        <div className="mb-10 p-4 border border-border-heavy bg-bg-elevated gap-6 flex flex-col xl:flex-row xl:items-center justify-between">
+        <div className="mb-10 p-4 rounded-[2rem] bg-bg-elevated shadow-warm gap-6 flex flex-col xl:flex-row xl:items-center justify-between">
            {/* Search */}
-           <div className="font-mono text-sm w-full xl:w-2/5">
+           <div className="font-sans text-sm w-full xl:w-2/5">
               <input
                 type="text"
-                placeholder="Buscar por cliente, CIF, disposición, acción o responsable"
+                placeholder="Buscar cliente, CIF, norma o responsable"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full border-b-2 border-border-heavy bg-transparent py-2 placeholder-text-muted text-text-primary outline-none focus:border-text-primary transition-colors uppercase"
+                className="w-full rounded-full border border-line bg-bg-primary px-5 py-3 placeholder-text-muted text-text-primary outline-none focus:border-terracotta transition-colors "
               />
            </div>
 
            {/* Filter buttons */}
            <div className="flex flex-col md:flex-row gap-6 xl:w-3/5 xl:justify-end">
               <div className="flex flex-col gap-2">
-                 <span className="font-mono text-[9px] uppercase tracking-widest text-text-secondary font-bold">ESTADO DE ACCIÓN</span>
+                 <span className="font-sans text-xs text-text-secondary font-bold">Estado</span>
                  <div className="flex flex-wrap gap-2">
                     {(['all', 'pendiente', 'en_curso', 'completada', 'descartada'] as const).map((s) => (
                       <button
                         key={s}
                         onClick={() => setStatusFilter(s)}
-                        className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${statusFilter === s ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
+                        className={`font-sans text-xs font-bold px-4 py-1.5 border transition-colors ${statusFilter === s ? 'bg-terracotta text-white border-terracotta' : 'border-border-light text-text-secondary hover:border-terracotta hover:text-text-primary'}`}
                       >
                         {s === 'all' ? 'Todos' : STATUS_LABELS[s]}
                       </button>
@@ -934,21 +921,21 @@ export default function MatchesPage() {
                  </div>
               </div>
               <div className="flex flex-col gap-2">
-                 <span className="font-mono text-[9px] uppercase tracking-widest text-text-secondary font-bold">NIVEL DE PRIORIDAD</span>
+                 <span className="font-sans text-xs text-text-secondary font-bold">Prioridad</span>
                  <div className="flex flex-wrap gap-2">
                     {(['all', 'alta', 'media', 'baja', 'informativa'] as const).map((p) => (
                       <button
                         key={p}
                         onClick={() => setPriorityFilter(p)}
-                        className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${priorityFilter === p ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
+                        className={`font-sans text-xs font-bold px-4 py-1.5 border transition-colors ${priorityFilter === p ? 'bg-terracotta text-white border-terracotta' : 'border-border-light text-text-secondary hover:border-terracotta hover:text-text-primary'}`}
                       >
-                        {p}
+                        {p === 'all' ? 'Todas' : p.charAt(0).toUpperCase() + p.slice(1)}
                       </button>
                     ))}
                     <button
                       onClick={() => patchFilters({ overdueOnly: !filters.overdueOnly })}
                       aria-pressed={filters.overdueOnly}
-                      className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${filters.overdueOnly ? 'bg-accent-danger text-bg-elevated border-accent-danger' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
+                      className={`font-sans text-xs font-bold px-4 py-1.5 border transition-colors ${filters.overdueOnly ? 'bg-accent-danger text-bg-elevated border-accent-danger' : 'border-border-light text-text-secondary hover:border-terracotta hover:text-text-primary'}`}
                     >
                       Vencidas
                     </button>
@@ -961,56 +948,56 @@ export default function MatchesPage() {
         {chips.length > 0 && (
           <div className="mb-8 -mt-6 flex flex-wrap items-center gap-2" aria-label="Filtros activos">
             {chips.map((c) => (
-              <span key={c.key} className="inline-flex items-center gap-2 border border-border-heavy bg-bg-elevated px-2 py-1 font-mono text-[10px] uppercase font-bold tracking-widest">
+              <span key={c.key} className="inline-flex items-center gap-2 rounded-[2rem] bg-bg-elevated shadow-warm px-2 py-1 font-sans text-xs font-bold ">
                 {c.label}
                 <button onClick={c.clear} aria-label={`Quitar filtro ${c.label}`} className="text-text-muted hover:text-accent-danger cursor-pointer">×</button>
               </span>
             ))}
             <button
               onClick={() => setFilters((prev) => ({ ...DEFAULT_FILTERS, scope: prev.scope }))}
-              className="font-mono text-[10px] uppercase font-bold tracking-widest text-text-secondary underline cursor-pointer hover:text-text-primary"
+              className="font-sans text-xs font-bold text-text-secondary underline cursor-pointer hover:text-text-primary"
             >
               Limpiar todo
             </button>
           </div>
         )}
 
-        {/* Dynamic Headers based on logic state */}
+        {/* Status summary */}
         {!loading && (total > 0 || matches.length > 0) && (
-           <div className="mb-8 p-4 border border-border-light bg-bg-primary flex flex-wrap gap-2 text-[10px] font-mono tracking-widest uppercase">
-              <span className="font-bold border px-2 py-1 bg-accent-warning-bg border-accent-warning text-accent-warning">{pendingCount} Pendientes</span>
-              <span className="font-bold border px-2 py-1 bg-text-primary text-bg-elevated border-text-primary">{inProgressCount} En Curso</span>
-              <span className="font-bold border px-2 py-1 bg-bg-elevated text-text-primary border-border-heavy">{completedCount} Completadas</span>
-              <button
-                onClick={() => setHelpOpen(true)}
-                className="ml-auto font-bold border px-2 py-1 border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary cursor-pointer"
-              >
-                ? Atajos
-              </button>
-           </div>
+          <div className="mb-8 flex flex-wrap items-center gap-2 text-sm font-bold">
+            <span className="rounded-full bg-butter px-4 py-1.5 text-accent-warning">{pendingCount} {pendingCount === 1 ? 'pendiente' : 'pendientes'}</span>
+            <span className="rounded-full bg-peach px-4 py-1.5 text-accent-danger">{inProgressCount} en curso</span>
+            <span className="rounded-full bg-sage px-4 py-1.5 text-accent-success">{completedCount} {completedCount === 1 ? 'completada' : 'completadas'}</span>
+            <button
+              onClick={() => setHelpOpen(true)}
+              className="ml-auto rounded-full bg-sand px-4 py-1.5 text-text-secondary hover:bg-ochre hover:text-text-primary cursor-pointer"
+            >
+              ? Atajos de teclado
+            </button>
+          </div>
         )}
 
         {/* Content */}
         {loading ? (
-           <div className="flex items-center justify-center py-32 font-mono text-sm uppercase tracking-widest animate-pulse border border-dashed border-border-heavy">
-              Recuperando Acciones...
+           <div className="flex items-center justify-center py-32 font-display text-2xl font-extrabold text-text-secondary animate-pulse rounded-[2rem] bg-sand">
+              Cargando tus acciones…
            </div>
         ) : error ? (
-          <div role="alert" className="border border-accent-danger bg-accent-danger-bg p-16 text-center">
-            <p className="font-mono text-xs uppercase tracking-widest text-accent-danger font-bold mb-4">
+          <div role="alert" className="rounded-[2rem] bg-accent-danger-bg p-12 text-center">
+            <p className="font-display text-2xl text-accent-danger font-extrabold mb-4">
               No se han podido cargar las acciones.
             </p>
             <button
               onClick={() => { setLoading(true); loadMatches() }}
-              className="font-mono text-[10px] uppercase font-bold px-4 py-2 border border-accent-danger text-accent-danger hover:bg-accent-danger hover:text-bg-elevated transition-colors cursor-pointer"
+              className="font-sans text-sm font-bold px-6 py-2.5 bg-terracotta text-white hover:bg-terracotta-deep transition-colors cursor-pointer"
             >
               Reintentar
             </button>
           </div>
         ) : visible.length === 0 ? (
-          <div className="border border-border-heavy p-16 text-center bg-bg-elevated">
-            <p className="font-mono text-xs uppercase tracking-widest text-text-secondary font-bold mb-2">
-              {matches.length === 0 ? 'NO HAY ACCIONES REGISTRADAS' : 'SIN RESULTADOS · EL REGISTRO NO ARROJA COINCIDENCIAS'}
+          <div className="rounded-[2rem] bg-bg-elevated shadow-warm p-14 text-center">
+            <p className="font-display text-2xl text-text-primary font-extrabold mb-2">
+              {matches.length === 0 ? 'Todavía no hay acciones' : 'Ninguna acción coincide con tu búsqueda'}
             </p>
             {matches.length > 0 && (
               <>
@@ -1019,7 +1006,7 @@ export default function MatchesPage() {
                 </p>
                 <button
                   onClick={() => { setSearch(''); setStatusFilter('all'); setPriorityFilter('all') }}
-                  className="font-mono text-[10px] uppercase font-bold px-4 py-2 border border-text-primary hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
+                  className="font-sans text-sm font-bold px-6 py-2.5 bg-terracotta text-white hover:bg-terracotta-deep transition-colors cursor-pointer"
                 >
                   Limpiar filtros
                 </button>
@@ -1030,26 +1017,26 @@ export default function MatchesPage() {
           <>
             {/* Bulk action bar */}
             {selected.size > 0 && (
-              <div className="mb-6 flex flex-wrap items-center gap-3 border-2 border-border-heavy bg-bg-elevated p-3 font-mono text-[10px] uppercase font-bold tracking-widest">
-                <span className="bg-text-primary text-bg-elevated px-2 py-1">{selected.size} SELECCIONADAS</span>
-                <button disabled={bulkBusy} onClick={() => bulk({ action: 'status', status: 'completada' })} className="border border-border-heavy px-2 py-1 cursor-pointer hover:bg-bg-secondary disabled:opacity-50">
+              <div className="mb-6 flex flex-wrap items-center gap-3 rounded-[2rem] bg-bg-elevated shadow-warm p-3 font-sans text-xs font-bold ">
+                <span className="bg-terracotta text-white px-2 py-1">{selected.size} {selected.size === 1 ? 'seleccionada' : 'seleccionadas'}</span>
+                <button disabled={bulkBusy} onClick={() => bulk({ action: 'status', status: 'completada' })} className="border border-line px-2 py-1 cursor-pointer hover:bg-bg-secondary disabled:opacity-50">
                   Marcar hecha
                 </button>
-                <button disabled={bulkBusy} onClick={() => bulk({ action: 'snooze', until: snoozeDays(1) })} className="border border-border-heavy px-2 py-1 cursor-pointer hover:bg-bg-secondary disabled:opacity-50">
+                <button disabled={bulkBusy} onClick={() => bulk({ action: 'snooze', until: snoozeDays(1) })} className="border border-line px-2 py-1 cursor-pointer hover:bg-bg-secondary disabled:opacity-50">
                   Posponer 1 día
                 </button>
-                <button disabled={bulkBusy} onClick={() => bulk({ action: 'snooze', until: snoozeDays(7) })} className="border border-border-heavy px-2 py-1 cursor-pointer hover:bg-bg-secondary disabled:opacity-50">
+                <button disabled={bulkBusy} onClick={() => bulk({ action: 'snooze', until: snoozeDays(7) })} className="border border-line px-2 py-1 cursor-pointer hover:bg-bg-secondary disabled:opacity-50">
                   Posponer 1 semana
                 </button>
                 <input
                   type="text"
                   value={assignee}
                   onChange={(e) => setAssignee(e.target.value)}
-                  placeholder="RESPONSABLE..."
+                  placeholder="Responsable…"
                   maxLength={120}
-                  className="border-b-2 border-border-heavy bg-transparent py-1 placeholder-text-muted outline-none uppercase"
+                  className="border-b border-line bg-transparent py-1 placeholder-text-muted outline-none "
                 />
-                <button disabled={bulkBusy || !assignee.trim()} onClick={() => bulk({ action: 'reassign', assignedTo: assignee.trim() })} className="border border-border-heavy px-2 py-1 cursor-pointer hover:bg-bg-secondary disabled:opacity-50">
+                <button disabled={bulkBusy || !assignee.trim()} onClick={() => bulk({ action: 'reassign', assignedTo: assignee.trim() })} className="border border-line px-2 py-1 cursor-pointer hover:bg-bg-secondary disabled:opacity-50">
                   Reasignar
                 </button>
                 <button onClick={() => setSelected(new Set())} className="ml-auto text-text-secondary hover:text-text-primary cursor-pointer">
@@ -1059,10 +1046,10 @@ export default function MatchesPage() {
             )}
 
             {/* View toggle */}
-            <div className="mb-4 flex items-center justify-between font-mono text-[10px] uppercase font-bold tracking-widest">
+            <div className="mb-4 flex items-center justify-between font-sans text-xs font-bold ">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input type="checkbox" checked={allSelected} onChange={toggleAll} />
-                Seleccionar visibles
+                Seleccionar las visibles
               </label>
               <div className="flex gap-2" role="group" aria-label="Vista">
                 {(['cards', 'table'] as const).map((v) => (
@@ -1070,7 +1057,7 @@ export default function MatchesPage() {
                     key={v}
                     onClick={() => setView(v)}
                     aria-pressed={view === v}
-                    className={`px-2 py-1 border transition-colors cursor-pointer ${view === v ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
+                    className={`px-4 py-1.5 border transition-colors cursor-pointer ${view === v ? 'bg-terracotta text-white border-terracotta' : 'border-border-light text-text-secondary hover:border-terracotta hover:text-text-primary'}`}
                   >
                     {v === 'cards' ? 'Tarjetas' : 'Tabla'}
                   </button>
@@ -1079,7 +1066,7 @@ export default function MatchesPage() {
             </div>
 
             {view === 'cards' ? (
-              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {visible.map((match) => (
                   <div key={match.id} className="relative">
                     <input
@@ -1100,27 +1087,27 @@ export default function MatchesPage() {
                 ))}
               </div>
             ) : (
-              <div className="overflow-x-auto border-2 border-border-heavy bg-bg-elevated">
+              <div className="overflow-x-auto rounded-[2rem] bg-bg-elevated shadow-warm">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b-2 border-border-heavy bg-bg-primary">
+                    <tr className="border-b border-line bg-bg-primary">
                       <th scope="col" className="px-3 py-2 w-8" />
                       {([
-                        ['client', 'Entidad'],
+                        ['client', 'Cliente'],
                         [null, 'Normativa'],
                         ['deadline', 'Plazo'],
-                        ['priority', 'Pri.'],
-                        ['assigned', 'Rsp.'],
-                        ['status', 'Est.'],
+                        ['priority', 'Prioridad'],
+                        ['assigned', 'Responsable'],
+                        ['status', 'Estado'],
                       ] as [SortKey | null, string][]).map(([key, label]) => (
                         <th
                           key={label}
                           scope="col"
                           aria-sort={key && key === sort ? (dir === 'asc' ? 'ascending' : 'descending') : undefined}
-                          className="whitespace-nowrap px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-widest text-text-secondary"
+                          className="whitespace-nowrap px-3 py-2 font-sans text-xs font-bold text-text-secondary"
                         >
                           {key ? (
-                            <button onClick={() => toggleSort(key)} className="uppercase tracking-widest cursor-pointer hover:text-text-primary">
+                            <button onClick={() => toggleSort(key)} className="cursor-pointer hover:text-text-primary">
                               {label}{key === sort ? (dir === 'asc' ? ' ↑' : ' ↓') : ''}
                             </button>
                           ) : label}
@@ -1137,12 +1124,12 @@ export default function MatchesPage() {
                             <input type="checkbox" aria-label={`Seleccionar ${m.clientName}`} checked={selected.has(m.id)} onChange={() => toggleOne(m.id)} />
                           </td>
                           <td className="px-3 py-2 font-sans text-sm font-bold whitespace-nowrap">
-                            {m.clientName} <span className="font-mono text-[10px] text-text-secondary font-normal">{m.clientCIF}</span>
+                            {m.clientName} <span className="font-sans text-xs text-text-secondary font-normal">{m.clientCIF}</span>
                           </td>
                           <td className="px-3 py-2 font-sans text-xs max-w-xs truncate" title={m.regulatoryTitle}>{m.regulatoryTitle}</td>
-                          <td className={`px-3 py-2 font-mono text-xs whitespace-nowrap ${overdue ? 'text-accent-danger font-bold' : ''}`}>{formatDate(m.deadline)}</td>
+                          <td className={`px-3 py-2 font-sans text-xs whitespace-nowrap ${overdue ? 'text-accent-danger font-bold' : ''}`}>{formatDate(m.deadline)}</td>
                           <td className="px-3 py-2"><PriorityBadge priority={m.priority} /></td>
-                          <td className="px-3 py-2 font-mono text-[10px] uppercase">{m.assignedTo.split(' ')[0]}</td>
+                          <td className="px-3 py-2 font-sans text-xs ">{m.assignedTo.split(' ')[0]}</td>
                           <td className="px-3 py-2" onClick={(e) => e.stopPropagation()}>
                             <StatusSelect matchId={m.id} currentStatus={m.status} onStatusChange={handleStatusChange} />
                           </td>
@@ -1155,13 +1142,13 @@ export default function MatchesPage() {
             )}
 
             {/* Pagination */}
-            <div className="mt-8 flex flex-col items-center gap-3 font-mono text-[10px] uppercase font-bold tracking-widest">
+            <div className="mt-8 flex flex-col items-center gap-3 font-sans text-xs font-bold ">
               <span className="text-text-secondary">Mostrando {matches.length} de {total}</span>
               {matches.length < total && (
                 <button
                   onClick={() => loadMatches(true, matches.length)}
                   disabled={loadingMore}
-                  className="border-2 border-border-heavy px-4 py-2 bg-bg-elevated cursor-pointer hover:bg-bg-secondary disabled:opacity-50"
+                  className="rounded-full bg-terracotta px-8 py-3 text-sm font-bold text-white cursor-pointer hover:bg-terracotta-deep disabled:opacity-50"
                 >
                   {loadingMore ? 'Cargando...' : 'Cargar más'}
                 </button>
