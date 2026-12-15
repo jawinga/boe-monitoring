@@ -295,7 +295,7 @@ function inMemoryStats(): MatchStats {
   const clientsByReg: Record<string, Set<string>> = {}
   for (const m of CLIENT_MATCHES) {
     const cif = m.clientCIF.toUpperCase()
-    ;(clientsByReg[m.regulatoryItemId] ??= new Set()).add(cif)
+    if (m.status !== 'descartada') (clientsByReg[m.regulatoryItemId] ??= new Set()).add(cif)
     if (m.status === 'completada' || m.status === 'descartada') continue
     const w = (byClient[cif] ??= { open: 0, overdue: 0, nextDeadline: null })
     w.open += 1
@@ -328,7 +328,7 @@ export async function fetchMatchStats(gestoriaId: string): Promise<MatchStats> {
       sql`
         SELECT m.regulatory_item_id AS id, COUNT(DISTINCT m.client_id)::int AS affected
         FROM matches m
-        WHERE m.gestoria_id = ${gestoriaId}
+        WHERE m.gestoria_id = ${gestoriaId} AND m.status <> 'descartada'
         GROUP BY m.regulatory_item_id
       `,
     ])

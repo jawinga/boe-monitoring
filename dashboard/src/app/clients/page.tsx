@@ -37,6 +37,38 @@ function regimeLabel(regime: string | null): string {
   return REGIME_LABELS[regime] ?? regime
 }
 
+// ─── Workload ─────────────────────────────────────────────────────────────────
+
+interface Workload {
+  open: number
+  overdue: number
+  nextDeadline: string | null
+}
+
+function formatShortDate(iso: string): string {
+  return new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '')
+}
+
+function WorkloadBadge({ workload }: { workload?: Workload }) {
+  if (!workload || workload.open === 0) {
+    return (
+      <span className="font-mono text-[10px] uppercase font-bold tracking-widest text-text-muted border border-border-light border-dashed px-2 py-1">
+        Sin acciones
+      </span>
+    )
+  }
+  const label = `${workload.open} ${workload.open === 1 ? 'acción' : 'acciones'}`
+  const due = workload.nextDeadline ? ` · vence ${formatShortDate(workload.nextDeadline)}` : ''
+  return (
+    <span
+      className={`font-mono text-[10px] uppercase font-bold tracking-widest px-2 py-1 border ${workload.overdue > 0 ? 'bg-accent-danger text-bg-elevated border-accent-danger' : 'bg-bg-primary text-text-primary border-border-heavy'}`}
+    >
+      {label}{due}
+      {workload.overdue > 0 && ` · ${workload.overdue} vencida${workload.overdue === 1 ? '' : 's'}`}
+    </span>
+  )
+}
+
 // ─── Avatar ───────────────────────────────────────────────────────────────────
 
 function ClientAvatar({ name }: { name: string }) {
@@ -116,9 +148,11 @@ function DeleteConfirm({
 
 function ClientCard({
   client,
+  workload,
   onEdit,
 }: {
   client: ClientProfile
+  workload?: Workload
   onEdit: () => void
 }) {
   return (
@@ -133,6 +167,10 @@ function ClientCard({
             </h3>
             <p className="font-mono text-sm border-b border-border-light inline-block pb-px mt-1">{client.cif}</p>
           </div>
+        </div>
+
+        <div className="mb-4">
+          <WorkloadBadge workload={workload} />
         </div>
 
         {/* Details grid */}
@@ -232,6 +270,8 @@ export default function ClientsPage() {
   const [deleteError, setDeleteError] = useState(false)
   const [search, setSearch] = useState('')
   const [entityFilter, setEntityFilter] = useState<string>('all')
+  const [overdueOnly, setOverdueOnly] = useState(false)
+  const [workloads, setWorkloads] = useState<Record<string, Workload>>({})
   const [visible, setVisible] = useState(PAGE_SIZE)
 
 
@@ -264,6 +304,15 @@ export default function ClientsPage() {
     loadClients()
   }, [loadClients])
 
+  useEffect(() => {
+    fetch('/api/matches/stats')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.byClient) setWorkloads(data.byClient)
+      })
+      .catch(() => {})
+  }, [])
+
   // Filtering
   useEffect(() => {
     setVisible(PAGE_SIZE)
@@ -279,8 +328,12 @@ export default function ClientsPage() {
 
     const matchesEntity = entityFilter === 'all' || (c.entityType ?? 'otros') === entityFilter
 
-    return matchesSearch && matchesEntity
+    const matchesOverdue = !overdueOnly || (workloads[c.cif.toUpperCase()]?.overdue ?? 0) > 0
+
+    return matchesSearch && matchesEntity && matchesOverdue
   })
+
+  const overdueClients = clients.filter((c) => (workloads[c.cif.toUpperCase()]?.overdue ?? 0) > 0).length
 
   // Entity type counts for filter pills
   const typeCount: Record<string, number> = {}
@@ -376,6 +429,13 @@ export default function ClientsPage() {
               >
                 Todos ({clients.length})
               </button>
+              <button
+                onClick={() => setOverdueOnly((v) => !v)}
+                aria-pressed={overdueOnly}
+                className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${overdueOnly ? 'bg-accent-danger text-bg-elevated border-accent-danger' : 'border-accent-danger text-accent-danger hover:bg-accent-danger hover:text-bg-elevated'}`}
+              >
+                Con vencidas ({overdueClients})
+              </button>
               {Object.entries(typeCount).map(([type, count]) => (
                 <button 
                   key={type} 
@@ -429,6 +489,7 @@ export default function ClientsPage() {
               <ClientCard
                 key={client.id}
                 client={client}
+                workload={workloads[client.cif.toUpperCase()]}
                 onEdit={() => handleEdit(client)}
               />
             ))}
