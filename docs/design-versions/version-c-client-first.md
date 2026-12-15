@@ -20,3 +20,8 @@
 ## Visual identity
 
 Version C has its own look, deliberately unlike the editorial system of Version A: sand/cream surfaces, terracotta brand, deep-teal for "completada", Nunito throughout (rounded, friendly), pill navigation, soft rounded cards with diffuse shadows, and a coloured initials avatar per client (colour derived from the CIF in `components/ClientAvatar.tsx`). Tokens live in `dashboard/src/app/globals.css`. Legacy utility classes are softened there (rounded borders, sentence case, no hard shadows) so modals and forms follow the same look.
+
+## Visual references (docs/competitor-comparison/screenshots)
+
+- `04-stripe-home.png`, `05-stripe-billing.png`: a large, light-weight, two-tone headline (dark lead, muted continuation), a soft ribbon of colour, a hairline-bordered frame, and plan-style cards with a coloured top bar. Used for the Hoy hero and the client briefing cards.
+- `07-notion-product.png`: centred calm hero, a solid dark pill as the main button with a soft pill beside it, and a quiet navigation with no container. Used for the hero buttons and the navbar.

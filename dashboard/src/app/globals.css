@@ -60,7 +60,7 @@ body {
   line-height: 1.65;
   color: var(--color-text-primary);
   background-color: var(--color-bg-primary);
-  background-image: radial-gradient(1200px 500px at 85% -10%, #FBE3D3 0%, transparent 60%);
+  background-image: none;
   background-repeat: no-repeat;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -68,10 +68,10 @@ body {
 
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-sans);
-  line-height: 1.2;
-  font-weight: 800;
+  line-height: 1.15;
+  font-weight: 650;
   color: var(--color-text-primary);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
 a {
@@ -131,6 +131,21 @@ input.border, select.border, textarea.border, input.border-2, select.border-2, t
 }
 .portal-card-hover { transition: transform .2s ease, box-shadow .2s ease; }
 .portal-card-hover:hover { transform: translateY(-3px); box-shadow: 0 18px 40px -16px rgba(120, 72, 40, 0.38); }
+
+.portal-card::before { content: none; }
+.portal-card-accent { position: relative; overflow: hidden; }
+.portal-card-accent::before {
+  content: ""; position: absolute; inset: 0 0 auto 0; height: 4px;
+  background: var(--color-brand); opacity: .85;
+}
+
+/* Stripe/Notion-style open hero: no slab, a soft ribbon of warm colour */
+.portal-hero { background: linear-gradient(180deg, #FFFBF5 0%, #FBF1E4 100%); border: 1px solid var(--color-border-light); }
+.portal-ribbon {
+  position: absolute; right: -8%; top: -30%; width: 62%; height: 160%;
+  background: conic-gradient(from 210deg at 70% 40%, #F7B79A, #E9825A, #F3C98B, #F6DDD0, #F7B79A);
+  filter: blur(60px); opacity: .55; transform: rotate(-12deg); border-radius: 50%;
+}
 
 /* ==========================================================================
    Focus management

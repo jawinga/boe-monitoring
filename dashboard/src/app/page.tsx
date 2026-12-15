@@ -43,43 +43,47 @@ export default async function Home() {
     <main className="min-h-screen">
       <Navbar user={{ email: user.email, fullName: user.fullName, role: user.role }} />
 
-      <div className="mx-auto max-w-[1180px] px-6 py-12">
-        <header className="mb-14 rounded-[2rem] bg-brand px-8 py-10 text-white shadow-[0_24px_50px_-24px_rgba(143,61,32,0.7)] md:px-12 md:py-12">
-          <div className="flex flex-col justify-between gap-8 md:flex-row md:items-end">
-            <div>
-              <p className="mb-3 text-[0.95rem] font-semibold capitalize text-white/80">{dateLabel}</p>
-              <h1 className="text-4xl font-extrabold !text-white md:text-5xl">
-                Buenos días{firstName ? `, ${firstName}` : ''} 👋
-              </h1>
-              <p className="mt-3 max-w-md text-lg text-white/90">
-                Esto es lo que toca hoy con sus clientes.
-              </p>
-              {lastSync && <p className="mt-3 text-sm text-white/75">{lastSync}</p>}
-            </div>
-            <div className="flex flex-col gap-4 md:items-end">
-              <ul className="flex flex-wrap gap-2 md:justify-end">
-                {summary.map((t) => (
-                  <li key={t} className="rounded-full bg-white/15 px-4 py-1.5 text-sm font-bold">{t}</li>
-                ))}
-                {overdueClients > 0 && (
-                  <li className="rounded-full bg-white px-4 py-1.5 text-sm font-bold text-accent-danger">
-                    {plural(overdueClients, 'cliente', 'clientes')} con plazo vencido
-                  </li>
-                )}
-              </ul>
+      <div className="mx-auto max-w-[1180px] px-6 py-14">
+        <header className="portal-hero relative mb-20 overflow-hidden rounded-[2rem] px-8 py-16 md:px-16 md:py-24">
+          <div className="portal-ribbon" aria-hidden="true" />
+          <div className="relative max-w-2xl">
+            <p className="mb-6 text-[0.95rem] font-semibold capitalize text-text-muted">
+              {dateLabel}{lastSync ? ` · ${lastSync}` : ''}
+            </p>
+            <h1 className="text-5xl font-semibold leading-[1.1] tracking-[-0.03em] md:text-6xl">
+              Buenos días{firstName ? `, ${firstName}` : ''}.{' '}
+              <span className="text-text-muted">Esto es lo que toca hoy con sus clientes.</span>
+            </h1>
+            <div className="mt-10 flex flex-wrap items-center gap-3">
               <Link
                 href="/matches?status=pendiente"
-                className="inline-block rounded-full bg-white px-6 py-3 font-extrabold text-brand-deep shadow-lg transition-transform hover:-translate-y-0.5"
+                className="rounded-full bg-text-primary px-7 py-3.5 font-bold text-text-inverse transition-transform hover:-translate-y-0.5"
               >
                 Revisar pendientes
               </Link>
+              <Link
+                href="/clients"
+                className="rounded-full bg-white/70 px-7 py-3.5 font-bold text-text-primary ring-1 ring-border-heavy transition-colors hover:bg-white"
+              >
+                Ver clientes
+              </Link>
             </div>
           </div>
+          <ul className="relative mt-16 grid gap-px overflow-hidden rounded-2xl bg-border-light sm:grid-cols-3">
+            {summary.map((t) => (
+              <li key={t} className="bg-bg-elevated/90 px-6 py-5 text-[1.05rem] font-semibold">{t}</li>
+            ))}
+          </ul>
+          {overdueClients > 0 && (
+            <p className="relative mt-4 inline-block rounded-full bg-accent-danger-bg px-4 py-1.5 text-sm font-bold text-accent-danger">
+              {plural(overdueClients, 'cliente', 'clientes')} con plazo vencido
+            </p>
+          )}
         </header>
 
         {briefing.length === 0 ? (
           <section className="portal-card mb-14 p-12 text-center">
-            <h2 className="text-3xl font-extrabold">No hay acciones abiertas</h2>
+            <h2 className="text-3xl font-semibold">No hay acciones abiertas</h2>
             <p className="mx-auto mt-3 max-w-md text-text-secondary">
               Ningún cliente tiene acciones pendientes o en curso. Puede consultar el archivo de disposiciones publicadas.
             </p>
@@ -88,9 +92,9 @@ export default async function Home() {
             </Link>
           </section>
         ) : (
-          <section className="mb-16" aria-labelledby="clientes-hoy">
+          <section className="mb-24" aria-labelledby="clientes-hoy">
             <div className="mb-6 flex items-end justify-between gap-4">
-              <h2 id="clientes-hoy" className="text-2xl font-extrabold">
+              <h2 id="clientes-hoy" className="text-3xl font-semibold tracking-[-0.02em]">
                 Sus clientes, por urgencia
               </h2>
               <Link href="/clients" className="font-bold text-brand hover:text-brand-deep">
@@ -105,13 +109,13 @@ export default async function Home() {
           </section>
         )}
 
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-16 lg:grid-cols-12">
           <div className="lg:col-span-7">
-            <h2 className="mb-5 text-2xl font-extrabold">Resumen que recibirá su equipo</h2>
+            <h2 className="mb-5 text-3xl font-semibold tracking-[-0.02em]">Resumen que recibirá su equipo</h2>
             <DigestPreview matches={matches} reviewed={stats.boeItemsToday} />
           </div>
           <aside className="lg:col-span-5">
-            <h2 className="mb-5 text-2xl font-extrabold">Titulares del BOE</h2>
+            <h2 className="mb-5 text-3xl font-semibold tracking-[-0.02em]">Titulares del BOE</h2>
             <RegulatoryHighlights items={regulatoryItems} />
           </aside>
         </div>

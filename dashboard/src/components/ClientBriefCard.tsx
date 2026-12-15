@@ -14,7 +14,7 @@ export default function ClientBriefCard({ workload }: { workload: ClientWorkload
   return (
     <Link
       href={`/clients?cif=${encodeURIComponent(workload.cif)}`}
-      className={`portal-card portal-card-hover flex flex-col gap-4 p-6 ${ring}`}
+      className={`portal-card portal-card-accent portal-card-hover flex flex-col gap-5 p-7 ${ring}`}
     >
       <div className="flex items-center gap-4">
         <ClientAvatar name={workload.name} colorKey={workload.cif} size="lg" />

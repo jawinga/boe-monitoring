@@ -14,7 +14,7 @@ const NAV_LINKS = [
 function OpefluxLogo() {
   return (
     <Link href="/" className="flex items-center gap-3" aria-label="Opeflux — inicio">
-      <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-brand text-xl font-extrabold text-white">O</span>
+      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-text-primary text-xl font-bold text-white">O</span>
       <span className="text-xl font-extrabold tracking-tight text-text-primary">Opeflux</span>
     </Link>
   )
@@ -33,14 +33,14 @@ export default function Navbar({ user }: NavbarProps) {
 
   return (
     <nav
-      className="sticky top-0 z-50 border-b border-border-heavy bg-bg-primary/90 backdrop-blur"
+      className="sticky top-0 z-50 border-b border-border-light bg-bg-primary/80 backdrop-blur"
       aria-label="Navegación principal"
     >
       <div className="mx-auto flex max-w-[1180px] items-center justify-between px-6 py-4">
         <OpefluxLogo />
 
         {/* Nav links */}
-        <ul className="hidden items-center gap-1 rounded-full bg-bg-secondary p-1 md:flex" role="list">
+        <ul className="hidden items-center gap-2 md:flex" role="list">
           {NAV_LINKS.map(({ label, href }) => {
             const isActive = href === '/' ? pathname === '/' : pathname.startsWith(href)
             return (
@@ -50,7 +50,7 @@ export default function Navbar({ user }: NavbarProps) {
                   aria-current={isActive ? 'page' : undefined}
                   className={`rounded-full px-5 py-2 text-[0.95rem] font-bold transition-colors ${
                     isActive
-                      ? 'bg-bg-elevated text-brand shadow-sm'
+                      ? 'bg-bg-secondary text-text-primary'
                       : 'text-text-secondary hover:text-text-primary'
                   }`}
                 >
@@ -79,7 +79,7 @@ export default function Navbar({ user }: NavbarProps) {
               href={href}
               aria-current={isActive ? 'page' : undefined}
               className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-bold transition-colors ${
-                isActive ? 'bg-bg-elevated text-brand shadow-sm' : 'text-text-secondary hover:text-text-primary'
+                isActive ? 'bg-bg-secondary text-text-primary' : 'text-text-secondary hover:text-text-primary'
               }`}
             >
               {label}
