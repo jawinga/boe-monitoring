@@ -175,3 +175,17 @@ def test_empty_optional_lists_allowed():
 
     assert result.summary == "Resumen mínimo."
     assert result.affected_sectors == []
+
+
+# ── Schema-validated call (issue #11) ─────────────────────────────────────────
+
+def test_extractor_asks_client_to_validate_against_extraction_schema():
+    """The client can only run its correction turn if it knows the schema."""
+    from ingestion.extractor import extract_regulatory_item
+    from ingestion.models import ExtractionResult
+
+    with patch("ingestion.extractor.call_claude_json",
+               return_value=(_VALID_EXTRACTION, _MOCK_USAGE)) as mock_call:
+        extract_regulatory_item("Texto.", _SAMPLE_METADATA)
+
+    assert mock_call.call_args.kwargs["schema"] is ExtractionResult
