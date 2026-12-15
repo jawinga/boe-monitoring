@@ -104,16 +104,52 @@ def get_parent_chain(code: str) -> list[str]:
 
 
 def _normalize_code(code: str) -> str:
-    """Convert undotted CNAE codes to dotted format: 5610 → 56.10, 0111 → 01.11."""
-    if len(code) == 4 and code.isdigit():
-        return f"{code[:2]}.{code[2:]}"
-    return code
+    """Convert CNAE codes to the dotted format used in the CNAE-2025 table.
+
+    '5610' → '56.10', '561' → '56.1', '56' → '56', '56.10' → '56.10'.
+    Section letters ('I') and unknown shapes are returned stripped/upper-cased.
+    """
+    code = code.strip()
+    digits = code.replace(".", "")
+    if digits.isdigit() and 2 <= len(digits) <= 4:
+        return digits[:2] if len(digits) == 2 else f"{digits[:2]}.{digits[2:]}"
+    return code.upper() if len(code) == 1 else code
+
+
+def resolve_code(code: str) -> str | None:
+    """Return the closest code that exists in the CNAE-2025 table, or None.
+
+    Clients often carry CNAE-2009 codes (e.g. '5610', '4120') that no longer
+    exist in CNAE-2025. Rather than losing the sector signal entirely, fall
+    back to the nearest existing ancestor: clase '56.10' → grupo '56.1' →
+    división '56'. Divisions are largely stable between the two versions.
+    """
+    normalized = _normalize_code(code)
+    if not normalized:
+        return None
+    candidates = [normalized]
+    digits = normalized.replace(".", "")
+    if digits.isdigit():
+        if len(digits) == 4:
+            candidates += [f"{digits[:2]}.{digits[2]}", digits[:2]]
+        elif len(digits) == 3:
+            candidates.append(digits[:2])
+    for candidate in candidates:
+        if get_label(candidate) is not None:
+            return candidate
+    return None
+
+
+def get_resolved_chain(code: str) -> list[str]:
+    """Ancestor chain (codes) for the closest existing CNAE code, or []."""
+    resolved = resolve_code(code)
+    return get_parent_chain(resolved) if resolved else []
 
 
 def get_all_labels(code: str) -> list[str]:
     """Return all labels from a code up to its sección.
     E.g. '55.10' → ['Hoteles y alojamientos similares', 'Alojamientos',
                      'Servicios de alojamiento', 'Hostelería'].
-    Accepts both dotted ('56.10') and undotted ('5610') formats."""
-    normalized = _normalize_code(code)
-    return [label for c in get_parent_chain(normalized) if (label := get_label(c))]
+    Accepts dotted ('56.10') and undotted ('5610', '561', '56') formats.
+    Codes missing from CNAE-2025 fall back to their closest existing parent."""
+    return [label for c in get_resolved_chain(code) if (label := get_label(c))]
