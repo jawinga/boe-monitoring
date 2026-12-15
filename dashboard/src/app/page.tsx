@@ -42,9 +42,10 @@ export default async function Home() {
               </h1>
             </div>
             
-            <div className="text-right font-mono text-sm uppercase text-text-secondary md:max-w-[250px]">
+            <div className="text-right font-mono text-sm uppercase text-text-secondary md:max-w-none">
               <p className="border-l border-border-light pl-4 py-1">
-                {stats.boeItemsToday} disposiciones / <span className="font-bold text-text-primary">{stats.pendingActions} acciones req.</span> 
+                <span className="block">{stats.boeItemsToday} {stats.boeItemsToday === 1 ? 'disposición' : 'disposiciones'}</span>
+                <span className="block font-bold text-text-primary">{stats.pendingActions} {stats.pendingActions === 1 ? 'acción pendiente' : 'acciones pendientes'}</span>
               </p>
             </div>
           </div>

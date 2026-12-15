@@ -9,10 +9,10 @@ const STATUS_STYLES: Record<ClientMatch['status'], string> = {
 }
 
 const STATUS_LABELS: Record<ClientMatch['status'], string> = {
-  pendiente:   'Pdte.',
-  en_curso:    'Curso',
-  completada:  'Acl.',
-  descartada:  'X',
+  pendiente:   'Pendiente',
+  en_curso:    'En curso',
+  completada:  'Completada',
+  descartada:  'Descartada',
 }
 
 const TODAY = new Date()

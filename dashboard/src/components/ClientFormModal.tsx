@@ -288,7 +288,7 @@ export default function ClientFormModal({ client, onClose, onSaved }: ClientForm
               }}
               className="bg-text-primary text-bg-elevated font-mono text-xs font-bold uppercase tracking-widest px-6 py-3 border border-text-primary hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer disabled:opacity-50"
             >
-              {saving ? 'PROCESANDO...' : isEdit ? 'ACTUALIZAR DATOS' : 'CREAR EXPEDIENTE'}
+              {saving ? 'PROCESANDO...' : isEdit ? 'ACTUALIZAR DATOS' : 'Guardar cliente'}
             </button>
           </div>
         </div>
