@@ -46,23 +46,23 @@ export default async function Home() {
           <div aria-hidden className="absolute -bottom-28 right-32 h-56 w-56 rounded-full bg-terracotta-deep" />
           <div className="relative max-w-3xl">
             <p className="mb-4 text-base font-bold text-peach first-letter:uppercase">{dateLabel}</p>
-            <h1 className="font-display text-6xl font-extrabold leading-[0.95] text-white md:text-8xl">
-              Buenos días{firstName ? `, ${firstName}` : ''}.
+            {/* Two-tone display headline (Stripe/Notion reference): bold lead, softer continuation */}
+            <h1 className="font-display text-5xl font-extrabold leading-[1] tracking-tight text-white md:text-7xl">
+              Buenos días{firstName ? `, ${firstName}` : ''}.{' '}
+              <span className="text-peach">
+                Hoy el BOE ha publicado {itemsLabel} y tienes {pendingLabel} en tu cartera.
+              </span>
             </h1>
-            <p className="mt-6 max-w-xl text-xl leading-snug text-white/95">
-              Hoy el BOE ha publicado {itemsLabel} y tienes{' '}
-              <strong className="font-extrabold">{pendingLabel}</strong> en tu cartera.
-            </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link
                 href="/matches?status=pendiente"
-                className="rounded-full bg-ochre px-8 py-4 text-lg font-extrabold text-text-primary shadow-warm transition-transform hover:-translate-y-0.5"
+                className="rounded-full bg-bg-dark px-8 py-4 text-lg font-extrabold text-text-inverse shadow-warm transition-transform hover:-translate-y-0.5"
               >
                 Revisar pendientes
               </Link>
               <Link
                 href="/regulatory"
-                className="rounded-full border-2 border-white/70 px-8 py-4 text-lg font-bold text-white transition-colors hover:bg-white hover:text-terracotta-deep"
+                className="rounded-full bg-white/20 px-8 py-4 text-lg font-bold text-white transition-colors hover:bg-white hover:text-terracotta-deep"
               >
                 Ver el BOE de hoy
               </Link>

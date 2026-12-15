@@ -23,3 +23,11 @@
 - Clients: cards show workload ("2 acciones · vence 18 dic") with "Ver acciones" deep-linking to the queue via `?search=`.
 - Copy: Pendiente / En curso / Completada / Descartada, Todos/Todas, "5 acciones"; informal "tú".
 - Load failures keep their own visible state ("No se han podido cargar…" + Reintentar), distinct from empty states.
+
+## Reference study (competitor screenshots)
+
+Studied `docs/competitor-comparison/screenshots/04-stripe-home.png`, `05-stripe-billing.png` and `07-notion-product.png` for structure and whitespace only (no terracotta reference exists; palette stays as briefed):
+
+- Stripe home: a very large two-tone headline (strong lead, softer continuation) → the briefing hero.
+- Stripe billing: the recommended plan card gets a thick coloured top edge → the most urgent client card gets a terracotta top edge.
+- Notion: centred-feeling oversized tight-tracked headline, dark primary pill + soft secondary pill, rounded frames, lots of air → hero CTAs and block spacing.

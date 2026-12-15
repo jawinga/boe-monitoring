@@ -48,7 +48,7 @@ export default function ClientBriefing({ matches }: { matches: ClientMatch[] }) 
         <Link
           key={c.name}
           href={`/matches?search=${encodeURIComponent(c.name)}`}
-          className={`group flex flex-col justify-between rounded-[2rem] p-6 transition-all hover:-translate-y-1 hover:shadow-lift ${TONES[i % TONES.length]}`}
+          className={`group flex flex-col justify-between overflow-hidden rounded-[2rem] p-6 transition-all hover:-translate-y-1 hover:shadow-lift ${TONES[i % TONES.length]} ${i === 0 ? 'border-t-8 border-terracotta' : ''}`}
         >
           <div className="flex items-start justify-between gap-3">
             <span className={`flex h-14 w-14 items-center justify-center rounded-full font-display text-xl font-extrabold ${BLOBS[i % BLOBS.length]}`}>
