@@ -5,17 +5,29 @@ import UrgentBanner from '@/components/UrgentBanner'
 import TeamActions from '@/components/TeamActions'
 import RegulatoryHighlights from '@/components/RegulatoryHighlights'
 import Footer from '@/components/Footer'
-import { fetchStats, fetchRegulatoryItems, fetchMatches } from '@/lib/queries'
+import Link from 'next/link'
+import { countActions, countRegulations } from '@/lib/labels'
+import { fetchStats, fetchRegulatoryItems, fetchMatches, fetchLastSync } from '@/lib/queries'
 import { getAuthUser } from '@/lib/auth'
+
+function syncLabel(iso: string): string {
+  const d = new Date(iso)
+  const time = d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
+  const sameDay = d.toDateString() === new Date().toDateString()
+  return sameDay
+    ? `Actualizado hoy a las ${time}`
+    : `Actualizado el ${d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })} a las ${time}`
+}
 
 export default async function Home() {
   const user = await getAuthUser()
   if (!user) redirect('/login')
 
-  const [stats, regulatoryItems, matches] = await Promise.all([
+  const [stats, regulatoryItems, matches, lastSync] = await Promise.all([
     fetchStats(user.gestoriaId),
     fetchRegulatoryItems(),
     fetchMatches(user.gestoriaId),
+    fetchLastSync(),
   ])
 
   const today = new Date()
@@ -27,7 +39,7 @@ export default async function Home() {
   })
 
   return (
-    <main className="min-h-screen border-t-[8px] border-border-heavy">
+    <main id="main" className="min-h-screen border-t-[8px] border-border-heavy">
       <Navbar user={{ email: user.email, fullName: user.fullName, role: user.role }} />
 
       <div className="mx-auto max-w-[1200px] px-6 py-12">
@@ -42,10 +54,23 @@ export default async function Home() {
               </h1>
             </div>
             
-            <div className="text-right font-mono text-sm uppercase text-text-secondary md:max-w-[250px]">
-              <p className="border-l border-border-light pl-4 py-1">
-                {stats.boeItemsToday} disposiciones / <span className="font-bold text-text-primary">{stats.pendingActions} acciones req.</span> 
+            <div className="font-mono text-xs uppercase tracking-widest text-text-secondary md:text-right flex flex-col gap-3 md:items-end">
+              <p>
+                {countRegulations(stats.boeItemsToday)} · <span className="font-bold text-text-primary">{countActions(stats.pendingActions)} abiertas</span>
               </p>
+              <p>
+                {lastSync ? syncLabel(lastSync) : 'Datos de demostración'}
+                {' · '}
+                <a href="https://www.boe.es/diario_boe/" target="_blank" rel="noopener noreferrer" className="underline hover:text-text-primary">
+                  BOE de hoy ↗
+                </a>
+              </p>
+              <Link
+                href="/matches?status=pendiente"
+                className="bg-text-primary text-bg-elevated px-5 py-3 border border-text-primary hover:bg-bg-elevated hover:text-text-primary transition-colors font-bold"
+              >
+                Revisar pendientes
+              </Link>
             </div>
           </div>
         </header>
@@ -59,14 +84,14 @@ export default async function Home() {
           <div className="lg:col-span-8 flex flex-col gap-12">
             <section>
               <h2 className="font-sans text-xs uppercase tracking-widest border-b border-border-heavy pb-2 mb-6 text-text-primary font-bold">
-                Métricas Clave
+                Resumen de hoy
               </h2>
               <StatsRow stats={stats} />
             </section>
             
             <section>
               <h2 className="font-sans text-xs uppercase tracking-widest border-b border-border-heavy pb-2 mb-6 text-text-primary font-bold">
-                Acciones de Equipo
+                Acciones del equipo
               </h2>
               <TeamActions matches={matches} />
             </section>
@@ -75,7 +100,7 @@ export default async function Home() {
           {/* Sidebar */}
           <aside className="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-border-heavy pt-8 lg:pt-0 lg:pl-8">
             <h2 className="font-sans text-xs uppercase tracking-widest border-b border-border-heavy pb-2 mb-6 text-text-primary font-bold">
-              Titulares Regulatorios
+              Titulares del BOE
             </h2>
             <RegulatoryHighlights items={regulatoryItems} />
           </aside>

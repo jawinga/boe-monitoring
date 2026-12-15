@@ -1,6 +1,7 @@
 import { sql } from './db'
 import {
   STATS,
+  MOCK_CLIENTS,
   REGULATORY_ITEMS,
   CLIENT_MATCHES,
   type RegulatoryItem,
@@ -114,7 +115,9 @@ export async function fetchMatches(
         m.deadline,
         m.priority,
         m.assigned_to,
-        m.status
+        m.status,
+        m.impact_summary,
+        ri.identificador AS boe_ref
       FROM matches m
       JOIN clients c ON c.id = m.client_id
       JOIN regulatory_items ri ON ri.id = m.regulatory_item_id
@@ -144,10 +147,29 @@ export async function fetchMatches(
       priority: row.priority ?? 'informativa',
       assignedTo: row.assigned_to ?? '',
       status: row.status ?? 'pendiente',
+      impactSummary: row.impact_summary ?? undefined,
+      boeRef: row.boe_ref ?? undefined,
     }))
   } catch (error) {
     console.error('[queries] fetchMatches failed, falling back to mock data:', error)
     return CLIENT_MATCHES
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Last ingestion
+// ---------------------------------------------------------------------------
+
+/** ISO timestamp of the last ingested regulatory item, or null when unknown / demo data. */
+export async function fetchLastSync(): Promise<string | null> {
+  if (!sql) return null
+  try {
+    const rows = await sql`SELECT max(created_at) AS last FROM regulatory_items`
+    const last = rows[0]?.last
+    return last ? new Date(last).toISOString() : null
+  } catch (error) {
+    console.error('[queries] fetchLastSync failed:', error)
+    return null
   }
 }
 
@@ -233,7 +255,7 @@ export interface ClientProfile {
 }
 
 export async function fetchClients(gestoriaId: string): Promise<ClientProfile[]> {
-  if (!sql) return []
+  if (!sql) return MOCK_CLIENTS
 
   try {
     const rows = await sql`
@@ -269,7 +291,8 @@ export async function fetchClients(gestoriaId: string): Promise<ClientProfile[]>
     }))
   } catch (error) {
     console.error('[queries] fetchClients failed:', error)
-    return []
+    // Do not hide failures behind an empty list: the API turns this into a visible error.
+    throw error
   }
 }
 

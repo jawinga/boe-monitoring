@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
+import CnaePicker from './CnaePicker'
 import type { ClientProfile } from '@/lib/queries'
 
 // ─── Options ─────────────────────────────────────────────────────────────────
@@ -33,11 +34,12 @@ interface ClientFormModalProps {
   client?: ClientProfile | null
   onClose: () => void
   onSaved: () => void
+  onDelete?: () => void
 }
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
-export default function ClientFormModal({ client, onClose, onSaved }: ClientFormModalProps) {
+export default function ClientFormModal({ client, onClose, onSaved, onDelete }: ClientFormModalProps) {
   const isEdit = !!client
   const dialogRef = useRef<HTMLDialogElement>(null)
 
@@ -53,7 +55,7 @@ export default function ClientFormModal({ client, onClose, onSaved }: ClientForm
   const [comunidad, setComunidad] = useState(client?.comunidad ?? '')
   const [convenioColectivo, setConvenioColectivo] = useState(client?.convenioColectivo ?? '')
   const [numEmployees, setNumEmployees] = useState(client?.numEmployees ?? 0)
-  const [cnaeInput, setCnaeInput] = useState(client?.cnaeCodes.join(', ') ?? '')
+  const [cnaeCodes, setCnaeCodes] = useState<string[]>(client?.cnaeCodes ?? [])
 
   useEffect(() => {
     dialogRef.current?.showModal()
@@ -67,11 +69,6 @@ export default function ClientFormModal({ client, onClose, onSaved }: ClientForm
     e.preventDefault()
     setSaving(true)
     setError(null)
-
-    const cnaeCodes = cnaeInput
-      .split(/[,;\s]+/)
-      .map((c) => c.trim())
-      .filter((c) => c.length > 0)
 
     const body = {
       ...(isEdit ? { id: client!.id } : {}),
@@ -130,15 +127,15 @@ export default function ClientFormModal({ client, onClose, onSaved }: ClientForm
               className="font-mono text-sm uppercase tracking-widest text-text-primary border border-border-heavy hover:bg-text-primary hover:text-bg-elevated transition-colors px-2 py-1"
               aria-label="Cerrar"
             >
-              [X]
+              ✕
             </button>
           </div>
 
           {/* Form */}
           <form onSubmit={handleSubmit} className="px-6 py-5 space-y-5 max-h-[70vh] overflow-y-auto">
             {error && (
-              <div className="p-3 font-mono text-xs font-bold text-accent-danger border border-accent-danger bg-accent-danger-bg uppercase">
-                ERROR: {error}
+              <div className="p-3 font-mono text-xs font-bold text-accent-danger border border-accent-danger bg-accent-danger-bg">
+                {error}
               </div>
             )}
 
@@ -181,7 +178,7 @@ export default function ClientFormModal({ client, onClose, onSaved }: ClientForm
                   onChange={(e) => setEntityType(e.target.value)}
                   className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-sans text-sm text-text-primary outline-none transition-colors cursor-pointer"
                 >
-                  <option value="">— SELECCIONAR —</option>
+                  <option value="">Selecciona una opción</option>
                   {ENTITY_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
                 </select>
               </div>
@@ -193,7 +190,7 @@ export default function ClientFormModal({ client, onClose, onSaved }: ClientForm
                   onChange={(e) => setTaxRegime(e.target.value)}
                   className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-sans text-sm text-text-primary outline-none transition-colors cursor-pointer"
                 >
-                  <option value="">— SELECCIONAR —</option>
+                  <option value="">Selecciona una opción</option>
                   {TAX_REGIMES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
                 </select>
               </div>
@@ -213,14 +210,14 @@ export default function ClientFormModal({ client, onClose, onSaved }: ClientForm
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="comunidad">CCAA</label>
+                <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="comunidad">Comunidad autónoma</label>
                 <select
                   id="comunidad"
                   value={comunidad}
                   onChange={(e) => setComunidad(e.target.value)}
                   className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-sans text-sm text-text-primary outline-none transition-colors cursor-pointer"
                 >
-                  <option value="">— SELECCIONAR —</option>
+                  <option value="">Selecciona una opción</option>
                   {COMUNIDADES.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
               </div>
@@ -253,24 +250,20 @@ export default function ClientFormModal({ client, onClose, onSaved }: ClientForm
             </div>
 
             {/* CNAE codes */}
-            <div>
-              <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="cnae">Códigos CNAE</label>
-              <input
-                id="cnae"
-                type="text"
-                value={cnaeInput}
-                onChange={(e) => setCnaeInput(e.target.value)}
-                placeholder="6200, 6900"
-                className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-mono text-sm text-text-primary outline-none transition-colors"
-              />
-              <p className="mt-1 font-mono text-[9px] uppercase tracking-widest text-text-secondary">
-                SEPARAR CON COMAS
-              </p>
-            </div>
+            <CnaePicker value={cnaeCodes} onChange={setCnaeCodes} />
           </form>
 
           {/* Footer */}
           <div className="flex items-center justify-end gap-4 px-6 py-4 border-t-2 border-border-heavy bg-bg-elevated">
+            {onDelete && (
+              <button
+                type="button"
+                onClick={onDelete}
+                className="mr-auto font-mono text-xs uppercase tracking-widest font-bold text-accent-danger hover:underline cursor-pointer"
+              >
+                Eliminar cliente
+              </button>
+            )}
             <button
               type="button"
               onClick={onClose}
@@ -288,7 +281,7 @@ export default function ClientFormModal({ client, onClose, onSaved }: ClientForm
               }}
               className="bg-text-primary text-bg-elevated font-mono text-xs font-bold uppercase tracking-widest px-6 py-3 border border-text-primary hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer disabled:opacity-50"
             >
-              {saving ? 'PROCESANDO...' : isEdit ? 'ACTUALIZAR DATOS' : 'CREAR EXPEDIENTE'}
+              {saving ? 'Guardando…' : isEdit ? 'Guardar cambios' : 'Guardar cliente'}
             </button>
           </div>
         </div>

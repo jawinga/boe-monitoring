@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import type { ClientMatch } from '@/lib/mock-data'
 import PriorityBadge from './PriorityBadge'
 
@@ -63,7 +64,7 @@ export default function UrgentBanner({ matches }: { matches: ClientMatch[] }) {
               {overdueItems.length}
             </span>
             <h3 className="font-serif text-xl font-bold text-accent-danger tracking-tight uppercase">
-              {overdueItems.length === 1 ? 'Acción Vencida' : 'Acciones Vencidas'}
+              {overdueItems.length === 1 ? 'Acción vencida' : 'Acciones vencidas'}
             </h3>
           </div>
           <div className="flex flex-col gap-px bg-border-light border-y border-border-light">
@@ -82,7 +83,7 @@ export default function UrgentBanner({ matches }: { matches: ClientMatch[] }) {
               {dueThisWeekItems.length}
             </span>
             <h3 className="font-serif text-xl font-bold text-accent-warning tracking-tight uppercase">
-              {dueThisWeekItems.length === 1 ? 'Vence Esta Semana' : 'Vencen Esta Semana'}
+              {dueThisWeekItems.length === 1 ? 'Vence esta semana' : 'Vencen esta semana'}
             </h3>
           </div>
           <div className="flex flex-col gap-px bg-border-light border-y border-border-light">
@@ -108,7 +109,11 @@ function UrgentItemRow({
   const isOverdue = variant === 'overdue'
   
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-bg-elevated px-4 py-3">
+    <Link
+      href={`/matches?open=${encodeURIComponent(match.id)}`}
+      aria-label={`Abrir la acción de ${match.clientName}`}
+      className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-bg-elevated px-4 py-3 hover:bg-bg-secondary focus-visible:outline-2 focus-visible:outline-text-primary transition-colors"
+    >
       <div className="flex items-center gap-4">
         <PriorityBadge priority={match.priority} />
         <span className="font-serif font-bold text-text-primary text-xl leading-none pt-1">{match.clientName}</span>
@@ -121,11 +126,11 @@ function UrgentItemRow({
           {match.deadline && formatDeadline(match.deadline)}
           {daysLeft !== undefined && daysLeft >= 0 && (
             <span className="ml-2 font-normal opacity-75 inline-block border-l border-current pl-2">
-              {daysLeft === 0 ? 'HOY' : `${daysLeft}D`}
+              {daysLeft === 0 ? 'hoy' : `en ${daysLeft} d`}
             </span>
           )}
         </span>
       </div>
-    </div>
+    </Link>
   )
 }

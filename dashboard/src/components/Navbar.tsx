@@ -7,7 +7,7 @@ import UserMenu from './UserMenu'
 const NAV_LINKS = [
   { label: 'Resumen',       href: '/' },
   { label: 'Normativa',     href: '/regulatory' },
-  { label: 'Coincidencias', href: '/matches' },
+  { label: 'Acciones', href: '/matches' },
   { label: 'Clientes',      href: '/clients' },
 ]
 
@@ -91,6 +91,9 @@ export default function Navbar({ user }: NavbarProps) {
             </Link>
           )
         })}
+        <div className="ml-auto">
+          <UserMenu email={user.email} fullName={user.fullName} role={user.role} />
+        </div>
       </div>
     </nav>
   )

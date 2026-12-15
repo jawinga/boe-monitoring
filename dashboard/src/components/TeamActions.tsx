@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import type { ClientMatch } from '@/lib/mock-data'
 import PriorityBadge from './PriorityBadge'
 
@@ -12,14 +13,14 @@ const STATUS_STYLES: Record<ClientMatch['status'], string> = {
 }
 
 const STATUS_LABELS: Record<ClientMatch['status'], string> = {
-  pendiente:  'Pdte',
-  en_curso:   'Curso',
-  completada: 'Hecho',
-  descartada: 'Desc',
+  pendiente:  'Pendiente',
+  en_curso:   'En curso',
+  completada: 'Completada',
+  descartada: 'Descartada',
 }
 
 function formatDeadline(iso: string | null): string {
-  if (!iso) return 'N/A'
+  if (!iso) return 'sin plazo'
   return new Date(iso).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' })
 }
 
@@ -50,7 +51,7 @@ function groupByTeamMember(matches: ClientMatch[]): TeamGroup[] {
         const bDate = b.deadline ? new Date(b.deadline).getTime() : Infinity
         return aDate - bDate
       }),
-      pendingCount: items.filter((m) => m.status === 'pendiente').length,
+      pendingCount: items.length,
     }))
     .sort((a, b) => b.pendingCount - a.pendingCount)
 }
@@ -62,25 +63,25 @@ export default function TeamActions({ matches }: { matches: ClientMatch[] }) {
   return (
     <section>
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="font-serif text-2xl font-bold tracking-tight text-text-primary">Tareas del Equipo</h2>
+        <h2 className="font-serif text-2xl font-bold tracking-tight text-text-primary">Acciones del equipo</h2>
         <span className="font-mono text-xs uppercase tracking-widest text-text-primary border border-border-heavy px-2 py-1">
-          {activeMatches.length} Activas
+          {activeMatches.length} {activeMatches.length === 1 ? 'acción abierta' : 'acciones abiertas'}
         </span>
       </div>
 
       {groups.length === 0 ? (
         <div className="border border-border-light p-8 text-center bg-bg-elevated">
-          <p className="font-mono text-xs uppercase tracking-widest text-text-secondary">No hay acciones pendientes para el equipo.</p>
+          <p className="font-mono text-xs uppercase tracking-widest text-text-secondary">No hay acciones abiertas para el equipo.</p>
         </div>
       ) : (
-        <div className="grid gap-px bg-border-heavy border border-border-heavy sm:grid-cols-2 lg:grid-cols-2">
+        <div className="grid gap-6 sm:grid-cols-2 items-start">
           {groups.map((group) => (
-            <div key={group.name || 'unassigned'} className="bg-bg-primary flex flex-col">
+            <div key={group.name || 'unassigned'} className="bg-bg-primary flex flex-col border border-border-heavy">
               {/* Team member header */}
               <div className="p-4 border-b border-border-heavy bg-bg-elevated flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <div className="w-2 h-6 bg-text-primary"></div>
-                  <span className="font-sans text-lg font-bold text-text-primary">{group.name || 'Sin Asignar'}</span>
+                  <span className="font-sans text-lg font-bold text-text-primary">{group.name || 'Sin asignar'}</span>
                 </div>
                 <span className="font-mono text-xs font-bold px-1.5 py-0.5 border border-border-light text-text-secondary">
                   {group.pendingCount}
@@ -92,7 +93,11 @@ export default function TeamActions({ matches }: { matches: ClientMatch[] }) {
                 {group.matches.map((match) => {
                   const overdue = isOverdue(match.deadline)
                   return (
-                    <div key={match.id} className="p-4 bg-bg-elevated hover:bg-bg-secondary transition-colors group">
+                    <Link
+                      key={match.id}
+                      href={`/matches?open=${encodeURIComponent(match.id)}`}
+                      className="block p-4 bg-bg-elevated hover:bg-bg-secondary transition-colors group focus-visible:outline-2 focus-visible:outline-text-primary"
+                    >
                       <div className="flex justify-between items-start mb-2">
                         <div className="pr-4">
                           <p className="font-serif text-lg font-bold text-text-primary leading-tight">
@@ -111,28 +116,18 @@ export default function TeamActions({ matches }: { matches: ClientMatch[] }) {
 
                       <div className="flex items-center justify-between pt-3 border-t border-dashed border-border-light mt-auto">
                         <span className={`font-mono text-[10px] uppercase tracking-widest ${overdue ? 'text-accent-danger font-bold' : 'text-text-secondary'}`}>
-                          {overdue ? '¡VENCIDO! ' : 'Vence '} {formatDeadline(match.deadline)}
+                          {overdue ? 'Vencida el ' : 'Vence '}{formatDeadline(match.deadline)}
                         </span>
                         <span className={`font-mono text-[10px] uppercase tracking-widest px-1.5 py-0.5 border ${STATUS_STYLES[match.status]}`}>
                           {STATUS_LABELS[match.status]}
                         </span>
                       </div>
-                    </div>
+                    </Link>
                   )
                 })}
               </div>
             </div>
           ))}
-          {/* Fill empty grid cell to prevent background from showing through as a black rectangle */}
-          {groups.length % 2 !== 0 && (
-            <div className="hidden sm:flex bg-bg-primary items-center justify-center p-8 opacity-20">
-               <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="square">
-                 <line x1="12" y1="5" x2="12" y2="19"></line>
-                 <line x1="5" y1="12" x2="19" y2="12"></line>
-                 <circle cx="12" cy="12" r="9"></circle>
-               </svg>
-            </div>
-          )}
         </div>
       )}
     </section>

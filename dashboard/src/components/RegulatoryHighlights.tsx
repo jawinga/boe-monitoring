@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import type { RegulatoryItem, Priority } from '@/lib/mock-data'
 import PriorityBadge from './PriorityBadge'
+import { boeUrl } from '@/lib/labels'
 
 function formatDate(iso: string | null): string {
   if (!iso) return ''
@@ -13,6 +14,7 @@ const HIGHLIGHT_PRIORITIES: Priority[] = ['alta', 'media']
 
 export default function RegulatoryHighlights({ items }: { items: RegulatoryItem[] }) {
   const [showAll, setShowAll] = useState(false)
+  const [showAllHighlights, setShowAllHighlights] = useState(false)
 
   const highlights = items.filter((item) => HIGHLIGHT_PRIORITIES.includes(item.priority))
   const otherItems = items.filter((item) => !HIGHLIGHT_PRIORITIES.includes(item.priority))
@@ -21,7 +23,7 @@ export default function RegulatoryHighlights({ items }: { items: RegulatoryItem[
     <section>
       {items.length === 0 ? (
         <div className="border border-border-heavy p-6 text-center">
-          <p className="font-mono text-xs uppercase tracking-widest text-text-secondary">No hay disposiciones normativas disponibles.</p>
+          <p className="font-mono text-xs uppercase tracking-widest text-text-secondary">No hay disposiciones publicadas para hoy.</p>
         </div>
       ) : highlights.length === 0 ? (
         <div className="border border-border-heavy p-6 text-center">
@@ -29,10 +31,10 @@ export default function RegulatoryHighlights({ items }: { items: RegulatoryItem[
         </div>
       ) : (
         <div className="flex flex-col gap-6">
-          {highlights.map((item, index) => (
+          {highlights.slice(0, showAllHighlights ? undefined : 3).map((item, index, shown) => (
             <article
               key={item.id}
-              className={`pb-6 ${index !== highlights.length - 1 ? 'border-b border-border-heavy hidden sm:block' : ''}`}
+              className={`pb-6 ${index !== shown.length - 1 ? 'border-b border-border-heavy' : ''}`}
             >
               {/* Header */}
               <div className="mb-3 flex items-center justify-between border-b border-border-heavy pb-2">
@@ -64,7 +66,7 @@ export default function RegulatoryHighlights({ items }: { items: RegulatoryItem[
                   <p className="text-text-primary font-bold">{item.effectiveDate ? formatDate(item.effectiveDate) : 'Inmediata'}</p>
                 </div>
                 <div className="bg-bg-elevated p-2">
-                  <p className="text-text-muted mb-0.5">Plazo Max.</p>
+                  <p className="text-text-muted mb-0.5">Plazo máximo</p>
                   <p className={`${item.deadline ? 'text-accent-warning font-bold' : 'text-text-primary font-bold'}`}>
                     {item.deadline ? formatDate(item.deadline) : 'Sin plazo'}
                   </p>
@@ -73,7 +75,18 @@ export default function RegulatoryHighlights({ items }: { items: RegulatoryItem[
 
               {/* Info Bottom */}
               <div className="mt-3 flex items-center justify-between">
-                <p className="font-mono text-[10px] bg-bg-elevated text-text-primary border border-border-heavy px-1">{item.boeRef}</p>
+                {boeUrl(item.boeRef) ? (
+                  <a
+                    href={boeUrl(item.boeRef)!}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-mono text-[10px] bg-bg-elevated text-text-primary border border-border-heavy px-1 hover:bg-text-primary hover:text-bg-elevated"
+                  >
+                    {item.boeRef} · Ver en boe.es ↗
+                  </a>
+                ) : (
+                  <p className="font-mono text-[10px] bg-bg-elevated text-text-primary border border-border-heavy px-1">{item.boeRef}</p>
+                )}
                 {item.affectedSectors.length > 0 && (
                   <div className="flex gap-1 overflow-hidden ml-4 justify-end">
                     {item.affectedSectors.slice(0, 2).map((sector) => (
@@ -87,6 +100,16 @@ export default function RegulatoryHighlights({ items }: { items: RegulatoryItem[
             </article>
           ))}
         </div>
+      )}
+
+      {highlights.length > 3 && (
+        <button
+          onClick={() => setShowAllHighlights(!showAllHighlights)}
+          aria-expanded={showAllHighlights}
+          className="mt-2 font-mono text-xs font-bold uppercase tracking-widest underline cursor-pointer"
+        >
+          {showAllHighlights ? 'Ver menos titulares' : `Ver los ${highlights.length} titulares`}
+        </button>
       )}
 
       {/* Expand toggle */}
@@ -106,7 +129,7 @@ export default function RegulatoryHighlights({ items }: { items: RegulatoryItem[
             <div className="mt-4 border border-border-heavy border-t-0 p-4 bg-bg-elevated">
               <ul className="divide-y divide-border-light flex flex-col">
                 {otherItems.map((item) => (
-                  <li key={item.id} className="py-3 group cursor-pointer">
+                  <li key={item.id} className="py-3 group">
                     <div className="flex justify-between items-start mb-1">
                       <span className="font-mono text-[10px] uppercase text-text-secondary group-hover:text-text-primary">{item.boeRef}</span>
                       <PriorityBadge priority={item.priority} />
@@ -114,6 +137,11 @@ export default function RegulatoryHighlights({ items }: { items: RegulatoryItem[
                     <p className="font-sans text-sm text-text-primary line-clamp-2">
                       {item.title}
                     </p>
+                    {boeUrl(item.boeRef) && (
+                      <a href={boeUrl(item.boeRef)!} target="_blank" rel="noopener noreferrer" className="font-mono text-[10px] underline">
+                        Ver en boe.es ↗
+                      </a>
+                    )}
                   </li>
                 ))}
               </ul>

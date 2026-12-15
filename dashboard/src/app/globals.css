@@ -16,7 +16,7 @@
   /* Text */
   --color-text-primary:    #0A0A0A; /* Ink */
   --color-text-secondary:  #555555; /* Muted Ink */
-  --color-text-muted:      #8A8A8A; /* Light grey */
+  --color-text-muted:      #6B6B6B; /* Muted, AA on alabaster */
   --color-text-inverse:    #FFFFFF; /* White */
 
   /* Accents */
@@ -24,7 +24,7 @@
   --color-accent-danger-bg:#FDF2F2;
   --color-accent-success:  #014421; /* Forest Green */
   --color-accent-success-bg:#F0FAF4;
-  --color-accent-warning:  #B8860B; /* Dark Goldenrod */
+  --color-accent-warning:  #8A6508; /* Bronze goldenrod, AA at small sizes */
   --color-accent-warning-bg:#FFFBF0;
 
   /* Borders */

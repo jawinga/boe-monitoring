@@ -15,11 +15,15 @@ export async function GET() {
     return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
   }
 
-  const clients = await fetchClients(user.gestoriaId)
-  return NextResponse.json(clients)
+  try {
+    const clients = await fetchClients(user.gestoriaId)
+    return NextResponse.json(clients)
+  } catch {
+    return NextResponse.json({ error: 'No se han podido cargar los clientes' }, { status: 500 })
+  }
 }
 
-const CIF_RE = /^[A-Z]\d{7}[A-Z0-9]$/i
+const CIF_RE = /^([A-Z]\d{7}[A-Z0-9]|\d{8}[A-Z])$/i  // company CIF or personal NIF
 
 function validateClientInput(body: unknown): ClientInput | null {
   if (!body || typeof body !== 'object') return null

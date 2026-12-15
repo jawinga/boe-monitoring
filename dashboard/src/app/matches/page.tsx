@@ -1,10 +1,12 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
-import { useRouter } from 'next/navigation'
+import { Suspense, useState, useEffect, useCallback } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import PriorityBadge from '@/components/PriorityBadge'
+import { ErrorState, LoadingState, EmptyFiltered } from '@/components/DataState'
+import { STATUS_LABELS, PRIORITY_LABELS, boeUrl, countActions, isOverdue as isOverdueStatus } from '@/lib/labels'
 import type { ClientMatch } from '@/lib/mock-data'
 
 // ─── Status config ────────────────────────────────────────────────────────────
@@ -14,13 +16,6 @@ const STATUS_STYLES: Record<ClientMatch['status'], string> = {
   en_curso:   'bg-text-primary text-bg-elevated border-text-primary',
   completada: 'bg-bg-elevated text-text-primary border-border-heavy',
   descartada: 'bg-transparent text-text-muted border-border-light border-dashed',
-}
-
-const STATUS_LABELS: Record<ClientMatch['status'], string> = {
-  pendiente:  'Pdte.',
-  en_curso:   'Curso',
-  completada: 'Acl.',
-  descartada: 'X',
 }
 
 const ALL_STATUSES: ClientMatch['status'][] = ['pendiente', 'en_curso', 'completada', 'descartada']
@@ -35,6 +30,23 @@ TODAY.setHours(0, 0, 0, 0)
 
 function isOverdue(iso: string | null): boolean {
   return !!iso && new Date(iso) < TODAY
+}
+
+function clientEmailDraft(match: ClientMatch): string {
+  const plazo = match.deadline ? ` antes del ${formatDate(match.deadline)}` : ''
+  return [
+    `Asunto: ${match.regulatoryTitle}: qué cambia para ${match.clientName}`,
+    '',
+    'Hola,',
+    '',
+    match.impactSummary ?? `Ha entrado en vigor una norma que afecta a ${match.clientName}: ${match.regulatoryTitle}.`,
+    '',
+    `Qué vamos a hacer: ${match.requiredAction}${plazo ? ` (${plazo.trim()})` : ''}.`,
+    match.riskSummary ? `\nSi no se hace: ${match.riskSummary}` : '',
+    '',
+    'Quedamos a tu disposición para cualquier duda.',
+    match.assignedTo ? `\n${match.assignedTo}` : '',
+  ].filter((l, i, a) => !(l === '' && a[i - 1] === '')).join('\n')
 }
 
 function formatDate(iso: string | null): string {
@@ -143,11 +155,11 @@ function MatchCard({
 
       <div className="grid grid-cols-3 border-t-2 border-border-heavy bg-bg-primary divide-x divide-border-light text-[10px] uppercase font-mono font-bold tracking-widest">
          <div className="p-2 flex flex-col justify-center items-center text-center">
-            <span className="text-text-muted mb-1">RSP</span>
+            <span className="text-text-muted mb-1">Responsable</span>
             <span className="text-text-primary truncate max-w-full" title={match.assignedTo}>{match.assignedTo.split(' ')[0]}</span>
          </div>
          <div className={`p-2 flex flex-col justify-center items-center text-center ${overdue ? 'bg-accent-danger text-bg-elevated' : ''}`}>
-            <span className={overdue ? 'text-bg-elevated opacity-80 mb-1' : 'text-text-muted mb-1'}>PLAZO</span>
+            <span className={overdue ? 'text-bg-elevated opacity-80 mb-1' : 'text-text-muted mb-1'}>Plazo</span>
             <span className={overdue ? '' : 'text-text-primary'}>{formatDate(match.deadline)}</span>
          </div>
          <div className="p-2 flex justify-center items-center" onClick={(e) => e.stopPropagation()}>
@@ -173,86 +185,137 @@ function MatchModal({
   onClose: () => void
   onStatusChange: (matchId: string, newStatus: ClientMatch['status']) => void
 }) {
+  const [copied, setCopied] = useState<'ok' | 'error' | null>(null)
+  const link = boeUrl(match.boeRef)
+  const overdue = isOverdueStatus(match.deadline, match.status)
+
   useEffect(() => {
     document.body.style.overflow = 'hidden'
-    return () => { document.body.style.overflow = 'auto' }
-  }, [])
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = 'auto'
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [onClose])
 
-  if (!match) return null
+  async function copyEmail() {
+    try {
+      await navigator.clipboard.writeText(clientEmailDraft(match))
+      setCopied('ok')
+    } catch {
+      setCopied('error')
+    }
+  }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="match-modal-title">
       <div className="absolute inset-0 bg-bg-primary/80 backdrop-blur-sm" onClick={onClose} />
-      
+
       <div className="relative w-full max-w-3xl border-[3px] border-border-heavy bg-bg-elevated shadow-[12px_12px_0_0_rgba(10,10,10,1)] flex flex-col max-h-[90vh]">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b-[3px] border-border-heavy p-6 bg-bg-primary">
-          <div className="flex gap-4 items-center">
-            <h2 className="font-serif text-3xl font-bold uppercase tracking-tight">{match.clientName}</h2>
-            <PriorityBadge priority={match.priority} />
+        <div className="flex items-start justify-between gap-4 border-b-[3px] border-border-heavy p-6 bg-bg-primary">
+          <div>
+            <div className="flex flex-wrap gap-3 items-center mb-1">
+              <h2 id="match-modal-title" className="font-serif text-3xl font-bold tracking-tight">{match.clientName}</h2>
+              <PriorityBadge priority={match.priority} />
+            </div>
+            <p className="font-mono text-xs text-text-secondary">CIF {match.clientCIF}</p>
           </div>
-          <button 
+          <button
             onClick={onClose}
+            aria-label="Cerrar"
             className="p-2 border-2 border-transparent hover:border-text-primary transition-colors cursor-pointer"
           >
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square">
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
             </svg>
           </button>
         </div>
 
-        {/* Content */}
-        <div className="p-8 overflow-y-auto flex-1 custom-scrollbar">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
-            <div>
-               <p className="font-mono text-[10px] uppercase tracking-widest text-text-secondary font-bold mb-2 border-b border-border-light pb-2">Datos del Cliente</p>
-               <p className="font-sans text-lg text-text-primary mb-1 font-bold">{match.clientName}</p>
-               <p className="font-mono text-sm text-text-muted">CIF: {match.clientCIF}</p>
-            </div>
-            
-            <div>
-               <p className="font-mono text-[10px] uppercase tracking-widest text-text-secondary font-bold mb-2 border-b border-border-light pb-2">Gestión</p>
-               <div className="grid grid-cols-2 gap-4">
-                 <div>
-                   <p className="font-mono text-xs text-text-muted mb-1">Responsable</p>
-                   <p className="font-sans font-bold">{match.assignedTo}</p>
-                 </div>
-                 <div>
-                   <p className="font-mono text-xs text-text-muted mb-1">Plazo Límite</p>
-                   <p className="font-sans font-bold">{formatDate(match.deadline)}</p>
-                 </div>
-               </div>
-            </div>
-          </div>
+        <div className="p-8 overflow-y-auto flex-1 custom-scrollbar space-y-8">
+          {/* 1. The why comes first */}
+          <section>
+            <h3 className="font-mono text-[10px] uppercase tracking-widest text-text-secondary font-bold mb-3 border-b border-border-light pb-2">
+              Por qué le afecta
+            </h3>
+            {match.impactSummary ? (
+              <p className="font-serif text-2xl leading-snug text-text-primary">{match.impactSummary}</p>
+            ) : (
+              <p className="font-sans text-base text-text-secondary">
+                Esta acción todavía no tiene explicación del impacto. Consulta la norma para valorarla.
+              </p>
+            )}
+          </section>
 
-          <div className="mb-8">
-             <p className="font-mono text-[10px] uppercase tracking-widest text-text-secondary font-bold mb-4 border-b border-border-light pb-2">Normativa Aplicable</p>
-             <div className="bg-bg-primary border-l-4 border-text-primary p-4">
-                <p className="font-sans text-lg font-bold mb-2 uppercase">{match.regulatoryTitle}</p>
-                <div className="flex gap-2">
-                  <span className="font-mono text-[10px] uppercase bg-bg-elevated border border-border-light px-2 py-1 font-bold tracking-widest">ID NORMA: {match.regulatoryItemId}</span>
-                </div>
-             </div>
-          </div>
+          {/* 2. What to do and by when */}
+          <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="md:col-span-2">
+              <h3 className="font-mono text-[10px] uppercase tracking-widest text-text-secondary font-bold mb-3 border-b border-border-light pb-2">
+                Qué hay que hacer
+              </h3>
+              <p className="font-sans text-base leading-relaxed whitespace-pre-wrap">{match.requiredAction}</p>
+            </div>
+            <div>
+              <h3 className="font-mono text-[10px] uppercase tracking-widest text-text-secondary font-bold mb-3 border-b border-border-light pb-2">
+                Plazo
+              </h3>
+              <p className={`font-sans font-bold text-lg ${overdue ? 'text-accent-danger' : ''}`}>
+                {formatDate(match.deadline)}
+              </p>
+              {overdue && <p className="font-mono text-[10px] uppercase tracking-widest text-accent-danger font-bold">Vencida</p>}
+              <p className="font-sans text-sm text-text-secondary mt-2">Responsable: {match.assignedTo || 'Sin asignar'}</p>
+            </div>
+          </section>
 
-          <div>
-             <p className="font-mono text-[10px] uppercase tracking-widest text-text-secondary font-bold mb-4 border-b border-border-light pb-2">Acción Requerida</p>
-             <p className="font-sans text-base leading-relaxed text-text-primary whitespace-pre-wrap">
-               {match.requiredAction}
-             </p>
-          </div>
+          {/* 3. Risk */}
+          {match.riskSummary && (
+            <section>
+              <h3 className="font-mono text-[10px] uppercase tracking-widest text-text-secondary font-bold mb-3 border-b border-border-light pb-2">
+                Riesgo si no se hace
+              </h3>
+              <p className="font-sans text-base leading-relaxed">{match.riskSummary}</p>
+            </section>
+          )}
+
+          {/* 4. Source */}
+          <section>
+            <h3 className="font-mono text-[10px] uppercase tracking-widest text-text-secondary font-bold mb-3 border-b border-border-light pb-2">
+              Norma
+            </h3>
+            <div className="bg-bg-primary border-l-4 border-text-primary p-4 flex flex-wrap items-center justify-between gap-3">
+              <p className="font-sans text-base font-bold">{match.regulatoryTitle}</p>
+              {link && (
+                <a
+                  href={link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-mono text-xs font-bold uppercase tracking-widest underline hover:text-accent-danger"
+                >
+                  Ver en boe.es ↗
+                </a>
+              )}
+            </div>
+          </section>
         </div>
 
-        {/* Footer */}
-        <div className="border-t-[3px] border-border-heavy bg-bg-primary p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-           <div className="flex items-center gap-4 w-full sm:w-auto">
-             <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-text-secondary">Estado Actual:</span>
-             <StatusSelect matchId={match.id} currentStatus={match.status} onStatusChange={(id, st) => {
-               onStatusChange(id, st);
-               // Wait we could close if we want, but better keep it open maybe
-             }} />
-           </div>
+        <div className="border-t-[3px] border-border-heavy bg-bg-primary p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <span className="font-mono text-[10px] font-bold uppercase tracking-widest text-text-secondary">Estado:</span>
+            <StatusSelect matchId={match.id} currentStatus={match.status} onStatusChange={onStatusChange} />
+          </div>
+          <div className="flex items-center gap-3">
+            {copied === 'ok' && <span role="status" className="font-mono text-[10px] uppercase text-accent-success font-bold">Copiado</span>}
+            {copied === 'error' && <span role="alert" className="font-mono text-[10px] uppercase text-accent-danger font-bold">No se ha podido copiar</span>}
+            <button
+              onClick={copyEmail}
+              className="font-mono text-xs font-bold uppercase tracking-widest bg-text-primary text-bg-elevated px-4 py-2 border border-text-primary hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer"
+            >
+              Copiar correo para el cliente
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -261,28 +324,34 @@ function MatchModal({
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
-export default function MatchesPage() {
+function MatchesView() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const [matches, setMatches] = useState<ClientMatch[]>([])
   const [loading, setLoading] = useState(true)
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
+  const initialStatus = searchParams.get('status')
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>(
+    initialStatus && (ALL_STATUSES as string[]).includes(initialStatus) ? (initialStatus as StatusFilter) : 'all'
+  )
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const openId = searchParams.get('open')
   const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>('all')
   const [search, setSearch] = useState('')
   const [selectedMatch, setSelectedMatch] = useState<ClientMatch | null>(null)
 
   const loadMatches = useCallback(async () => {
+    setLoadError(null)
     try {
       const res = await fetch('/api/matches')
       if (res.status === 401) {
         router.push('/login')
         return
       }
-      if (res.ok) {
-        const data = await res.json()
-        setMatches(Array.isArray(data) ? data : data.matches ?? [])
-      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const data = await res.json()
+      setMatches(Array.isArray(data) ? data : data.matches ?? [])
     } catch {
-      // silently fail
+      setLoadError('No se han podido cargar las acciones.')
     } finally {
       setLoading(false)
     }
@@ -291,6 +360,24 @@ export default function MatchesPage() {
   useEffect(() => {
     loadMatches()
   }, [loadMatches])
+
+  // Deep link from the home page: /matches?open=<id> opens that action.
+  useEffect(() => {
+    if (!openId || matches.length === 0) return
+    const target = matches.find((m) => m.id === openId)
+    if (target) setSelectedMatch(target)
+  }, [openId, matches])
+
+  const closeModal = useCallback(() => {
+    setSelectedMatch(null)
+    if (openId) router.replace('/matches')
+  }, [openId, router])
+
+  function clearFilters() {
+    setStatusFilter('all')
+    setPriorityFilter('all')
+    setSearch('')
+  }
 
   // Status update handler
   async function handleStatusChange(matchId: string, newStatus: ClientMatch['status']) {
@@ -312,6 +399,9 @@ export default function MatchesPage() {
       loadMatches()
     }
   }
+
+  // Keep the open modal in sync with status changes
+  const selected = selectedMatch ? matches.find((m) => m.id === selectedMatch.id) ?? selectedMatch : null
 
   // Filtering
   const filtered = matches.filter((m) => {
@@ -336,7 +426,7 @@ export default function MatchesPage() {
   const navUser = { email: '', fullName: null, role: 'member' as const }
 
   return (
-    <main className="min-h-screen border-t-[8px] border-border-heavy bg-bg-primary">
+    <main id="main" className="min-h-screen border-t-[8px] border-border-heavy bg-bg-primary">
       <Navbar user={navUser} />
 
       <div className="mx-auto max-w-[1200px] px-6 py-12">
@@ -344,21 +434,21 @@ export default function MatchesPage() {
         <header className="mb-10 flex flex-col md:flex-row md:items-end justify-between border-b-2 border-border-heavy pb-6 gap-6">
           <div>
             <p className="font-mono text-xs uppercase tracking-widest text-text-secondary mb-3">
-              Expedientes · Estado
+              Seguimiento por cliente
             </p>
             <h1 className="font-serif text-5xl font-bold tracking-tight text-text-primary uppercase">
-              Acciones y Tracking
+              Acciones
             </h1>
           </div>
           <div className="flex items-center gap-4 border-l border-border-light pl-4 font-mono text-[10px] uppercase tracking-widest">
              <div className="text-right">
-                <p className="text-text-secondary mb-1">Volumen</p>
-                <p className="font-bold text-text-primary">{matches.length} Docs</p>
+                <p className="text-text-secondary mb-1">Total</p>
+                <p className="font-bold text-text-primary">{countActions(matches.length)}</p>
              </div>
              {overdueCount > 0 && (
                 <div className="text-right border-l border-border-light pl-4">
-                  <p className="text-accent-danger mb-1 font-bold">ALERTA</p>
-                  <p className="bg-accent-danger text-bg-elevated px-2 py-0.5">{overdueCount} VENCIDAS</p>
+                  <p className="text-accent-danger mb-1 font-bold">Atención</p>
+                  <p className="bg-accent-danger text-bg-elevated px-2 py-0.5">{overdueCount} {overdueCount === 1 ? 'vencida' : 'vencidas'}</p>
                 </div>
              )}
           </div>
@@ -370,17 +460,17 @@ export default function MatchesPage() {
            <div className="font-mono text-sm w-full xl:w-2/5">
               <input
                 type="text"
-                placeholder="BUSCAR [CLIENTE, ACCIÓN, RES.]..."
+                placeholder="Buscar por cliente, CIF, norma, acción o responsable"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full border-b-2 border-border-heavy bg-transparent py-2 placeholder-text-muted text-text-primary outline-none focus:border-text-primary transition-colors uppercase"
+                aria-label="Buscar acciones" className="w-full border-b-2 border-border-heavy bg-transparent py-2 placeholder-text-muted text-text-primary outline-none focus:border-text-primary transition-colors"
               />
            </div>
 
            {/* Filter buttons */}
            <div className="flex flex-col md:flex-row gap-6 xl:w-3/5 xl:justify-end">
               <div className="flex flex-col gap-2">
-                 <span className="font-mono text-[9px] uppercase tracking-widest text-text-secondary font-bold">ESTADO DE ACCIÓN</span>
+                 <span className="font-mono text-[9px] uppercase tracking-widest text-text-secondary font-bold">Estado</span>
                  <div className="flex flex-wrap gap-2">
                     {(['all', 'pendiente', 'en_curso', 'completada', 'descartada'] as const).map((s) => (
                       <button
@@ -388,13 +478,13 @@ export default function MatchesPage() {
                         onClick={() => setStatusFilter(s)}
                         className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${statusFilter === s ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
                       >
-                        {s === 'all' ? 'TODOS' : STATUS_LABELS[s]}
+                        {s === 'all' ? 'Todos' : STATUS_LABELS[s]}
                       </button>
                     ))}
                  </div>
               </div>
               <div className="flex flex-col gap-2">
-                 <span className="font-mono text-[9px] uppercase tracking-widest text-text-secondary font-bold">NIVEL DE PRIORIDAD</span>
+                 <span className="font-mono text-[9px] uppercase tracking-widest text-text-secondary font-bold">Prioridad</span>
                  <div className="flex flex-wrap gap-2">
                     {(['all', 'alta', 'media', 'baja', 'informativa'] as const).map((p) => (
                       <button
@@ -402,7 +492,7 @@ export default function MatchesPage() {
                         onClick={() => setPriorityFilter(p)}
                         className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${priorityFilter === p ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary hover:border-text-primary hover:text-text-primary'}`}
                       >
-                        {p}
+                        {p === 'all' ? 'Todas' : PRIORITY_LABELS[p]}
                       </button>
                     ))}
                  </div>
@@ -413,23 +503,24 @@ export default function MatchesPage() {
         {/* Dynamic Headers based on logic state */}
         {!loading && matches.length > 0 && (
            <div className="mb-8 p-4 border border-border-light bg-bg-primary flex flex-wrap gap-2 text-[10px] font-mono tracking-widest uppercase">
-              <span className="font-bold border px-2 py-1 bg-accent-warning-bg border-accent-warning text-accent-warning">{pendingCount} Pendientes</span>
-              <span className="font-bold border px-2 py-1 bg-text-primary text-bg-elevated border-text-primary">{inProgressCount} En Curso</span>
-              <span className="font-bold border px-2 py-1 bg-bg-elevated text-text-primary border-border-heavy">{completedCount} Completadas</span>
+              <span className="font-bold border px-2 py-1 bg-accent-warning-bg border-accent-warning text-accent-warning">{pendingCount} {pendingCount === 1 ? 'pendiente' : 'pendientes'}</span>
+              <span className="font-bold border px-2 py-1 bg-text-primary text-bg-elevated border-text-primary">{inProgressCount} en curso</span>
+              <span className="font-bold border px-2 py-1 bg-bg-elevated text-text-primary border-border-heavy">{completedCount} {completedCount === 1 ? 'completada' : 'completadas'}</span>
            </div>
         )}
 
         {/* Content */}
         {loading ? (
-           <div className="flex items-center justify-center py-32 font-mono text-sm uppercase tracking-widest animate-pulse border border-dashed border-border-heavy">
-              Recuperando Acciones...
-           </div>
-        ) : filtered.length === 0 ? (
-          <div className="border border-border-heavy p-16 text-center bg-bg-elevated">
-            <p className="font-mono text-xs uppercase tracking-widest text-text-secondary font-bold">
-              SIN RESULTADOS · EL REGISTRO NO ARROJA COINCIDENCIAS
-            </p>
+          <LoadingState label="Cargando acciones…" />
+        ) : loadError ? (
+          <ErrorState message={loadError} onRetry={() => { setLoading(true); loadMatches() }} />
+        ) : matches.length === 0 ? (
+          <div className="border border-border-heavy p-12 text-center bg-bg-elevated">
+            <p className="font-serif text-2xl font-bold mb-2">Todavía no hay acciones</p>
+            <p className="font-sans text-sm text-text-secondary">Aparecerán aquí cuando una norma del BOE afecte a alguno de tus clientes.</p>
           </div>
+        ) : filtered.length === 0 ? (
+          <EmptyFiltered what="acción" onClear={clearFilters} />
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {filtered.map((match) => (
@@ -441,13 +532,21 @@ export default function MatchesPage() {
 
       <Footer />
 
-      {selectedMatch && (
+      {selected && (
         <MatchModal
-          match={selectedMatch}
-          onClose={() => setSelectedMatch(null)}
+          match={selected}
+          onClose={closeModal}
           onStatusChange={handleStatusChange}
         />
       )}
     </main>
+  )
+}
+
+export default function MatchesPage() {
+  return (
+    <Suspense fallback={null}>
+      <MatchesView />
+    </Suspense>
   )
 }
