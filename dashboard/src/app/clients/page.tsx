@@ -109,11 +109,9 @@ function DeleteConfirm({
 function ClientCard({
   client,
   onEdit,
-  onDelete,
 }: {
   client: ClientProfile
   onEdit: () => void
-  onDelete: () => void
 }) {
   return (
     <div className="group border-[2px] border-border-heavy bg-bg-elevated relative transition-transform hover:-translate-y-1 hover:shadow-[6px_6px_0_0_rgba(10,10,10,1)] flex flex-col justify-between">
@@ -174,18 +172,12 @@ function ClientCard({
       </div>
       
       {/* Actions footer */}
-      <div className="grid grid-cols-2 border-t-2 border-border-heavy mt-2 font-mono text-[10px] uppercase font-bold tracking-widest bg-bg-primary">
+      <div className="border-t-2 border-border-heavy mt-2 font-mono text-[10px] uppercase font-bold tracking-widest bg-bg-primary">
           <button
             onClick={onEdit}
-            className="py-2 border-r border-border-heavy hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
+            className="w-full py-2 hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
           >
             Modificar
-          </button>
-          <button
-            onClick={onDelete}
-            className="py-2 text-accent-danger hover:bg-accent-danger hover:text-bg-elevated transition-colors cursor-pointer"
-          >
-            Eliminar
           </button>
       </div>
     </div>
@@ -309,7 +301,7 @@ export default function ClientsPage() {
   const navUser = { email: '', fullName: null, role: 'member' as const }
 
   return (
-    <main className="min-h-screen border-t-[8px] border-border-heavy bg-bg-primary">
+    <main id="main-content" className="min-h-screen border-t-[8px] border-border-heavy bg-bg-primary">
       <Navbar user={navUser} />
 
       <div className="mx-auto max-w-[1200px] px-6 py-12">
@@ -392,7 +384,6 @@ export default function ClientsPage() {
                 key={client.id}
                 client={client}
                 onEdit={() => handleEdit(client)}
-                onDelete={() => setDeletingClient(client)}
               />
             ))}
           </div>
@@ -407,6 +398,7 @@ export default function ClientsPage() {
           client={editingClient}
           onClose={() => { setShowForm(false); setEditingClient(null) }}
           onSaved={handleSaved}
+          onDelete={editingClient ? () => { setShowForm(false); setDeletingClient(editingClient); setEditingClient(null) } : undefined}
         />
       )}
 

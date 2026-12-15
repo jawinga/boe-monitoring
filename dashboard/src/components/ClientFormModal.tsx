@@ -33,11 +33,12 @@ interface ClientFormModalProps {
   client?: ClientProfile | null
   onClose: () => void
   onSaved: () => void
+  onDelete?: () => void
 }
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
-export default function ClientFormModal({ client, onClose, onSaved }: ClientFormModalProps) {
+export default function ClientFormModal({ client, onClose, onSaved, onDelete }: ClientFormModalProps) {
   const isEdit = !!client
   const dialogRef = useRef<HTMLDialogElement>(null)
 
@@ -271,6 +272,15 @@ export default function ClientFormModal({ client, onClose, onSaved }: ClientForm
 
           {/* Footer */}
           <div className="flex items-center justify-end gap-4 px-6 py-4 border-t-2 border-border-heavy bg-bg-elevated">
+            {isEdit && onDelete && (
+              <button
+                type="button"
+                onClick={onDelete}
+                className="mr-auto font-mono text-xs uppercase tracking-widest font-bold text-accent-danger hover:underline transition-colors cursor-pointer"
+              >
+                Eliminar cliente
+              </button>
+            )}
             <button
               type="button"
               onClick={onClose}
