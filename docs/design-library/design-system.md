@@ -1,4 +1,4 @@
-# Opeflux design system: La Mesa
+# La Mesa design system
 
 Source of truth: `dashboard/src/styles/tokens.css` (tokens), `dashboard/src/components/ui/` (components), live preview at `/design` (dev only, no auth). Reference migration: `dashboard/src/components/AyudasView.tsx`. Screenshots: `screenshots/`.
 

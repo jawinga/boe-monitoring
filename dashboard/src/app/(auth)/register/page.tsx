@@ -103,7 +103,7 @@ export default function RegisterPage() {
         <div className="mb-6">
           <p className="mb-2 font-mono text-xs tracking-wider text-muted">Alta nueva</p>
           <h1 className="m-0 font-serif text-4xl font-medium leading-tight text-ink">Crea tu acceso</h1>
-          <p className="mt-2 text-ink-2">Opeflux · Monitor normativo para tu gestoría.</p>
+          <p className="mt-2 text-ink-2">La Mesa · Monitor normativo para tu gestoría.</p>
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-5">

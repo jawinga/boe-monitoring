@@ -12,15 +12,15 @@ const NAV_LINKS = [
   { label: 'Clientes',      href: '/clients' },
 ]
 
-function OpefluxLogo() {
+function MesaLogo() {
   return (
     <Link
       href="/"
       className="inline-flex min-h-11 items-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-      aria-label="Opeflux, inicio"
+      aria-label="La Mesa, inicio"
     >
       <span className="text-xl font-semibold tracking-tight text-ink" style={{ fontFamily: 'var(--ds-font-serif)' }}>
-        Opeflux
+        La Mesa
       </span>
     </Link>
   )
@@ -60,7 +60,7 @@ export default function Navbar({ user }: NavbarProps) {
   return (
     <nav className="sticky top-0 z-20 border-b border-rule bg-bg" aria-label="Navegación principal">
       <div className="mx-auto flex max-w-[1180px] items-center justify-between gap-4 px-4 sm:px-6">
-        <OpefluxLogo />
+        <MesaLogo />
 
         <ul className="hidden items-center gap-1 md:flex">
           {NAV_LINKS.map(({ label, href }) => (
