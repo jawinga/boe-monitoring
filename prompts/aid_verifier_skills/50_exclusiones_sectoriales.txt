@@ -1,0 +1,5 @@
+HABILIDAD: exclusiones sectoriales habituales.
+- Muchas convocatorias excluyen, aunque la lista de sectores BDNS sea amplia o esté vacía: producción primaria agrícola y ganadera, pesca y acuicultura, transporte de mercancías por carretera, carbón/industria del carbón, actividades financieras y de seguros, juego, tabaco, armamento y actividades inmobiliarias (según bases).
+- Compara el CNAE del cliente con cualquier exclusión citada en el texto: busca actividades, no solo códigos. Un CNAE 01xx, 03xx, 49xx, 05xx o 64xx-66xx merece atención especial.
+- Si el cliente tiene varios CNAE, la exclusión solo afecta a la actividad que realmente se subvencionaría; si no está claro cuál es la actividad del proyecto, es una duda, no un rechazo.
+- Un rechazo por sector exige una cita concreta del texto o un check 'no_cumple'.

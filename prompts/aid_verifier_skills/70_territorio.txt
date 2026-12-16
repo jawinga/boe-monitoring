@@ -1,0 +1,5 @@
+HABILIDAD: ámbito territorial, domicilio fiscal y centro de trabajo.
+- Una convocatoria autonómica o local suele exigir domicilio fiscal, establecimiento o centro de trabajo en el territorio, o que el proyecto se ejecute allí; no siempre es lo mismo.
+- El perfil solo tiene provincia y comunidad (normalmente del domicilio). Si el texto exige centro de trabajo, o ejecución del proyecto en la región, y no consta, es DESCONOCIDO.
+- Una convocatoria estatal puede reservar cupos o excluir regiones (p. ej. regímenes forales de Navarra y País Vasco para ciertos tributos). Una convocatoria con fondos europeos regionales (FEDER) puede limitarse a regiones concretas.
+- No uses tu conocimiento de la ubicación del cliente más allá de lo que figure en el perfil.

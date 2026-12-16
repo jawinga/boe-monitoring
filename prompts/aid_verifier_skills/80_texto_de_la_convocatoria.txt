@@ -1,0 +1,6 @@
+HABILIDAD: lectura crítica del texto de la convocatoria.
+- Lee el texto buscando: "no podrán", "quedan excluidas", "será requisito", "únicamente", "con excepción de", "salvo", "siempre que", importes mínimos de inversión o gasto, condiciones de empleo/mantenimiento, plazos de ejecución y la naturaleza de la ayuda (préstamo, aval, subvención).
+- Contradicciones entre las comprobaciones y el texto pesan más que cualquier 'cumple'. Si el texto contradice una comprobación, cita el texto y marca la clave de esa comprobación en contradicted_check_keys.
+- Si el texto está truncado o los requisitos están incompletos (complete=false), no puedes dar por buenas las comprobaciones: 'duda'.
+- El "presupuesto total" es el dinero de TODA la convocatoria, repartido entre muchos beneficiarios. No es lo que recibiría este cliente. Si algún dato presenta ese importe como beneficio para el cliente, es sobredimensionamiento.
+- Los plazos calculados a partir del texto (deadline_verify) no son fiables hasta que el gestor los compruebe.

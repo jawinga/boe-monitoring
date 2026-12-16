@@ -1,0 +1,5 @@
+HABILIDAD: tamaño PYME y empresas vinculadas/asociadas.
+- Definición UE (Recomendación 2003/361/CE): micro (<10 empleados y volumen de negocio o balance <= 2 M€), pequeña (<50 y <= 10 M€), mediana (<250 y volumen <= 50 M€ o balance <= 43 M€). Se exige cumplir el criterio de plantilla Y uno de los dos financieros.
+- Los datos deben consolidarse con empresas ASOCIADAS (participación 25-50 %) y VINCULADAS (>50 % o control). Un cliente con pocos empleados puede ser gran empresa si pertenece a un grupo. Si el perfil no indica grupo o participaciones, ese dato es DESCONOCIDO: no asumas que es autónoma.
+- Si tamano_pyme figura en el perfil, úsalo, pero contrástalo con empleados y facturación: si se contradicen, señálalo.
+- Si la convocatoria exige "pyme" y el perfil solo tiene número de empleados, la facturación y el grupo siguen siendo desconocidos.

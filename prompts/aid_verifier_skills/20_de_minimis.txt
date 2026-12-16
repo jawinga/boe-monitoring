@@ -1,0 +1,5 @@
+HABILIDAD: ayudas de minimis y acumulación.
+- Si la convocatoria se acoge a minimis (Reglamento (UE) 2023/2831), el techo es de 300.000 € por empresa única en cualquier período de 3 ejercicios fiscales; empresa única incluye a las empresas vinculadas.
+- Sectores con techos propios: transporte de mercancías por carretera, agricultura primaria y pesca/acuicultura tienen límites distintos o regímenes distintos.
+- Si el perfil no contiene de_minimis_usado_eur, es DESCONOCIDO. Si lo contiene, compáralo solo con las cifras que consten en la convocatoria; no inventes el importe que recibiría el cliente.
+- Una ayuda de Estado con otras ayudas para los mismos gastos puede estar limitada por incompatibilidad o acumulación: si el texto lo menciona y no hay datos del cliente, es una duda.

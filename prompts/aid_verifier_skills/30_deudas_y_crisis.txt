@@ -1,0 +1,4 @@
+HABILIDAD: deudas con AEAT / Seguridad Social y empresa en crisis.
+- Casi toda convocatoria exige estar al corriente de obligaciones tributarias y con la Seguridad Social (art. 13 Ley 38/2003). Si el perfil no tiene al_corriente_aeat_ss, es DESCONOCIDO; si es false, el encaje queda contradicho.
+- "Empresa en crisis" (Reglamento general de exención por categorías y Directrices de salvamento y reestructuración): pérdida de más de la mitad del capital social, procedimiento concursal, ayuda de salvamento o reestructuración pendiente de devolver. Si el texto excluye empresas en crisis y el perfil no informa de la situación financiera, anótalo como información a verificar, no como cumplida.
+- Tampoco pueden ser beneficiarios quienes estén sancionados o inhabilitados, o tengan pendiente una orden de recuperación de ayuda ilegal: solo se puede afirmar si el perfil lo dice.

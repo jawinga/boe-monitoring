@@ -1,0 +1,5 @@
+HABILIDAD: fecha de constitución y ayudas a nuevas empresas.
+- Hay ayudas que exigen empresas de nueva creación o con menos de N años ("startups", "emprendedores", "jóvenes empresas"), y otras que exigen una antigüedad MÍNIMA (p. ej. al menos 2 años de actividad, o haber presentado cuentas).
+- Compara fecha_constitucion del perfil con la fecha o antigüedad que cite la convocatoria. Fíjate en la fecha de referencia (alta en el censo, constitución, inicio de actividad, solicitud).
+- Si fecha_constitucion no consta, es DESCONOCIDO. Un autónomo se mide por su alta en el RETA/censo, que puede no coincidir con la fecha del perfil.
+- Una sociedad constituida hace años que pide una ayuda a "nuevas empresas" queda contradicha, aunque las demás comprobaciones sean 'cumple'.
