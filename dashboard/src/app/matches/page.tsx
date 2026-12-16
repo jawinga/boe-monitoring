@@ -207,7 +207,7 @@ function MatchCard({
       onClick={onClick}
       data-match-id={match.id}
       aria-current={focused ? 'true' : undefined}
-      className={`h-full cursor-pointer transition-shadow hover:shadow-soft ${focused ? 'outline-2 outline-offset-2 outline-ink' : ''}`}
+      className={`flex h-full cursor-pointer flex-col transition-shadow [&>div:nth-child(2)]:flex-1 hover:shadow-soft ${focused ? 'outline-2 outline-offset-2 outline-ink' : ''}`}
       kicker={
         <label className="inline-flex cursor-pointer items-center gap-2 max-sm:min-h-11" onClick={(e) => e.stopPropagation()}>
           <input
@@ -1123,7 +1123,7 @@ function RegulatoryMatchesPage({
                                   onChange={() => toggleOne(m.id)}
                                 />
                               </td>
-                              <td className="whitespace-nowrap px-3 py-2 text-sm">
+                              <td className="min-w-[200px] px-3 py-2 text-sm">
                                 <button
                                   type="button"
                                   onClick={(e) => { e.stopPropagation(); setFocusedId(m.id); setSelectedMatch(m) }}
@@ -1133,7 +1133,7 @@ function RegulatoryMatchesPage({
                                 </button>{' '}
                                 <span className="font-mono text-xs text-muted">{m.clientCIF}</span>
                               </td>
-                              <td className="max-w-xs truncate px-3 py-2 text-sm" title={m.regulatoryTitle}>{m.regulatoryTitle}</td>
+                              <td className="max-w-[14rem] truncate px-3 py-2 text-sm" title={m.regulatoryTitle}>{m.regulatoryTitle}</td>
                               <td className={`whitespace-nowrap px-3 py-2 font-mono text-xs ${overdue ? 'font-bold text-accent' : ''}`}>
                                 {formatDate(m.deadline)}
                                 {overdue && <span className="font-sans"> · Vencida</span>}
