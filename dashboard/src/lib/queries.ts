@@ -127,7 +127,9 @@ const PRIORITY_RANK: Record<string, number> = { alta: 0, media: 1, baja: 2, info
 
 // Demo / no-DB mode: mutations live in process memory so /g and the queue
 // (and any reload) see the same state until the server restarts.
-const demoSnoozed = new Map<string, string>()
+// Stored on globalThis: route handlers and pages get separate module copies.
+const demoSnoozeGlobal = globalThis as unknown as { __boeDemoSnoozed?: Map<string, string> }
+const demoSnoozed = (demoSnoozeGlobal.__boeDemoSnoozed ??= new Map<string, string>())
 
 function demoUpdate(ids: string[], apply: (m: (typeof CLIENT_MATCHES)[number]) => void): number {
   let n = 0

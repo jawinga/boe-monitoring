@@ -145,7 +145,7 @@ export const REGULATORY_ITEMS: RegulatoryItem[] = [
   },
 ]
 
-export const CLIENT_MATCHES: ClientMatch[] = [
+const SEED_CLIENT_MATCHES: ClientMatch[] = [
   {
     id: 'm1',
     clientName: 'Talleres García S.L.',
@@ -207,3 +207,9 @@ export const CLIENT_MATCHES: ClientMatch[] = [
     status: 'pendiente',
   },
 ]
+
+// Demo state is mutated by PATCH /api/matches and read by server-rendered pages.
+// Next bundles route handlers and pages separately (each gets its own copy of this
+// module), so the mutable array lives on globalThis to be shared between them.
+const demoGlobal = globalThis as unknown as { __boeDemoClientMatches?: ClientMatch[] }
+export const CLIENT_MATCHES: ClientMatch[] = (demoGlobal.__boeDemoClientMatches ??= SEED_CLIENT_MATCHES)
