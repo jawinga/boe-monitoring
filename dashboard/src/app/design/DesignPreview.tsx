@@ -59,7 +59,7 @@ function Demo() {
     <div className="min-h-screen bg-bg pb-24 text-ink">
       <div className="mx-auto max-w-[1180px] px-4 py-10 sm:px-6">
         <PageHeader
-          kicker="Opeflux · Sistema de diseño"
+          kicker="La Mesa · Sistema de diseño"
           title="La Mesa"
           description="Papel cálido, serif en los títulos, un único rojo (el sello) para plazos y urgencia. Esta página solo existe fuera de producción."
           actions={<LinkButton href="/" variant="secondary">Volver a la app</LinkButton>}

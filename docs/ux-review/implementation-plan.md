@@ -1,4 +1,4 @@
-# Opeflux — Frontend implementation plan
+# La Mesa — Frontend implementation plan
 
 **Source:** UX review, 15 December 2026 (`ux-review.md`) + design library (`boe-design-library/`).
 **Scope:** dashboard frontend only (`dashboard/`, Next.js 14, Tailwind 4). The backend/pipeline track (LLM harness PRs) is separate and already in flight.

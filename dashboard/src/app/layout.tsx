@@ -7,7 +7,7 @@ const sans = Inter({ subsets: ['latin'], variable: '--nf-sans', display: 'swap' 
 const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--nf-mono', display: 'swap' })
 
 export const metadata = {
-  title: 'Opeflux — Monitor Normativo',
+  title: 'La Mesa — Tu mañana, en orden.',
   description: 'Monitorización de normativa BOE/BORME e impacto en cartera de clientes',
 }
 

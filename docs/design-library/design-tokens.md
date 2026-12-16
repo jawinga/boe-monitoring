@@ -1,6 +1,6 @@
 > **Superseded.** The design system is now **La Mesa**; see [design-system.md](design-system.md). This file documents the old editorial/brutalist tokens, which stay in `globals.css` only until each page is migrated.
 
-# Opeflux — Design Tokens
+# La Mesa — Design Tokens
 
 Source of truth: `dashboard/src/app/globals.css` in `jawinga/boe-monitoring`, as reviewed in
 `~/workspace/boe-ux-review/ux-review.md` (15 December 2026). Design language: **Editorial /

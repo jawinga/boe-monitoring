@@ -57,7 +57,7 @@ export default function LoginPage() {
       <Card raised className="w-full">
         <div className="mb-6">
           <p className="mb-2 font-mono text-xs tracking-wider text-muted">Acceso</p>
-          <h1 className="m-0 font-serif text-4xl font-medium leading-tight text-ink">Opeflux</h1>
+          <h1 className="m-0 font-serif text-4xl font-medium leading-tight text-ink">La Mesa</h1>
           <p className="mt-2 text-ink-2">Entra en La Mesa para ver qué cambia en el BOE y a qué clientes afecta.</p>
         </div>
 
