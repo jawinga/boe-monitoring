@@ -1,0 +1,50 @@
+{
+  "id": 9990002,
+  "sintetico": true,
+  "organo": {
+    "nivel1": "COMUNIDAD AUTÓNOMA",
+    "nivel2": "COMUNIDAD DE MADRID"
+  },
+  "codigoBDNS": "990002",
+  "fechaRecepcion": "2026-12-01",
+  "tipoConvocatoria": "Concurrencia competitiva - canónica",
+  "presupuestoTotal": 8000000,
+  "mrr": false,
+  "descripcion": "Orden por la que se convocan ayudas a la modernización del comercio minorista y la hostelería de la Comunidad de Madrid 2027",
+  "tiposBeneficiarios": [
+    {
+      "descripcion": "PYME Y PERSONAS FÍSICAS QUE DESARROLLAN ACTIVIDAD ECONÓMICA"
+    }
+  ],
+  "sectores": [
+    {
+      "descripcion": "Comercio al por menor",
+      "codigo": "47"
+    },
+    {
+      "descripcion": "Servicios de comidas y bebidas",
+      "codigo": "56"
+    }
+  ],
+  "regiones": [
+    {
+      "descripcion": "ES30 - COMUNIDAD DE MADRID"
+    }
+  ],
+  "descripcionFinalidad": "Fomento de la actividad empresarial",
+  "sePublicaDiarioOficial": true,
+  "abierto": false,
+  "fechaInicioSolicitud": "2026-12-01",
+  "fechaFinSolicitud": "2027-01-20",
+  "anuncios": [
+    {
+      "numAnuncio": 1890002,
+      "titulo": "Extracto de la Orden por la que se convocan ayudas a la modernización del comercio minorista y la hostelería de la Comunidad de Madrid 2027",
+      "texto": "<p>Primero. Beneficiarios.</p><p>Podrán ser beneficiarias las pymes y personas autónomas titulares de establecimientos comerciales minoristas o de hostelería con domicilio fiscal en la Comunidad de Madrid, que hubieran iniciado su actividad con anterioridad al 1 de enero de 2025 y se hallen al corriente de sus obligaciones con la Hacienda estatal, autonómica y con la Seguridad Social.</p><p>Segundo. Objeto.</p><p>Reformas de local, equipamiento y accesibilidad de establecimientos.</p><p>Tercero. Financiación.</p><p>El crédito total de la convocatoria es de 8.000.000 de euros.</p><p>Cuarto. Plazo.</p><p>Las solicitudes podrán presentarse hasta el 20 de enero de 2027.</p>",
+      "url": "http://www.boe.es/diario_boe/verifica.php?acc=Verificar&c=BOE-B-2026-9002",
+      "cve": "BOE-B-2026-9002",
+      "desDiarioOficial": "BOE. BOLETÍN OFICIAL DEL ESTADO",
+      "datPublicacion": "2026-12-01"
+    }
+  ]
+}

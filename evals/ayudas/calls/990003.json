@@ -1,0 +1,46 @@
+{
+  "id": 9990003,
+  "sintetico": true,
+  "organo": {
+    "nivel1": "COMUNIDAD AUTÓNOMA",
+    "nivel2": "GENERALITAT DE CATALUNYA"
+  },
+  "codigoBDNS": "990003",
+  "fechaRecepcion": "2026-12-01",
+  "tipoConvocatoria": "Concurrencia competitiva - canónica",
+  "presupuestoTotal": 5000000,
+  "mrr": false,
+  "descripcion": "Resolución por la que se convocan ayudas a la renovación de flota de transporte de mercancías por carretera en Cataluña 2027",
+  "tiposBeneficiarios": [
+    {
+      "descripcion": "PYME"
+    }
+  ],
+  "sectores": [
+    {
+      "descripcion": "Transporte terrestre y por tubería",
+      "codigo": "49"
+    }
+  ],
+  "regiones": [
+    {
+      "descripcion": "ES51 - CATALUÑA"
+    }
+  ],
+  "descripcionFinalidad": "Fomento de la actividad empresarial",
+  "sePublicaDiarioOficial": true,
+  "abierto": false,
+  "fechaInicioSolicitud": "2026-12-01",
+  "fechaFinSolicitud": "2027-02-15",
+  "anuncios": [
+    {
+      "numAnuncio": 1890003,
+      "titulo": "Extracto de la Resolución por la que se convocan ayudas a la renovación de flota de transporte de mercancías por carretera en Cataluña 2027",
+      "texto": "<p>Primero. Beneficiarios.</p><p>Pymes y personas autónomas titulares de autorización de transporte público de mercancías por carretera con domicilio en Cataluña.</p><p>Segundo. Régimen de ayudas.</p><p>Las ayudas se conceden conforme al Reglamento (UE) 2023/2831 de minimis. El importe total de ayudas de minimis recibidas por la empresa en cualquier período de tres ejercicios fiscales, incluida la que se conceda, no podrá superar los 100.000 euros.</p><p>Tercero. Cuantía.</p><p>La ayuda máxima por beneficiario será de 15.000 euros por vehículo renovado.</p><p>Cuarto. Plazo.</p><p>El plazo de presentación finalizará el 15 de febrero de 2027.</p>",
+      "url": "http://www.boe.es/diario_boe/verifica.php?acc=Verificar&c=BOE-B-2026-9003",
+      "cve": "BOE-B-2026-9003",
+      "desDiarioOficial": "BOE. BOLETÍN OFICIAL DEL ESTADO",
+      "datPublicacion": "2026-12-01"
+    }
+  ]
+}

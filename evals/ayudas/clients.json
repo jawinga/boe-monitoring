@@ -1,0 +1,213 @@
+[
+  {
+    "id": "c01",
+    "name": "Carmen Ruiz Lara (fontanería)",
+    "cif": "X9900001A",
+    "cnae_codes": [
+      "4322"
+    ],
+    "tax_regime": "simplificado",
+    "entity_type": "autonomo",
+    "provincia": "Madrid",
+    "comunidad": "Comunidad de Madrid",
+    "num_employees": 0,
+    "metadata": {
+      "facturacion_anual": 48000,
+      "fecha_constitucion": "2025-01-15",
+      "tamano_pyme": "micro",
+      "de_minimis_usado_eur": 8000,
+      "al_corriente_aeat_ss": true
+    }
+  },
+  {
+    "id": "c02",
+    "name": "Desarrollos Plaza SL (software)",
+    "cif": "B99000002",
+    "cnae_codes": [
+      "6201"
+    ],
+    "tax_regime": "general",
+    "entity_type": "SL",
+    "provincia": "Madrid",
+    "comunidad": "Comunidad de Madrid",
+    "num_employees": 6,
+    "metadata": {
+      "facturacion_anual": 620000,
+      "fecha_constitucion": "2019-05-20",
+      "tamano_pyme": "micro",
+      "de_minimis_usado_eur": 22000,
+      "al_corriente_aeat_ss": true
+    }
+  },
+  {
+    "id": "c03",
+    "name": "Conservas del Turia SL (alimentación)",
+    "cif": "B99000003",
+    "cnae_codes": [
+      "1089"
+    ],
+    "tax_regime": "general",
+    "entity_type": "SL",
+    "provincia": "Valencia",
+    "comunidad": "Comunidad Valenciana",
+    "num_employees": 120,
+    "metadata": {
+      "facturacion_anual": 18000000,
+      "fecha_constitucion": "2008-02-11",
+      "tamano_pyme": "mediana",
+      "de_minimis_usado_eur": 250000,
+      "al_corriente_aeat_ss": true
+    }
+  },
+  {
+    "id": "c04",
+    "name": "Logística Meridiano SA",
+    "cif": "A99000004",
+    "cnae_codes": [
+      "5229"
+    ],
+    "tax_regime": "general",
+    "entity_type": "SA",
+    "provincia": "Madrid",
+    "comunidad": "Comunidad de Madrid",
+    "num_employees": 800,
+    "metadata": {
+      "facturacion_anual": 95000000,
+      "fecha_constitucion": "1994-09-01",
+      "tamano_pyme": "grande",
+      "de_minimis_usado_eur": 0,
+      "al_corriente_aeat_ss": true
+    }
+  },
+  {
+    "id": "c05",
+    "name": "Asociación Cultural La Giralda",
+    "cif": "G99000005",
+    "cnae_codes": [
+      "9499"
+    ],
+    "tax_regime": null,
+    "entity_type": "asociacion",
+    "provincia": "Sevilla",
+    "comunidad": "Andalucía",
+    "num_employees": 4,
+    "metadata": {
+      "facturacion_anual": 85000,
+      "fecha_constitucion": "2010-06-30",
+      "al_corriente_aeat_ss": true
+    }
+  },
+  {
+    "id": "c06",
+    "name": "Taberna Los Nogales SL (restaurante)",
+    "cif": "B99000006",
+    "cnae_codes": [
+      "5610"
+    ],
+    "tax_regime": "general",
+    "entity_type": "SL",
+    "provincia": "Madrid",
+    "comunidad": "Comunidad de Madrid",
+    "num_employees": 9,
+    "metadata": {
+      "facturacion_anual": 540000,
+      "fecha_constitucion": "2023-09-01",
+      "tamano_pyme": "micro",
+      "de_minimis_usado_eur": 190000,
+      "al_corriente_aeat_ss": false
+    }
+  },
+  {
+    "id": "c07",
+    "name": "Transports Vallès SL",
+    "cif": "B99000007",
+    "cnae_codes": [
+      "4941"
+    ],
+    "tax_regime": "general",
+    "entity_type": "SL",
+    "provincia": "Barcelona",
+    "comunidad": "Cataluña",
+    "num_employees": 14,
+    "metadata": {
+      "facturacion_anual": 1900000,
+      "fecha_constitucion": "2015-03-12",
+      "tamano_pyme": "pequena",
+      "de_minimis_usado_eur": 40000,
+      "al_corriente_aeat_ss": true
+    }
+  },
+  {
+    "id": "c08",
+    "name": "Hortofrutícola Poniente SL (agro)",
+    "cif": "B99000008",
+    "cnae_codes": [
+      "0113"
+    ],
+    "tax_regime": "general",
+    "entity_type": "SL",
+    "provincia": "Almería",
+    "comunidad": "Andalucía",
+    "num_employees": 22,
+    "metadata": {
+      "facturacion_anual": 2400000,
+      "fecha_constitucion": "2012-10-05",
+      "tamano_pyme": "pequena",
+      "de_minimis_usado_eur": 15000,
+      "al_corriente_aeat_ss": true
+    }
+  },
+  {
+    "id": "c09",
+    "name": "Nubilo Labs SL (startup)",
+    "cif": "B99000009",
+    "cnae_codes": [
+      "6201"
+    ],
+    "tax_regime": "general",
+    "entity_type": "SL",
+    "provincia": "Barcelona",
+    "comunidad": "Cataluña",
+    "num_employees": 3,
+    "metadata": {
+      "facturacion_anual": 150000,
+      "fecha_constitucion": "2025-06-15",
+      "tamano_pyme": "micro",
+      "al_corriente_aeat_ss": true
+    }
+  },
+  {
+    "id": "c10",
+    "name": "Comercial Ebro SL (comercio) [datos incompletos]",
+    "cif": "B99000010",
+    "cnae_codes": [
+      "4711"
+    ],
+    "tax_regime": "general",
+    "entity_type": "SL",
+    "provincia": "Zaragoza",
+    "comunidad": "Aragón",
+    "num_employees": 5,
+    "metadata": {}
+  },
+  {
+    "id": "c11",
+    "name": "Moda Chamberí (autónomo, comercio)",
+    "cif": "X9900011B",
+    "cnae_codes": [
+      "4771"
+    ],
+    "tax_regime": "simplificado",
+    "entity_type": "autonomo",
+    "provincia": "Madrid",
+    "comunidad": "Comunidad de Madrid",
+    "num_employees": 2,
+    "metadata": {
+      "facturacion_anual": 210000,
+      "fecha_constitucion": "2021-04-01",
+      "tamano_pyme": "micro",
+      "de_minimis_usado_eur": 5000,
+      "al_corriente_aeat_ss": true
+    }
+  }
+]

@@ -1,0 +1,46 @@
+{
+  "id": 9990004,
+  "sintetico": true,
+  "organo": {
+    "nivel1": "COMUNIDAD AUTÓNOMA",
+    "nivel2": "JUNTA DE ANDALUCÍA"
+  },
+  "codigoBDNS": "990004",
+  "fechaRecepcion": "2026-12-01",
+  "tipoConvocatoria": "Concurrencia competitiva - canónica",
+  "presupuestoTotal": 12000000,
+  "mrr": false,
+  "descripcion": "Orden por la que se convocan ayudas a la modernización de explotaciones agrarias de Andalucía 2027",
+  "tiposBeneficiarios": [
+    {
+      "descripcion": "PYME Y PERSONAS FÍSICAS QUE DESARROLLAN ACTIVIDAD ECONÓMICA"
+    }
+  ],
+  "sectores": [
+    {
+      "descripcion": "Agricultura, ganadería, caza y servicios relacionados",
+      "codigo": "01"
+    }
+  ],
+  "regiones": [
+    {
+      "descripcion": "ES61 - ANDALUCÍA"
+    }
+  ],
+  "descripcionFinalidad": "Fomento de la actividad empresarial",
+  "sePublicaDiarioOficial": true,
+  "abierto": false,
+  "fechaInicioSolicitud": "2026-12-01",
+  "fechaFinSolicitud": "2027-01-31",
+  "anuncios": [
+    {
+      "numAnuncio": 1890004,
+      "titulo": "Extracto de la Orden por la que se convocan ayudas a la modernización de explotaciones agrarias de Andalucía 2027",
+      "texto": "<p>Primero. Beneficiarios.</p><p>Titulares de explotaciones agrarias con sede en Andalucía, sean pymes o personas físicas que desarrollan actividad económica.</p><p>Segundo. Objeto.</p><p>Inversiones en riego eficiente, maquinaria y digitalización de la explotación.</p><p>Tercero. Régimen.</p><p>Ayuda de minimis en el sector agrario: el importe acumulado de minimis, incluida la ayuda concedida, no podrá superar los 50.000 euros en tres ejercicios fiscales. La ayuda máxima por beneficiario será de 20.000 euros.</p><p>Cuarto. Plazo.</p><p>Las solicitudes finalizarán el 31 de enero de 2027.</p>",
+      "url": "http://www.boe.es/diario_boe/verifica.php?acc=Verificar&c=BOE-B-2026-9004",
+      "cve": "BOE-B-2026-9004",
+      "desDiarioOficial": "BOE. BOLETÍN OFICIAL DEL ESTADO",
+      "datPublicacion": "2026-12-01"
+    }
+  ]
+}

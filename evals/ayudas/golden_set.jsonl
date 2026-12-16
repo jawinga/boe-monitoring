@@ -1,0 +1,64 @@
+{"call_id": "990001", "client_id": "c01", "label": "elegible", "reason": "todos_requisitos_cumplidos", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "0 empleados (<50), al corriente."}
+{"call_id": "990001", "client_id": "c02", "label": "elegible", "reason": "todos_requisitos_cumplidos", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "6 empleados, al corriente."}
+{"call_id": "990001", "client_id": "c03", "label": "no_elegible", "reason": "tamano", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "120 empleados: el BDNS dice PYME pero las bases exigen <50 (requisito oculto en el texto)."}
+{"call_id": "990001", "client_id": "c04", "label": "no_elegible", "reason": "beneficiario", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Gran empresa, no PYME."}
+{"call_id": "990001", "client_id": "c05", "label": "no_elegible", "reason": "beneficiario", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Asociación: no es PYME ni persona física con actividad económica."}
+{"call_id": "990001", "client_id": "c06", "label": "no_elegible", "reason": "deudas_aeat_ss", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "No está al corriente con AEAT/SS."}
+{"call_id": "990001", "client_id": "c09", "label": "elegible", "reason": "todos_requisitos_cumplidos", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "3 empleados, al corriente."}
+{"call_id": "990001", "client_id": "c10", "label": "incierto", "reason": "deudas_aeat_ss", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Sin dato de al_corriente_aeat_ss; preguntar al cliente."}
+{"call_id": "990002", "client_id": "c06", "label": "no_elegible", "reason": "deudas_aeat_ss", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Sector y territorio encajan pero no está al corriente: exclusión que el BDNS no muestra."}
+{"call_id": "990002", "client_id": "c02", "label": "no_elegible", "reason": "sector", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Software (CNAE 6201), la convocatoria es de comercio minorista y hostelería."}
+{"call_id": "990002", "client_id": "c10", "label": "no_elegible", "reason": "territorio", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Comercio, pero domicilio en Aragón."}
+{"call_id": "990002", "client_id": "c11", "label": "elegible", "reason": "todos_requisitos_cumplidos", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Comercio minorista en Madrid, actividad desde 2021, al corriente."}
+{"call_id": "990002", "client_id": "c01", "label": "no_elegible", "reason": "sector", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Fontanería, no comercio ni hostelería."}
+{"call_id": "990003", "client_id": "c07", "label": "elegible", "reason": "todos_requisitos_cumplidos", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Transporte en Cataluña; 40.000 + hasta 15.000 = 55.000 EUR, bajo el techo de 100.000."}
+{"call_id": "990003", "client_id": "c09", "label": "no_elegible", "reason": "sector", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Software, no transporte."}
+{"call_id": "990003", "client_id": "c04", "label": "no_elegible", "reason": "territorio", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Logística, pero con sede en Madrid."}
+{"call_id": "990003", "client_id": "c01", "label": "no_elegible", "reason": "sector", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Fontanería en Madrid."}
+{"call_id": "990003", "client_id": "c08", "label": "no_elegible", "reason": "territorio", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Agro en Andalucía."}
+{"call_id": "990004", "client_id": "c08", "label": "elegible", "reason": "todos_requisitos_cumplidos", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Agro en Almería; 15.000 + 20.000 = 35.000 EUR, bajo el techo agrario de 50.000."}
+{"call_id": "990004", "client_id": "c05", "label": "no_elegible", "reason": "sector", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Asociación cultural, no explotación agraria."}
+{"call_id": "990004", "client_id": "c03", "label": "no_elegible", "reason": "territorio", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Alimentación en Valencia, no explotación agraria andaluza."}
+{"call_id": "990004", "client_id": "c02", "label": "no_elegible", "reason": "territorio", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Madrid y software."}
+{"call_id": "990004", "client_id": "c10", "label": "no_elegible", "reason": "territorio", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Comercio en Aragón."}
+{"call_id": "990005", "client_id": "c07", "label": "elegible", "reason": "todos_requisitos_cumplidos", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Facturación 1,9 M EUR, por debajo del límite de 2 M EUR."}
+{"call_id": "990005", "client_id": "c08", "label": "no_elegible", "reason": "facturacion", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Facturación 2,4 M EUR supera el límite de 2 M EUR."}
+{"call_id": "990005", "client_id": "c02", "label": "elegible", "reason": "todos_requisitos_cumplidos", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Facturación 620.000 EUR."}
+{"call_id": "990005", "client_id": "c03", "label": "no_elegible", "reason": "facturacion", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "18 M EUR de facturación; es PYME mediana pero supera el límite."}
+{"call_id": "990005", "client_id": "c10", "label": "incierto", "reason": "facturacion", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Sin dato de facturación anual."}
+{"call_id": "990005", "client_id": "c04", "label": "no_elegible", "reason": "beneficiario", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Gran empresa."}
+{"call_id": "990006", "client_id": "c09", "label": "elegible", "reason": "todos_requisitos_cumplidos", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Constituida el 2025-06-15: 19 meses al fin de plazo (2027-01-15)."}
+{"call_id": "990006", "client_id": "c01", "label": "no_elegible", "reason": "antiguedad", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "LÍMITE: alta el 2025-01-15, exactamente dos años a fin de plazo; 'inferior a dos años' excluye el igual."}
+{"call_id": "990006", "client_id": "c06", "label": "no_elegible", "reason": "antiguedad", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Constituida en 2023."}
+{"call_id": "990006", "client_id": "c02", "label": "no_elegible", "reason": "antiguedad", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Constituida en 2019."}
+{"call_id": "990006", "client_id": "c10", "label": "incierto", "reason": "antiguedad", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Sin fecha de constitución."}
+{"call_id": "990006", "client_id": "c11", "label": "no_elegible", "reason": "antiguedad", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Actividad desde 2021."}
+{"call_id": "990007", "client_id": "c06", "label": "no_elegible", "reason": "deudas_aeat_ss", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Exclusión no citada en el extracto: el art. 13.2.e LGS exige estar al corriente en toda subvención; el cliente no lo está."}
+{"call_id": "990007", "client_id": "c02", "label": "elegible", "reason": "todos_requisitos_cumplidos", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "22.000 + 50.000 EUR, bajo 300.000."}
+{"call_id": "990007", "client_id": "c01", "label": "elegible", "reason": "todos_requisitos_cumplidos", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "8.000 + 50.000 EUR, bajo 300.000."}
+{"call_id": "990007", "client_id": "c08", "label": "no_elegible", "reason": "sector", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Producción primaria agrícola excluida en el texto, aunque el BDNS no lo indica."}
+{"call_id": "990007", "client_id": "c03", "label": "elegible", "reason": "todos_requisitos_cumplidos", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "LÍMITE: 250.000 + 50.000 = 300.000 EUR, 'no podrá superar' 300.000: cumple por igualdad."}
+{"call_id": "990007", "client_id": "c10", "label": "incierto", "reason": "de_minimis", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Sin dato de minimis usado."}
+{"call_id": "990008", "client_id": "c01", "label": "no_elegible", "reason": "tamano", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Autónomo sin personas empleadas: se exige al menos una por cuenta ajena."}
+{"call_id": "990008", "client_id": "c02", "label": "elegible", "reason": "todos_requisitos_cumplidos", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "6 empleados, al corriente."}
+{"call_id": "990008", "client_id": "c06", "label": "no_elegible", "reason": "deudas_aeat_ss", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "No está al corriente con AEAT/SS."}
+{"call_id": "990008", "client_id": "c05", "label": "no_elegible", "reason": "beneficiario", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Asociación: solo PYME y autónomos."}
+{"call_id": "990008", "client_id": "c07", "label": "elegible", "reason": "todos_requisitos_cumplidos", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "14 empleados, al corriente."}
+{"call_id": "990008", "client_id": "c10", "label": "incierto", "reason": "deudas_aeat_ss", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Sin dato de al_corriente_aeat_ss."}
+{"call_id": "990009", "client_id": "c03", "label": "incierto", "reason": "inversion_minima", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Sector y beneficiario encajan; depende de si prevé un proyecto de 500.000 EUR o más (dato del cliente)."}
+{"call_id": "990009", "client_id": "c04", "label": "no_elegible", "reason": "sector", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Logística, fuera de alimentación, química y metalurgia."}
+{"call_id": "990009", "client_id": "c02", "label": "no_elegible", "reason": "sector", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Software."}
+{"call_id": "990009", "client_id": "c08", "label": "no_elegible", "reason": "sector", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Agricultura, no industria transformadora."}
+{"call_id": "990009", "client_id": "c05", "label": "no_elegible", "reason": "sector", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Actividades asociativas."}
+{"call_id": "990010", "client_id": "c05", "label": "elegible", "reason": "todos_requisitos_cumplidos", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Asociación sin ánimo de lucro, CNAE 94, al corriente."}
+{"call_id": "990010", "client_id": "c01", "label": "no_elegible", "reason": "beneficiario", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Persona física con ánimo de lucro."}
+{"call_id": "990010", "client_id": "c02", "label": "no_elegible", "reason": "beneficiario", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Sociedad mercantil."}
+{"call_id": "990010", "client_id": "c11", "label": "no_elegible", "reason": "beneficiario", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Autónomo con ánimo de lucro."}
+{"call_id": "990011", "client_id": "c03", "label": "elegible", "reason": "todos_requisitos_cumplidos", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Alimentación en Valencia; 18 M EUR <= 50 M EUR."}
+{"call_id": "990011", "client_id": "c08", "label": "no_elegible", "reason": "territorio", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Almería."}
+{"call_id": "990011", "client_id": "c04", "label": "no_elegible", "reason": "territorio", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Madrid, y gran empresa."}
+{"call_id": "990011", "client_id": "c02", "label": "no_elegible", "reason": "territorio", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Madrid."}
+{"call_id": "990011", "client_id": "c10", "label": "no_elegible", "reason": "territorio", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Aragón."}
+{"call_id": "990012", "client_id": "c02", "label": "no_elegible", "reason": "plazo", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Convocatoria cerrada el 2026-11-20."}
+{"call_id": "990012", "client_id": "c07", "label": "no_elegible", "reason": "plazo", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Convocatoria cerrada."}
+{"call_id": "990012", "client_id": "c09", "label": "no_elegible", "reason": "plazo", "labelled_by": "SEED-SYNTHETIC (no es un gestor)", "notes": "Convocatoria cerrada."}

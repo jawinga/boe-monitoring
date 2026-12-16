@@ -1,0 +1,41 @@
+{
+  "id": 9990001,
+  "sintetico": true,
+  "organo": {
+    "nivel1": "ESTADO",
+    "nivel2": "MINISTERIO PARA LA TRANSFORMACIÓN DIGITAL"
+  },
+  "codigoBDNS": "990001",
+  "fechaRecepcion": "2026-11-20",
+  "tipoConvocatoria": "Concurrencia competitiva - canónica",
+  "presupuestoTotal": 40000000,
+  "mrr": false,
+  "descripcion": "Resolución por la que se convoca el programa nacional de digitalización para pymes y autónomos 2027",
+  "tiposBeneficiarios": [
+    {
+      "descripcion": "PYME Y PERSONAS FÍSICAS QUE DESARROLLAN ACTIVIDAD ECONÓMICA"
+    }
+  ],
+  "sectores": [],
+  "regiones": [
+    {
+      "descripcion": "ES - ESPAÑA "
+    }
+  ],
+  "descripcionFinalidad": "Fomento de la actividad empresarial",
+  "sePublicaDiarioOficial": true,
+  "abierto": false,
+  "fechaInicioSolicitud": "2026-11-20",
+  "fechaFinSolicitud": "2027-03-31",
+  "anuncios": [
+    {
+      "numAnuncio": 1890001,
+      "titulo": "Extracto de la Resolución por la que se convoca el programa nacional de digitalización para pymes y autónomos 2027",
+      "texto": "<p>Primero. Beneficiarios.</p><p>Podrán ser beneficiarias las pequeñas y medianas empresas y las personas físicas que desarrollen actividad económica, siempre que tengan menos de 50 personas empleadas y se hallen al corriente de sus obligaciones tributarias y con la Seguridad Social.</p><p>Segundo. Objeto.</p><p>Las ayudas financiarán la adopción de soluciones digitales: comercio electrónico, gestión de clientes y ciberseguridad básica.</p><p>Tercero. Financiación.</p><p>La cuantía total máxima de la convocatoria asciende a 40.000.000 de euros. La ayuda máxima por beneficiario será de 12.000 euros.</p><p>Cuarto. Plazo de presentación de solicitudes.</p><p>El plazo de presentación de solicitudes finalizará el 31 de marzo de 2027.</p>",
+      "url": "http://www.boe.es/diario_boe/verifica.php?acc=Verificar&c=BOE-B-2026-9001",
+      "cve": "BOE-B-2026-9001",
+      "desDiarioOficial": "BOE. BOLETÍN OFICIAL DEL ESTADO",
+      "datPublicacion": "2026-11-20"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "codigo_bdns": "990008",
+  "model": "hand-written (synthetic seed)",
+  "complete": true,
+  "requirements": [
+    {
+      "key": "plantilla_min",
+      "kind": "tamano",
+      "label": "Al menos una persona trabajadora por cuenta ajena",
+      "quote": "tengan al menos una persona trabajadora por cuenta ajena",
+      "min_value": 1,
+      "max_value": null,
+      "unit": "empleados",
+      "needs_client_field": "num_employees"
+    },
+    {
+      "key": "deudas_aeat_ss",
+      "kind": "deudas_aeat_ss",
+      "label": "Al corriente con AEAT y Seguridad Social",
+      "quote": "se hallen al corriente de sus obligaciones tributarias y con la Seguridad Social",
+      "min_value": null,
+      "max_value": null,
+      "unit": null,
+      "needs_client_field": "al_corriente_aeat_ss"
+    }
+  ]
+}

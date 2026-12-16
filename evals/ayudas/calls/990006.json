@@ -1,0 +1,41 @@
+{
+  "id": 9990006,
+  "sintetico": true,
+  "organo": {
+    "nivel1": "ESTADO",
+    "nivel2": "MINISTERIO DE INDUSTRIA, COMERCIO Y TURISMO"
+  },
+  "codigoBDNS": "990006",
+  "fechaRecepcion": "2026-11-30",
+  "tipoConvocatoria": "Concurrencia competitiva - canónica",
+  "presupuestoTotal": 15000000,
+  "mrr": false,
+  "descripcion": "Resolución por la que se convocan ayudas a la creación de nuevas empresas y nuevos autónomos 2027",
+  "tiposBeneficiarios": [
+    {
+      "descripcion": "PYME Y PERSONAS FÍSICAS QUE DESARROLLAN ACTIVIDAD ECONÓMICA"
+    }
+  ],
+  "sectores": [],
+  "regiones": [
+    {
+      "descripcion": "ES - ESPAÑA "
+    }
+  ],
+  "descripcionFinalidad": "Fomento de la actividad empresarial",
+  "sePublicaDiarioOficial": true,
+  "abierto": false,
+  "fechaInicioSolicitud": "2026-11-30",
+  "fechaFinSolicitud": "2027-01-15",
+  "anuncios": [
+    {
+      "numAnuncio": 1890006,
+      "titulo": "Extracto de la Resolución por la que se convocan ayudas a la creación de nuevas empresas y nuevos autónomos 2027",
+      "texto": "<p>Primero. Beneficiarios.</p><p>Podrán ser beneficiarias las pymes y personas autónomas de nueva creación con una antigüedad inferior a dos años a la fecha de fin del plazo de solicitud.</p><p>Segundo. Objeto.</p><p>Gastos de puesta en marcha: asesoramiento, constitución y primeros equipos.</p><p>Tercero. Financiación.</p><p>El presupuesto total de la convocatoria es de 15.000.000 de euros.</p><p>Cuarto. Plazo.</p><p>El plazo de presentación finalizará el 15 de enero de 2027.</p>",
+      "url": "http://www.boe.es/diario_boe/verifica.php?acc=Verificar&c=BOE-B-2026-9006",
+      "cve": "BOE-B-2026-9006",
+      "desDiarioOficial": "BOE. BOLETÍN OFICIAL DEL ESTADO",
+      "datPublicacion": "2026-11-30"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "codigo_bdns": "990007",
+  "model": "hand-written (synthetic seed)",
+  "complete": true,
+  "requirements": [
+    {
+      "key": "de_minimis_300k",
+      "kind": "de_minimis",
+      "label": "Techo de minimis: 300.000 EUR en tres ejercicios",
+      "quote": "no podrá superar los 300.000 euros en tres ejercicios fiscales",
+      "min_value": null,
+      "max_value": 300000,
+      "unit": "EUR",
+      "needs_client_field": "de_minimis_usado_eur"
+    }
+  ],
+  "exclusions": [
+    "Quedan excluidas las empresas dedicadas a la producción primaria de productos agrícolas"
+  ],
+  "max_per_beneficiary_eur": 50000,
+  "max_per_beneficiary_quote": "La ayuda máxima por beneficiario será de 50.000 euros"
+}
