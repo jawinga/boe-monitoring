@@ -1,7 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthUser } from '@/lib/auth'
 import { fetchMatchesPage, updateMatchStatus, bulkUpdateMatches, MATCH_SORT_KEYS, type BulkMatchChange } from '@/lib/queries'
-import { isValidUUID, parseUUID, parseEnum, parseDate, parsePagination, sanitizeSearchTerm, MATCH_STATUSES, PRIORITIES, badRequest } from '@/lib/validate'
+import { sql } from '@/lib/db'
+import { isValidUUID as isUUID, parseUUID, parseEnum, parseDate, parsePagination, sanitizeSearchTerm, MATCH_STATUSES, PRIORITIES, badRequest } from '@/lib/validate'
+
+// Demo / no-DB mode uses mock ids (m1…m5) that are not UUIDs.
+const DEMO_ID_RE = /^[A-Za-z0-9_-]{1,64}$/
+function isValidUUID(value: unknown): value is string {
+  return isUUID(value) || (!sql && typeof value === 'string' && DEMO_ID_RE.test(value))
+}
 
 export async function GET(request: NextRequest) {
   const user = await getAuthUser()

@@ -125,12 +125,30 @@ export interface MatchPage {
 
 const PRIORITY_RANK: Record<string, number> = { alta: 0, media: 1, baja: 2, informativa: 3 }
 
+// Demo / no-DB mode: mutations live in process memory so /g and the queue
+// (and any reload) see the same state until the server restarts.
+// Stored on globalThis: route handlers and pages get separate module copies.
+const demoSnoozeGlobal = globalThis as unknown as { __boeDemoSnoozed?: Map<string, string> }
+const demoSnoozed = (demoSnoozeGlobal.__boeDemoSnoozed ??= new Map<string, string>())
+
+function demoUpdate(ids: string[], apply: (m: (typeof CLIENT_MATCHES)[number]) => void): number {
+  let n = 0
+  for (const m of CLIENT_MATCHES) {
+    if (ids.includes(m.id)) {
+      apply(m)
+      n++
+    }
+  }
+  return n
+}
+
 function inMemoryMatches(opts: MatchPageOptions): MatchPage {
   const today = new Date().toISOString().slice(0, 10)
   const term = opts.search?.toLowerCase()
-  const assignees = opts.assignees?.map((a) => a.trim().toLowerCase())
+  const assignees = opts.assignees?.length ? opts.assignees.map((a) => a.trim().toLowerCase()) : undefined
   const base = CLIENT_MATCHES.filter(
     (m) =>
+      !((demoSnoozed.get(m.id) ?? '') > today) &&
       (!opts.regulationId || m.regulatoryItemId === opts.regulationId) &&
       (!assignees || assignees.includes(m.assignedTo.trim().toLowerCase())) &&
       (!opts.openOnly || (m.status !== 'completada' && m.status !== 'descartada')) &&
@@ -605,7 +623,7 @@ export async function updateMatchStatus(
   gestoriaId: string,
   status: 'pendiente' | 'en_curso' | 'completada' | 'descartada',
 ): Promise<boolean> {
-  if (!sql) return false
+  if (!sql) return demoUpdate([matchId], (m) => { m.status = status }) > 0
 
   const rows = await sql`
     UPDATE matches SET
@@ -632,7 +650,14 @@ export async function bulkUpdateMatches(
   gestoriaId: string,
   change: BulkMatchChange,
 ): Promise<number> {
-  if (!sql || ids.length === 0) return 0
+  if (ids.length === 0) return 0
+  if (!sql) {
+    return demoUpdate(ids, (m) => {
+      if (change.action === 'status') m.status = change.status
+      else if (change.action === 'reassign') m.assignedTo = change.assignedTo
+      else demoSnoozed.set(m.id, change.until)
+    })
+  }
 
   const rows =
     change.action === 'status'
