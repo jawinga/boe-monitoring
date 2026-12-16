@@ -216,6 +216,7 @@ export default function ClientImportModal({
               accept=".csv,text/csv"
               onChange={(e) => handleFile(e.target.files?.[0])}
               data-autofocus
+              className="cursor-pointer py-2 file:mr-3 file:cursor-pointer file:rounded-sm file:border-0 file:bg-bg-sunken file:px-3 file:py-1 file:text-sm file:font-medium file:text-ink"
               hint={
                 <>
                   La primera fila debe tener los títulos de columna. Obligatorias: <strong>CIF</strong> y{' '}

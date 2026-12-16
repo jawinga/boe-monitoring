@@ -129,38 +129,6 @@ function CnaePicker({ value, onChange }: { value: string[]; onChange: (v: string
 
   return (
     <div className="flex flex-col gap-2">
-      {value.length > 0 && (
-        <ul className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label="Actividades seleccionadas">
-          {value.map((code) => {
-            const label = labels.get(code)
-            const unknown = entries.length > 0 && !label
-            return (
-              <li
-                key={code}
-                title={label ?? (unknown ? 'Código no incluido en CNAE-2025' : undefined)}
-                className={`inline-flex max-w-full items-center gap-2 rounded-md border py-1 pl-2 pr-1 text-sm ${
-                  unknown
-                    ? 'border-warning bg-warning-wash text-warning'
-                    : 'border-rule-strong bg-bg text-ink'
-                }`}
-              >
-                <span className="font-mono text-xs font-semibold">{code}</span>
-                {label && <span className="max-w-[16rem] truncate">{label}</span>}
-                {unknown && <span className="font-mono text-xs">Revisar</span>}
-                <button
-                  type="button"
-                  onClick={() => remove(code)}
-                  aria-label={`Quitar ${code}`}
-                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-sm text-ink-2 hover:bg-bg-sunken hover:text-ink max-sm:h-11 max-sm:w-11"
-                >
-                  <span aria-hidden="true">×</span>
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-      )}
-
       <Input
         id="cnae"
         label="Actividad (CNAE)"
@@ -211,6 +179,38 @@ function CnaePicker({ value, onChange }: { value: string[]; onChange: (v: string
               </button>
             </li>
           ))}
+        </ul>
+      )}
+
+      {value.length > 0 && (
+        <ul className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label="Actividades seleccionadas">
+          {value.map((code) => {
+            const label = labels.get(code)
+            const unknown = entries.length > 0 && !label
+            return (
+              <li
+                key={code}
+                title={label ?? (unknown ? 'Código no incluido en CNAE-2025' : undefined)}
+                className={`inline-flex max-w-full items-center gap-2 rounded-md border py-1 pl-2 pr-1 text-sm ${
+                  unknown
+                    ? 'border-warning bg-warning-wash text-warning'
+                    : 'border-rule-strong bg-bg text-ink'
+                }`}
+              >
+                <span className="font-mono text-xs font-semibold">{code}</span>
+                {label && <span className="max-w-[16rem] truncate">{label}</span>}
+                {unknown && <span className="font-mono text-xs">Revisar</span>}
+                <button
+                  type="button"
+                  onClick={() => remove(code)}
+                  aria-label={`Quitar ${code}`}
+                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-sm text-ink-2 hover:bg-bg-sunken hover:text-ink max-sm:h-11 max-sm:w-11"
+                >
+                  <span aria-hidden="true">×</span>
+                </button>
+              </li>
+            )
+          })}
         </ul>
       )}
     </div>

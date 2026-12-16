@@ -74,12 +74,6 @@ function RegulatoryCard({ item, affectedCount }: { item: RegulatoryItem; affecte
       as="article"
       kicker={item.department}
       title={item.title}
-      headerAside={
-        <div className="flex shrink-0 flex-col items-end gap-1.5">
-          <SectionBadge section={item.section} />
-          <PriorityLabel priority={item.priority} />
-        </div>
-      }
       footer={
         url ? (
           <LinkButton href={url} external variant="ghost" size="sm">
@@ -90,6 +84,10 @@ function RegulatoryCard({ item, affectedCount }: { item: RegulatoryItem; affecte
       className="flex flex-col"
     >
       <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <SectionBadge section={item.section} />
+          <PriorityLabel priority={item.priority} />
+        </div>
         <p className="m-0 font-mono text-sm">
           {item.boeRef ? (
             <a
