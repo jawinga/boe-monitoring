@@ -3,7 +3,8 @@
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import PriorityBadge from './PriorityBadge'
+import { Button, Card, LinkButton } from '@/components/ui'
+import { PriorityTag } from './TeamActions'
 import { CLIENT_MATCHES } from '@/lib/mock-data'
 
 const SAMPLE_CLIENTS = [
@@ -97,84 +98,74 @@ export default function Onboarding() {
   }
 
   const done = imported !== null
-  const stepTitle = 'font-sans text-xs uppercase tracking-widest font-bold text-text-primary'
+  const stepTitle = 'm-0 text-base font-semibold text-ink'
+  const stepTitleStyle = { fontFamily: 'var(--ds-font-sans)', fontWeight: 600, fontSize: 'var(--ds-text-base)' } as const
 
   return (
-    <section className="mb-12 border-2 border-border-heavy bg-bg-elevated p-6" aria-labelledby="onboarding-title">
-      <p className="font-mono text-xs uppercase tracking-widest text-text-secondary mb-2">Primeros pasos · 3 min</p>
-      <h2 id="onboarding-title" className="font-serif text-3xl font-bold uppercase text-text-primary mb-6">
-        Tu primer briefing matinal
-      </h2>
-
-      <ol className="flex flex-col gap-8">
+    <Card
+      kicker="Primeros pasos · 3 min"
+      title="Tu primer briefing matinal"
+      headingLevel={2}
+      className="mb-8"
+      aria-label="Primeros pasos"
+    >
+      <ol className="m-0 flex list-none flex-col gap-8 p-0">
         <li>
-          <h3 className={stepTitle}>1. Importa tus clientes {done && `· ${imported} importados ✓`}</h3>
-          <p className="mt-2 mb-3 font-sans text-sm text-text-secondary">
+          <h3 className={stepTitle} style={stepTitleStyle}>1. Importa tus clientes{done && ` · ${imported} importados ✔`}</h3>
+          <p className="mb-3 mt-1 text-sm text-ink-2">
             Sube un CSV (columnas: cif, nombre, cnae, tipo_entidad, regimen, provincia, comunidad, convenio, empleados) o carga una cartera de ejemplo.
           </p>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <input
               ref={fileRef}
               type="file"
               accept=".csv,text/csv"
               className="hidden"
+              aria-label="Archivo CSV de clientes"
               onChange={(e) => handleFile(e.target.files?.[0])}
             />
-            <button
-              onClick={() => fileRef.current?.click()}
-              disabled={busy}
-              className="font-mono text-xs uppercase font-bold bg-text-primary text-bg-elevated px-4 py-2 border border-text-primary hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer disabled:opacity-50"
-            >
+            <Button variant="primary" loading={busy} onClick={() => fileRef.current?.click()}>
               {busy ? 'Importando...' : 'Subir CSV'}
-            </button>
-            <button
-              onClick={() => importRows(SAMPLE_CLIENTS)}
-              disabled={busy}
-              className="font-mono text-xs uppercase font-bold border border-border-heavy px-4 py-2 text-text-primary hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer disabled:opacity-50"
-            >
+            </Button>
+            <Button variant="secondary" disabled={busy} onClick={() => importRows(SAMPLE_CLIENTS)}>
               Usar datos de ejemplo
-            </button>
-            <Link
-              href="/clients"
-              className="font-mono text-xs uppercase font-bold text-text-secondary px-2 py-2 hover:text-text-primary"
-            >
-              Añadir manualmente
-            </Link>
+            </Button>
+            <LinkButton variant="ghost" href="/clients">Añadir manualmente</LinkButton>
           </div>
           {error && (
-            <p role="alert" className="mt-3 font-mono text-xs text-accent-danger">{error}</p>
+            <p role="alert" className="mt-3 text-sm font-medium text-accent">{error}</p>
           )}
         </li>
 
         <li>
-          <h3 className={stepTitle}>2. Así se ve un briefing con tu cartera</h3>
-          <p className="mt-2 mb-3 font-sans text-sm text-text-secondary">Ejemplo con datos ficticios.</p>
-          <ul className="border border-border-light divide-y divide-border-light bg-bg-primary">
+          <h3 className={stepTitle} style={stepTitleStyle}>2. Así se ve un briefing con tu cartera</h3>
+          <p className="mb-3 mt-1 text-sm text-ink-2">Ejemplo con datos ficticios.</p>
+          <ul className="m-0 list-none rounded-lg border border-rule bg-bg p-0">
             {CLIENT_MATCHES.slice(0, 3).map((m) => (
-              <li key={m.id} className="p-3 flex flex-col gap-1">
-                <div className="flex items-center gap-2">
-                  <PriorityBadge priority={m.priority} />
-                  <span className="font-serif font-bold text-text-primary">{m.clientName}</span>
+              <li key={m.id} className="flex flex-col gap-1 border-t border-rule p-3 first:border-t-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <PriorityTag priority={m.priority} />
+                  <span className="font-medium text-ink">{m.clientName}</span>
                 </div>
-                <p className="font-mono text-[10px] uppercase tracking-widest text-text-secondary">{m.regulatoryTitle}</p>
-                <p className="font-sans text-sm text-text-primary">{m.requiredAction}</p>
+                <p className="m-0 font-mono text-xs text-muted">{m.regulatoryTitle}</p>
+                <p className="m-0 text-sm text-ink">{m.requiredAction}</p>
               </li>
             ))}
           </ul>
         </li>
 
         <li>
-          <h3 className={stepTitle}>3. Tu primer digest real del BOE</h3>
-          <p className="mt-2 font-sans text-sm text-text-secondary">
+          <h3 className={stepTitle} style={stepTitleStyle}>3. Tu primer digest real del BOE</h3>
+          <p className="mt-1 text-sm text-ink-2">
             {done
               ? 'Cartera lista. La próxima ingesta diaria (~7:45) cruzará el BOE con tus clientes; mientras tanto, revisa la normativa publicada.'
               : 'Cuando importes tus clientes, la próxima ingesta diaria (~7:45) cruzará el BOE con tu cartera.'}{' '}
-            <Link href="/regulatory" className="font-bold text-text-primary border-b border-text-primary">
+            <Link href="/regulatory" className="font-medium text-ink underline underline-offset-4">
               Ver normativa reciente
             </Link>
           </p>
         </li>
       </ol>
-    </section>
+    </Card>
   )
 }

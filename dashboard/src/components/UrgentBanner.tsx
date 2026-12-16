@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import type { ClientMatch } from '@/lib/mock-data'
-import PriorityBadge from './PriorityBadge'
+import { Badge, Card } from '@/components/ui'
+import { PriorityTag } from './TeamActions'
 
 function getToday(): Date {
   const now = new Date()
@@ -55,43 +56,37 @@ export default function UrgentBanner({ matches }: { matches: ClientMatch[] }) {
   const dueThisWeekItems = urgentItems.filter((i) => !i.isOverdue)
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       {overdueItems.length > 0 && (
-        <div className="border-[2px] border-accent-danger bg-accent-danger-bg p-4 relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-2 h-full bg-accent-danger"></div>
-          <div className="mb-4 flex items-center gap-3 pl-2">
-            <span className="font-mono text-xs font-bold text-accent-danger border border-accent-danger px-2 py-0.5">
-              {overdueItems.length}
-            </span>
-            <h3 className="font-serif text-xl font-bold text-accent-danger tracking-tight uppercase">
-              {overdueItems.length === 1 ? 'Acción Vencida' : 'Acciones Vencidas'}
-            </h3>
-          </div>
-          <div className="flex flex-col gap-px bg-border-light border-y border-border-light">
+        <Card
+          tone="accent"
+          headingLevel={2}
+          title={overdueItems.length === 1 ? 'Acción vencida' : 'Acciones vencidas'}
+          headerAside={<Badge tone="accent" mono>{overdueItems.length}</Badge>}
+          flush
+        >
+          <ul className="m-0 list-none p-0">
             {overdueItems.map(({ match }) => (
-              <UrgentItemRow key={match.id} match={match} variant="overdue" />
+              <UrgentItemRow key={match.id} match={match} overdue />
             ))}
-          </div>
-        </div>
+          </ul>
+        </Card>
       )}
 
       {dueThisWeekItems.length > 0 && (
-        <div className="border-[2px] border-accent-warning bg-accent-warning-bg p-4 relative overflow-hidden">
-          <div className="absolute top-0 left-0 w-2 h-full bg-accent-warning"></div>
-          <div className="mb-4 flex items-center gap-3 pl-2">
-            <span className="font-mono text-xs font-bold text-accent-warning border border-accent-warning px-2 py-0.5">
-              {dueThisWeekItems.length}
-            </span>
-            <h3 className="font-serif text-xl font-bold text-accent-warning tracking-tight uppercase">
-              {dueThisWeekItems.length === 1 ? 'Vence Esta Semana' : 'Vencen Esta Semana'}
-            </h3>
-          </div>
-          <div className="flex flex-col gap-px bg-border-light border-y border-border-light">
+        <Card
+          tone="accent"
+          headingLevel={2}
+          title={dueThisWeekItems.length === 1 ? 'Vence esta semana' : 'Vencen esta semana'}
+          headerAside={<Badge tone="accent" mono>{dueThisWeekItems.length}</Badge>}
+          flush
+        >
+          <ul className="m-0 list-none p-0">
             {dueThisWeekItems.map(({ match, daysLeft }) => (
-              <UrgentItemRow key={match.id} match={match} variant="warning" daysLeft={daysLeft} />
+              <UrgentItemRow key={match.id} match={match} daysLeft={daysLeft} />
             ))}
-          </div>
-        </div>
+          </ul>
+        </Card>
       )}
     </div>
   )
@@ -99,37 +94,34 @@ export default function UrgentBanner({ matches }: { matches: ClientMatch[] }) {
 
 function UrgentItemRow({
   match,
-  variant,
+  overdue,
   daysLeft,
 }: {
   match: ClientMatch
-  variant: 'overdue' | 'warning'
+  overdue?: boolean
   daysLeft?: number
 }) {
-  const isOverdue = variant === 'overdue'
-  
   return (
-    <Link
-      href={`/matches?match=${encodeURIComponent(match.id)}`}
-      className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-bg-elevated px-4 py-3 transition-colors hover:bg-bg-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-text-primary"
-    >
-      <div className="flex items-center gap-4">
-        <PriorityBadge priority={match.priority} />
-        <span className="font-serif font-bold text-text-primary text-xl leading-none pt-1">{match.clientName}</span>
-      </div>
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between sm:justify-end gap-3 w-full sm:w-auto">
-        <span className="text-sm font-sans text-text-secondary truncate max-w-[200px] md:max-w-[400px]">
-          {match.requiredAction}
-        </span>
-        <span className={`font-mono whitespace-nowrap text-xs uppercase ml-auto sm:ml-4 border px-2 py-1 ${isOverdue ? 'text-accent-danger font-bold border-accent-danger bg-accent-danger-bg' : 'text-text-primary border-border-heavy'}`}>
-          {match.deadline && formatDeadline(match.deadline)}
-          {daysLeft !== undefined && daysLeft >= 0 && (
-            <span className="ml-2 font-normal opacity-75 inline-block border-l border-current pl-2">
-              {daysLeft === 0 ? 'HOY' : `${daysLeft}D`}
-            </span>
-          )}
-        </span>
-      </div>
-    </Link>
+    <li className="border-t border-rule first:border-t-0">
+      <Link
+        href={`/matches?match=${encodeURIComponent(match.id)}`}
+        className="flex flex-col gap-2 px-4 py-3 transition-colors hover:bg-bg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+      >
+        <div className="flex min-w-0 items-center gap-3">
+          <PriorityTag priority={match.priority} />
+          <span className="min-w-0 text-base font-medium text-ink">{match.clientName}</span>
+        </div>
+        <div className="flex min-w-0 items-center justify-between gap-3 sm:justify-end">
+          <span className="min-w-0 truncate text-sm text-ink-2 sm:max-w-[320px]">{match.requiredAction}</span>
+          <span className="shrink-0 whitespace-nowrap font-mono text-xs font-semibold text-accent">
+            {overdue && 'Vencida · '}
+            {match.deadline && formatDeadline(match.deadline)}
+            {daysLeft !== undefined && daysLeft >= 0 && (
+              <> · {daysLeft === 0 ? 'hoy' : `${daysLeft} d`}</>
+            )}
+          </span>
+        </div>
+      </Link>
+    </li>
   )
 }
