@@ -234,7 +234,8 @@ def _fmt_eur(v: float) -> str:
 
 
 def _requirement_check(
-    r: ExtractedRequirement, client: Client, today: date, reqs: CallRequirements
+    r: ExtractedRequirement, client: Client, today: date, reqs: CallRequirements,
+    deadline: date | None = None,
 ) -> RequirementCheck:
     md = client.metadata or {}
     kw = dict(source="bases", quote=r.quote)
@@ -274,10 +275,13 @@ def _requirement_check(
             if today == t:
                 status = "desconocido"
         if r.max_value is not None:  # at most N years old
+            # Bases usually measure age at the END of the application window, so a
+            # client who is young today may be too old by then: use the later date.
+            ref = max(today, deadline) if deadline else today
             t = _add_years(fc, r.max_value)
-            if today > t:
+            if ref > t:
                 return mk("no_cumple", value=shown)
-            if today == t:
+            if ref == t:
                 status = "desconocido"
         return mk(status, value=shown)
 
@@ -287,7 +291,7 @@ def _requirement_check(
             r.min_value is not None or r.max_value is not None
         ):
             n = client.num_employees
-            if n is None:
+            if n is None or (n == 0 and not md.get("tamano_pyme")):
                 return mk("desconocido", needs="num_employees")
             return mk(_compare(float(n), r.min_value, r.max_value), value=f"{n} empleados")
         if size not in _SIZE_ORDER:
@@ -319,6 +323,22 @@ def _requirement_check(
 
 
 _DE_MINIMIS_CAP_EUR = 300_000.0
+
+
+def _general_debt_check(client: Client, requirements: CallRequirements | None) -> list[RequirementCheck]:
+    """Art. 13.2.e of the Ley General de Subvenciones: every beneficiary must be up to date
+    with AEAT and Seguridad Social, even when the extract does not say so."""
+    if requirements is not None and any(r.kind == "deudas_aeat_ss" for r in requirements.requirements):
+        return []  # the call states it explicitly; already checked
+    b = _bool((client.metadata or {}).get("al_corriente_aeat_ss"))
+    if b is None:
+        return [_chk("deudas_lgs", "deudas_aeat_ss",
+                     "Al corriente con AEAT y Seguridad Social (exigido por la Ley General de Subvenciones)",
+                     "desconocido", source="perfil", needs="al_corriente_aeat_ss")]
+    return [_chk("deudas_lgs", "deudas_aeat_ss",
+                 "Al corriente con AEAT y Seguridad Social (exigido por la Ley General de Subvenciones)",
+                 "cumple" if b else "no_cumple", source="perfil",
+                 value="al corriente" if b else "con deudas")]
 
 _TIER_RANK: dict[str, int] = {"compatible": 0, "por_verificar": 1, "descartada": 2}
 
@@ -374,9 +394,17 @@ def ayudas_filter(
         checks = base + _plazo_checks(conv, today)
         if requirements is not None:
             checks += [
-                _requirement_check(r, client, today, requirements)
+                _requirement_check(r, client, today, requirements, deadline)
                 for r in requirements.requirements
             ]
+            # Exclusions quoted from the bases cannot be evaluated by code: a human confirms.
+            checks += [
+                _chk(f"exclusion_{i + 1}", "otro",
+                     "Confirmar que no le afecta esta exclusión de las bases",
+                     "desconocido", source="bases", quote=q)
+                for i, q in enumerate(requirements.exclusions)
+            ]
+        checks += _general_debt_check(client, requirements)
 
         score = 0.0
         sector, territory, benef = base

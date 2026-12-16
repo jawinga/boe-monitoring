@@ -228,9 +228,8 @@ def test_total_budget_as_max_per_beneficiary_dropped():
     out = good_output(max_per_beneficiary_eur=12_000_000,
                       max_per_beneficiary_quote="El crédito total asignado a esta convocatoria es de 12.000.000 de euros")
     res = extract_requirements(conv(), DIGITAL, FakeLLM(out), consensus=False)
-    # The quote and number are consistent, so code cannot tell; this documents the limit:
-    # the prompt forbids it. What code does guarantee is quote+number consistency.
-    assert res.max_per_beneficiary_eur == 12_000_000
+    # Quote and number are consistent, but it is the call's total budget: the code guard drops it.
+    assert res.max_per_beneficiary_eur is None and res.max_per_beneficiary_quote is None
 
 
 def test_intensity_out_of_range_or_unquoted_dropped():
@@ -309,7 +308,8 @@ def test_second_document_bases():
     }
     res = extract_requirements(conv(), BASES, FakeLLM(out), consensus=False)
     assert res.requirements[0].needs_client_field == "facturacion_anual"
-    assert res.max_per_beneficiary_eur == 300000  # quote-consistent; prompt (not code) rules out "por proyecto"
+    # "por proyecto" is not "por beneficiario": the code guard drops it instead of showing it as the client's maximum
+    assert res.max_per_beneficiary_eur is None and res.max_per_beneficiary_quote is None
     assert res.complete is True
 
 

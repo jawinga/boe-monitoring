@@ -36,6 +36,8 @@ def _client(**kw) -> Client:
         comunidad="Comunidad de Madrid", num_employees=10,
     )
     base.update(kw)
+    # LGS art. 13: tests about other rules assume the client is up to date unless they say otherwise.
+    base["metadata"] = {"al_corriente_aeat_ss": True, **base.get("metadata", {})}
     return Client(**base)
 
 
@@ -283,7 +285,7 @@ def test_deudas_aeat_ss():
                   "deudas_aeat_ss").status == "cumple"
     m = _tier_of(_conv(), _client(metadata={"al_corriente_aeat_ss": False}), reqs)
     assert _check(m, "deudas_aeat_ss").status == "no_cumple" and m.tier == "descartada"
-    c = _check(_tier_of(_conv(), _client(), reqs), "deudas_aeat_ss")
+    c = _check(_tier_of(_conv(), _client(metadata={"al_corriente_aeat_ss": None}), reqs), "deudas_aeat_ss")
     assert c.status == "desconocido" and c.needs_client_field == "al_corriente_aeat_ss"
 
 
@@ -388,3 +390,57 @@ def test_apply_verdict_never_upgrades(start, label):
     rank = {"compatible": 0, "por_verificar": 1, "descartada": 2}
     m = _tier_of(_conv(), _client(), _reqs()).model_copy(update={"tier": start})
     assert rank[apply_verdict(m, _verdict(label)).tier] >= rank[start]
+
+
+# --- integration hardening: hidden exclusions, LGS debt rule, age at deadline, unknown headcount ---
+
+def _creq(**kw):
+    from matching.models import CallRequirements
+    return CallRequirements(codigo_bdns="X", complete=True, **kw)
+
+
+def test_exclusions_from_bases_block_compatible_tier():
+    from datetime import date
+    from matching.ayudas_filter import ayudas_filter
+    conv, client = _conv(), _client()
+    client.metadata = {"al_corriente_aeat_ss": True}
+    out = ayudas_filter(conv, [client], today=date(2026, 12, 1),
+                        requirements=_creq(exclusions=["Quedan excluidas las empresas de producción primaria agrícola"]))
+    assert out and out[0][1].tier == "por_verificar"
+    assert any(c.key == "exclusion_1" and c.status == "desconocido" and c.evidence_quote for c in out[0][1].checks)
+
+
+def test_general_debt_rule_applies_even_if_extract_is_silent():
+    from datetime import date
+    from matching.ayudas_filter import ayudas_filter
+    conv, client = _conv(), _client()
+    client.metadata = {"al_corriente_aeat_ss": False}
+    assert ayudas_filter(conv, [client], today=date(2026, 12, 1), requirements=_creq()) == []
+    client.metadata = {}
+    out = ayudas_filter(conv, [client], today=date(2026, 12, 1), requirements=_creq())
+    assert out[0][1].tier == "por_verificar"
+    assert any(c.key == "deudas_lgs" and c.needs_client_field == "al_corriente_aeat_ss" for c in out[0][1].checks)
+
+
+def test_max_age_is_measured_at_the_end_of_the_application_window():
+    from datetime import date
+    from matching.ayudas_filter import _requirement_check
+    from matching.models import ExtractedRequirement
+    conv, client = _conv(), _client()
+    client.metadata = {"fecha_constitucion": "2025-01-15"}
+    r = ExtractedRequirement(key="a", kind="antiguedad", label="l", quote="q" * 10, max_value=2, unit="anos")
+    # young today, exactly two years old on the deadline: 'inferior a dos' excludes equality
+    assert _requirement_check(r, client, date(2026, 12, 1), _creq(), deadline=date(2027, 1, 15)).status == "desconocido"
+    assert _requirement_check(r, client, date(2026, 12, 1), _creq(), deadline=date(2027, 3, 1)).status == "no_cumple"
+    assert _requirement_check(r, client, date(2026, 12, 1), _creq(), deadline=date(2026, 12, 20)).status == "cumple"
+
+
+def test_zero_employees_without_declared_size_is_unknown_not_zero():
+    from datetime import date
+    from matching.ayudas_filter import _requirement_check
+    from matching.models import ExtractedRequirement
+    conv, client = _conv(), _client()
+    client.num_employees, client.metadata = 0, {}
+    r = ExtractedRequirement(key="t", kind="tamano", label="l", quote="q" * 10, max_value=50, unit="empleados")
+    chk = _requirement_check(r, client, date(2026, 12, 1), _creq())
+    assert chk.status == "desconocido" and chk.needs_client_field == "num_employees"

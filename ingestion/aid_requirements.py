@@ -106,6 +106,18 @@ def _compact(norm: str) -> str:
     return re.sub(r"[^a-z0-9]", "", norm)
 
 
+_BUDGET_WORDS = ("credito", "presupuesto total", "dotacion", "por proyecto", "por solicitud", "por actuacion")
+
+
+def _is_budget_or_project_cap(quote: str) -> bool:
+    """A quote that really exists and contains the number can still describe the call's total
+    budget or a per-project cap. Reject it unless it explicitly says 'por beneficiario'/'por entidad'."""
+    q = normalize_text(quote)
+    if "por beneficiario" in q or "por entidad" in q or "por empresa" in q or "por solicitante" in q:
+        return False
+    return any(w in q for w in _BUDGET_WORDS)
+
+
 def verify_quote(quote: str | None, source_text: str, min_chars: int = MIN_QUOTE_CHARS) -> bool:
     """True iff `quote` occurs verbatim (modulo whitespace, accents, case,
     quote/dash style and line-break hyphenation) in `source_text`.
@@ -317,7 +329,10 @@ def _check_run(raw: dict, source: str, model: str | None) -> _Run:
     # max per beneficiary: quote must verify AND contain the number.
     if out.max_per_beneficiary_eur is not None or out.max_per_beneficiary_quote:
         v, q = out.max_per_beneficiary_eur, out.max_per_beneficiary_quote
-        if v is not None and v > 0 and verify_quote(q, source) and value_in_quote(v, q):
+        if (
+            v is not None and v > 0 and verify_quote(q, source) and value_in_quote(v, q)
+            and not _is_budget_or_project_cap(q)  # type: ignore[arg-type]
+        ):
             run.max_eur, run.max_quote = v, q.strip()  # type: ignore[union-attr]
         else:
             run.drop("max_per_beneficiary")
