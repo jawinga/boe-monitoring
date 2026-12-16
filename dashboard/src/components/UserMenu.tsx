@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { createSupabaseBrowserClient } from '@/lib/supabase/client'
+import { Button } from '@/components/ui'
 
 interface UserMenuProps {
   email: string
@@ -19,7 +20,7 @@ function getInitials(fullName: string | null, email: string): string {
     }
     return fullName.slice(0, 2).toUpperCase()
   }
-  return email.slice(0, 2).toUpperCase()
+  return email ? email.slice(0, 2).toUpperCase() : '··'
 }
 
 export default function UserMenu({ email, fullName, role, compact = false }: UserMenuProps) {
@@ -33,38 +34,42 @@ export default function UserMenu({ email, fullName, role, compact = false }: Use
   }
 
   const initials = getInitials(fullName, email)
+  const displayName = fullName ?? (email ? email.split('@')[0] : 'Cuenta')
+  const roleLabel = role === 'admin' ? 'Admin' : 'Miembro'
 
   if (compact) {
     return (
-      <button
-        onClick={handleSignOut}
-        className="flex-shrink-0 font-mono text-[10px] font-bold uppercase tracking-widest text-text-primary border-b border-text-primary hover:text-accent-danger hover:border-accent-danger transition-colors cursor-pointer"
-        title={email}
-      >
-        Salir
-      </button>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate text-sm font-medium text-ink">{displayName}</p>
+          <p className="truncate font-mono text-xs text-muted" title={email}>
+            {roleLabel} · {email}
+          </p>
+        </div>
+        <Button variant="secondary" size="sm" onClick={handleSignOut} className="shrink-0">
+          Salir
+        </Button>
+      </div>
     )
   }
 
   return (
-    <div className="flex items-center gap-4">
+    <div className="flex items-center gap-3">
       <div className="hidden text-right lg:block">
-        <p className="font-serif text-lg font-bold leading-none text-text-primary capitalize">{fullName ?? email.split('@')[0]}</p>
-        <p className="font-mono text-[10px] uppercase tracking-widest text-text-secondary mt-1">{role === 'admin' ? 'Admin' : 'Miembro'}</p>
+        <p className="text-sm font-medium leading-tight text-ink">{displayName}</p>
+        <p className="font-mono text-xs text-muted">{roleLabel}</p>
       </div>
       <div
-        className="flex h-10 w-10 items-center justify-center font-mono text-sm font-bold text-bg-primary bg-text-primary border border-border-heavy cursor-default select-none transition-transform hover:scale-105"
+        className="flex h-9 w-9 select-none items-center justify-center rounded-full bg-ink font-mono text-xs text-on-solid"
         title={email}
+        role="img"
         aria-label={`Usuario: ${fullName ?? email}`}
       >
         {initials}
       </div>
-      <button
-        onClick={handleSignOut}
-        className="font-mono text-[10px] font-bold uppercase tracking-widest text-text-primary border-b border-text-primary hover:text-accent-danger hover:border-accent-danger transition-colors cursor-pointer ml-2"
-      >
+      <Button variant="secondary" size="sm" onClick={handleSignOut}>
         Salir
-      </button>
+      </Button>
     </div>
   )
 }

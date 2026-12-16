@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import type { RegulatoryItem, Priority } from '@/lib/mock-data'
-import PriorityBadge from './PriorityBadge'
+import { Badge, Button, Card, EmptyState } from '@/components/ui'
+import { PriorityTag } from './TeamActions'
 import { boeUrl } from '@/lib/boe'
 
 function formatDate(iso: string | null): string {
@@ -12,6 +13,8 @@ function formatDate(iso: string | null): string {
 
 const HIGHLIGHT_PRIORITIES: Priority[] = ['alta', 'media']
 
+const LINK = 'rounded-sm font-medium text-ink underline underline-offset-4 hover:text-ink-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink'
+
 export default function RegulatoryHighlights({ items }: { items: RegulatoryItem[] }) {
   const [showAll, setShowAll] = useState(false)
 
@@ -19,125 +22,90 @@ export default function RegulatoryHighlights({ items }: { items: RegulatoryItem[
   const otherItems = items.filter((item) => !HIGHLIGHT_PRIORITIES.includes(item.priority))
 
   return (
-    <section>
+    <div>
       {items.length === 0 ? (
-        <div className="border border-border-heavy p-6 text-center">
-          <p className="font-mono text-xs uppercase tracking-widest text-text-secondary">No hay disposiciones normativas disponibles.</p>
-        </div>
+        <EmptyState title="No hay disposiciones disponibles">
+          Cuando se publique normativa nueva en el BOE, los titulares aparecerán aquí.
+        </EmptyState>
       ) : highlights.length === 0 ? (
-        <div className="border border-border-heavy p-6 text-center">
-          <p className="font-mono text-xs uppercase tracking-widest text-text-secondary">No hay disposiciones destacadas hoy.</p>
-        </div>
+        <EmptyState title="No hay disposiciones destacadas hoy" />
       ) : (
-        <div className="flex flex-col gap-6">
-          {highlights.map((item, index) => (
-            <article
-              key={item.id}
-              className={`pb-6 ${index !== highlights.length - 1 ? 'border-b border-border-heavy hidden sm:block' : ''}`}
-            >
-              {/* Header */}
-              <div className="mb-3 flex items-center justify-between border-b border-border-heavy pb-2">
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-xs font-bold text-text-primary px-1 border border-text-primary">
-                    {item.section}
-                  </span>
-                  <span className="font-mono text-[10px] uppercase tracking-widest text-text-secondary truncate max-w-[150px]">
-                    {item.department}
-                  </span>
-                </div>
-                <PriorityBadge priority={item.priority} />
-              </div>
+        <div className="flex flex-col gap-4">
+          {highlights.map((item) => {
+            const url = boeUrl(item.boeRef)
+            return (
+              <Card
+                key={item.id}
+                as="article"
+                kicker={`Sección ${item.section} · ${item.department}`}
+                title={item.title}
+                headingLevel={3}
+                headerAside={<PriorityTag priority={item.priority} />}
+              >
+                <p className="text-sm leading-relaxed text-ink-2">{item.aiSummary}</p>
 
-              {/* Title */}
-              <h3 className="mb-3 font-serif text-2xl font-bold leading-tight text-text-primary tracking-tight">
-                {item.title}
-              </h3>
-
-              {/* AI Summary */}
-              <div className="mb-4 text-sm font-sans text-text-secondary leading-relaxed border-l-2 border-border-heavy pl-4 italic">
-                {item.aiSummary}
-              </div>
-
-              {/* Info grid */}
-              <div className="grid grid-cols-2 gap-px bg-border-light border border-border-light text-[10px] font-mono uppercase tracking-widest">
-                <div className="bg-bg-elevated p-2">
-                  <p className="text-text-muted mb-0.5">Vigente desde</p>
-                  <p className="text-text-primary font-bold">{item.effectiveDate ? formatDate(item.effectiveDate) : 'Inmediata'}</p>
-                </div>
-                <div className="bg-bg-elevated p-2">
-                  <p className="text-text-muted mb-0.5">Plazo Max.</p>
-                  <p className={`${item.deadline ? 'text-accent-warning font-bold' : 'text-text-primary font-bold'}`}>
-                    {item.deadline ? formatDate(item.deadline) : 'Sin plazo'}
-                  </p>
-                </div>
-              </div>
-
-              {/* Info Bottom */}
-              <div className="mt-3 flex items-center justify-between">
-                <p className="font-mono text-[10px] bg-bg-elevated text-text-primary border border-border-heavy px-1">{item.boeRef}</p>
-                {boeUrl(item.boeRef) && (
-                  <a
-                    href={boeUrl(item.boeRef)!}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-mono text-[10px] uppercase tracking-widest font-bold text-text-primary border-b border-text-primary hover:text-accent-danger hover:border-accent-danger transition-colors"
-                  >
-                    Ver en BOE ↗
-                  </a>
-                )}
-                {item.affectedSectors.length > 0 && (
-                  <div className="flex gap-1 overflow-hidden ml-4 justify-end">
-                    {item.affectedSectors.slice(0, 2).map((sector) => (
-                      <span key={sector} className="font-mono text-[9px] border border-border-light px-1 text-text-secondary">
-                        CNAE {sector}
-                      </span>
-                    ))}
+                <dl className="m-0 mt-4 grid grid-cols-2 gap-3 text-sm">
+                  <div>
+                    <dt className="text-xs text-muted">Vigente desde</dt>
+                    <dd className="m-0 font-mono text-ink">{item.effectiveDate ? formatDate(item.effectiveDate) : 'Inmediata'}</dd>
                   </div>
-                )}
-              </div>
-            </article>
-          ))}
+                  <div>
+                    <dt className="text-xs text-muted">Plazo máximo</dt>
+                    <dd className={`m-0 font-mono ${item.deadline ? 'font-semibold text-accent' : 'text-ink'}`}>
+                      {item.deadline ? formatDate(item.deadline) : 'Sin plazo'}
+                    </dd>
+                  </div>
+                </dl>
+
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                  <Badge mono>{item.boeRef}</Badge>
+                  {item.affectedSectors.slice(0, 2).map((sector) => (
+                    <Badge key={sector} mono>CNAE {sector}</Badge>
+                  ))}
+                  {url && (
+                    <a href={url} target="_blank" rel="noopener noreferrer" className={`${LINK} ml-auto inline-flex min-h-11 items-center text-sm`}>
+                      Ver en el BOE <span aria-hidden="true">&nbsp;↗</span>
+                      <span className="sr-only"> (se abre en una pestaña nueva)</span>
+                    </a>
+                  )}
+                </div>
+              </Card>
+            )
+          })}
         </div>
       )}
 
-      {/* Expand toggle */}
       {otherItems.length > 0 && (
-        <div className="mt-8 border-t-[3px] border-border-heavy pt-4">
-          <button
-            onClick={() => setShowAll(!showAll)}
-            aria-expanded={showAll}
-            className="w-full font-mono text-xs font-bold uppercase tracking-widest text-text-primary border border-text-primary py-3 hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
-          >
-            {showAll
-              ? 'Ocultar resto del BOE'
-              : `Ver el resto del BOE (${otherItems.length})`}
-          </button>
+        <div className="mt-6">
+          <Button variant="secondary" block onClick={() => setShowAll(!showAll)} aria-expanded={showAll}>
+            {showAll ? 'Ocultar el resto del BOE' : `Ver el resto del BOE (${otherItems.length})`}
+          </Button>
 
           {showAll && (
-            <div className="mt-4 border border-border-heavy border-t-0 p-4 bg-bg-elevated">
-              <ul className="divide-y divide-border-light flex flex-col">
-                {otherItems.map((item) => (
-                  <li key={item.id} className="py-3 group cursor-pointer">
-                    <div className="flex justify-between items-start mb-1">
-                      <span className="font-mono text-[10px] uppercase text-text-secondary group-hover:text-text-primary">
-                        {boeUrl(item.boeRef) ? (
-                          <a href={boeUrl(item.boeRef)!} target="_blank" rel="noopener noreferrer" className="border-b border-border-light hover:border-text-primary">
-                            {item.boeRef} ↗
+            <ul className="m-0 mt-3 list-none rounded-lg border border-rule bg-surface p-0">
+              {otherItems.map((item) => {
+                const url = boeUrl(item.boeRef)
+                return (
+                  <li key={item.id} className="border-t border-rule px-4 py-3 first:border-t-0">
+                    <div className="mb-1 flex items-start justify-between gap-3">
+                      <span className="font-mono text-xs text-muted">
+                        {url ? (
+                          <a href={url} target="_blank" rel="noopener noreferrer" className={LINK}>
+                            {item.boeRef} <span aria-hidden="true">↗</span>
+                            <span className="sr-only"> (se abre en una pestaña nueva)</span>
                           </a>
                         ) : item.boeRef}
                       </span>
-                      <PriorityBadge priority={item.priority} />
+                      <PriorityTag priority={item.priority} />
                     </div>
-                    <p className="font-sans text-sm text-text-primary line-clamp-2">
-                      {item.title}
-                    </p>
+                    <p className="line-clamp-2 text-sm text-ink">{item.title}</p>
                   </li>
-                ))}
-              </ul>
-            </div>
+                )
+              })}
+            </ul>
           )}
         </div>
       )}
-    </section>
+    </div>
   )
 }

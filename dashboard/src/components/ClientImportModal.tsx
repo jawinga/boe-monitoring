@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
+import { useState } from 'react'
+import { Badge, Button, Dialog, Input } from '@/components/ui'
 
 // ─── CSV parsing ─────────────────────────────────────────────────────────────
 
@@ -105,16 +106,11 @@ export default function ClientImportModal({
   onClose: () => void
   onImported: () => void
 }) {
-  const dialogRef = useRef<HTMLDialogElement>(null)
   const [rows, setRows] = useState<ImportRow[] | null>(null)
   const [fileName, setFileName] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [result, setResult] = useState<{ created: number; skipped: number } | null>(null)
-
-  useEffect(() => {
-    dialogRef.current?.showModal()
-  }, [])
 
   const valid = rows?.filter((r) => !r.error) ?? []
   const invalid = rows?.filter((r) => r.error) ?? []
@@ -169,146 +165,110 @@ export default function ClientImportModal({
   }
 
   return (
-    <dialog
-      ref={dialogRef}
-      onClick={(e) => { if (e.target === dialogRef.current) onClose() }}
+    <Dialog
+      open
       onClose={onClose}
-      className="fixed inset-0 z-50 m-0 h-full w-full max-h-full max-w-full bg-transparent p-0"
+      wide
+      title="Importar clientes desde CSV"
+      description="Suba su cartera de una vez. Revisará los datos antes de importar."
+      footer={
+        result ? (
+          <Button variant="primary" onClick={onImported}>
+            Ver mi cartera
+          </Button>
+        ) : (
+          <>
+            <Button variant="ghost" onClick={onClose}>
+              Cancelar
+            </Button>
+            <Button variant="primary" onClick={handleConfirm} loading={saving} disabled={valid.length === 0}>
+              {saving ? 'Importando…' : `Importar ${valid.length} ${valid.length === 1 ? 'cliente' : 'clientes'}`}
+            </Button>
+          </>
+        )
+      }
     >
-      <div className="flex h-full w-full items-center justify-center p-4 bg-bg-dark/80 backdrop-blur-sm">
-        <div
-          className="w-full max-w-3xl overflow-hidden border-[3px] border-border-heavy bg-bg-primary shadow-[12px_12px_0_0_rgba(10,10,10,1)]"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="flex items-center justify-between px-6 py-4 border-b-2 border-border-heavy bg-bg-elevated">
-            <h2 className="font-serif text-2xl font-bold uppercase tracking-tight text-text-primary">
-              Importar clientes desde CSV
-            </h2>
-            <button
-              onClick={onClose}
-              className="font-mono text-sm uppercase tracking-widest text-text-primary border border-border-heavy hover:bg-text-primary hover:text-bg-elevated transition-colors px-2 py-1"
-              aria-label="Cerrar"
-            >
-              [X]
-            </button>
+      <div className="flex flex-col gap-5">
+        {error && (
+          <div role="alert" className="rounded-md border border-accent bg-accent-wash p-3 text-sm font-semibold text-accent">
+            <span aria-hidden="true">✖ </span>Error: {error}
           </div>
+        )}
 
-          <div className="px-6 py-5 space-y-5 max-h-[70vh] overflow-y-auto">
-            {error && (
-              <div className="p-3 font-mono text-xs font-bold text-accent-danger border border-accent-danger bg-accent-danger-bg uppercase">
-                ERROR: {error}
-              </div>
+        {result ? (
+          <div className="rounded-lg border border-rule bg-success-wash p-6 text-center text-success" role="status">
+            <p className="m-0 font-serif text-2xl">
+              <span aria-hidden="true">✔ </span>
+              {result.created} {result.created === 1 ? 'cliente importado' : 'clientes importados'}
+            </p>
+            {result.skipped > 0 && (
+              <p className="m-0 mt-2 text-sm">
+                {result.skipped} ya estaban en su cartera (mismo CIF) y se han omitido.
+              </p>
             )}
+          </div>
+        ) : (
+          <>
+            <Input
+              id="csv-file"
+              label="Archivo CSV"
+              type="file"
+              accept=".csv,text/csv"
+              onChange={(e) => handleFile(e.target.files?.[0])}
+              data-autofocus
+              className="cursor-pointer py-2 file:mr-3 file:cursor-pointer file:rounded-sm file:border-0 file:bg-bg-sunken file:px-3 file:py-1 file:text-sm file:font-medium file:text-ink"
+              hint={
+                <>
+                  La primera fila debe tener los títulos de columna. Obligatorias: <strong>CIF</strong> y{' '}
+                  <strong>Nombre</strong>. Opcionales: CNAE (varios separados por coma), Provincia, CCAA, Tipo,
+                  Régimen, Convenio, Empleados. Valen comas o punto y coma como separador.
+                </>
+              }
+            />
 
-            {result ? (
-              <div className="border border-border-heavy bg-bg-elevated p-6 text-center">
-                <p className="font-serif text-2xl font-bold uppercase text-text-primary">
-                  {result.created} {result.created === 1 ? 'cliente importado' : 'clientes importados'}
+            {rows && (
+              <div>
+                <p className="m-0 mb-2 flex flex-wrap items-center gap-2 text-sm text-ink-2">
+                  <span className="font-mono text-xs">{fileName}</span>
+                  <Badge tone="success">✔ {valid.length} listos para importar</Badge>
+                  {invalid.length > 0 && <Badge tone="warning">{invalid.length} con errores (se omitirán)</Badge>}
                 </p>
-                {result.skipped > 0 && (
-                  <p className="mt-2 font-sans text-sm text-text-secondary">
-                    {result.skipped} ya estaban en su cartera (mismo CIF) y se han omitido.
+                <div className="max-h-72 overflow-auto rounded-md border border-rule bg-surface">
+                  <table className="w-full min-w-[34rem] border-collapse text-left text-sm">
+                    <caption className="sr-only">Vista previa de las filas del archivo</caption>
+                    <thead className="sticky top-0 bg-bg-sunken text-ink-2">
+                      <tr>
+                        {['Fila', 'CIF', 'Nombre', 'CNAE', 'Provincia', 'Estado'].map((h) => (
+                          <th key={h} scope="col" className="p-2 font-mono text-xs font-semibold tracking-wider">{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.slice(0, 200).map((r) => (
+                        <tr key={r.line} className="border-t border-rule">
+                          <td className="p-2 font-mono text-xs">{r.line}</td>
+                          <td className="p-2 font-mono text-xs">{r.cif}</td>
+                          <td className="p-2">{r.name}</td>
+                          <td className="p-2 font-mono text-xs">{r.cnaeCodes.join(', ')}</td>
+                          <td className="p-2">{r.provincia ?? '—'}</td>
+                          <td className={`p-2 font-semibold ${r.error ? 'text-accent' : 'text-success'}`}>
+                            {r.error ? `✖ ${r.error}` : '✔ OK'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {rows.length > 200 && (
+                  <p className="m-0 mt-2 text-xs text-muted">
+                    Se muestran las primeras 200 filas de {rows.length}.
                   </p>
                 )}
               </div>
-            ) : (
-              <>
-                <div>
-                  <label
-                    htmlFor="csv-file"
-                    className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1"
-                  >
-                    Archivo CSV
-                  </label>
-                  <input
-                    id="csv-file"
-                    type="file"
-                    accept=".csv,text/csv"
-                    onChange={(e) => handleFile(e.target.files?.[0])}
-                    className="w-full bg-bg-elevated border border-border-light p-2 font-mono text-sm text-text-primary cursor-pointer"
-                  />
-                  <p className="mt-2 font-sans text-xs text-text-secondary leading-relaxed">
-                    La primera fila debe tener los títulos de columna. Obligatorias: <strong>CIF</strong> y{' '}
-                    <strong>Nombre</strong>. Opcionales: CNAE (varios separados por coma), Provincia, CCAA, Tipo,
-                    Régimen, Convenio, Empleados. Valen comas o punto y coma como separador.
-                  </p>
-                </div>
-
-                {rows && (
-                  <div>
-                    <p className="mb-2 font-mono text-[10px] uppercase tracking-widest text-text-secondary">
-                      {fileName} · {valid.length} listos para importar
-                      {invalid.length > 0 && ` · ${invalid.length} con errores (se omitirán)`}
-                    </p>
-                    <div className="max-h-72 overflow-auto border border-border-heavy">
-                      <table className="w-full text-left font-sans text-xs">
-                        <thead className="sticky top-0 bg-bg-elevated font-mono text-[10px] uppercase tracking-widest text-text-secondary">
-                          <tr>
-                            <th className="p-2">Fila</th>
-                            <th className="p-2">CIF</th>
-                            <th className="p-2">Nombre</th>
-                            <th className="p-2">CNAE</th>
-                            <th className="p-2">Provincia</th>
-                            <th className="p-2">Estado</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {rows.slice(0, 200).map((r) => (
-                            <tr key={r.line} className="border-t border-border-light">
-                              <td className="p-2 font-mono">{r.line}</td>
-                              <td className="p-2 font-mono">{r.cif}</td>
-                              <td className="p-2">{r.name}</td>
-                              <td className="p-2 font-mono">{r.cnaeCodes.join(', ')}</td>
-                              <td className="p-2">{r.provincia ?? '—'}</td>
-                              <td className={`p-2 font-bold ${r.error ? 'text-accent-danger' : 'text-text-primary'}`}>
-                                {r.error ?? 'OK'}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                    {rows.length > 200 && (
-                      <p className="mt-2 font-sans text-xs text-text-secondary">
-                        Se muestran las primeras 200 filas de {rows.length}.
-                      </p>
-                    )}
-                  </div>
-                )}
-              </>
             )}
-          </div>
-
-          <div className="flex items-center justify-end gap-4 px-6 py-4 border-t-2 border-border-heavy bg-bg-elevated">
-            {result ? (
-              <button
-                onClick={onImported}
-                className="bg-text-primary text-bg-elevated font-mono text-xs font-bold uppercase tracking-widest px-6 py-3 border border-text-primary hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer"
-              >
-                Ver mi cartera
-              </button>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="font-mono text-xs uppercase tracking-widest font-bold text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  onClick={handleConfirm}
-                  disabled={saving || valid.length === 0}
-                  className="bg-text-primary text-bg-elevated font-mono text-xs font-bold uppercase tracking-widest px-6 py-3 border border-text-primary hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer disabled:opacity-50"
-                >
-                  {saving ? 'IMPORTANDO...' : `IMPORTAR ${valid.length} CLIENTES`}
-                </button>
-              </>
-            )}
-          </div>
-        </div>
+          </>
+        )}
       </div>
-    </dialog>
+    </Dialog>
   )
 }

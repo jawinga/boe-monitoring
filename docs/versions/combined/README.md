@@ -1,8 +1,6 @@
-# G + D combined
+# La Mesa (`/g`)
 
 - `/g` — La Mesa (morning front door): one letter per open match, approve / "no aplica" / later.
-- `/d/matches` — Midnight Ops dense queue behind it (sortable, keyboard-first). Each open row's detail links back to `/g?match=<id>`.
-- Shared nav (Resumen, La Mesa, Acciones, Normativa, Clientes), user chip, and loading/error states in both rooms.
-- State: both views write via `PATCH /api/matches`. Approve → `completada`, no aplica → `descartada`, later → `en_curso` (if pendiente). In demo (no DB) mode changes are held in server memory (`queries.ts`) so both views agree until restart.
-- Fix: empty `assignees` list means "no filter" in `inMemoryMatches` (/matches showed 0 items in demo mode).
-- `/g` keeps its paper / Fraunces / red-sello identity; `/d` keeps near-black + violet.
+- Shared nav (Resumen, La Mesa, Acciones, Normativa, Clientes) and user chip.
+- State: approve → `completada`, no aplica → `descartada`, later → `en_curso` (if pendiente) via `PATCH /api/matches`. In demo (no DB) mode changes are held in server memory (`queries.ts`).
+- The former `/d` (Midnight Ops) variant was retired; the main app pages (`/matches`, `/regulatory`, `/clients`) use the La Mesa design system.

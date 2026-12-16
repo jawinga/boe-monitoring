@@ -160,3 +160,5 @@ Steps: 1) swap classes per the table; 2) replace bespoke controls with `ui/` com
 3. Use `PageHeader` for the title, `Card` for blocks, `Button`/`LinkButton` for actions.
 4. Mount `ToastProvider` once if you need toasts.
 5. Check `/design` for the right component before writing a new one.
+
+Status: the migration is complete. The legacy `--color-bg-*`, `--color-text-*`, `--color-accent-*` and `--color-border-*` variables were removed from `globals.css`, and the `/d` (Midnight Ops) variant was deleted. New code must use only the `--ds-*` tokens and the utilities in section 2.

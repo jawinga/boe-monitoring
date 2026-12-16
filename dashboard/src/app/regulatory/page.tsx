@@ -2,36 +2,38 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
-import Link from 'next/link'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
-import PriorityBadge from '@/components/PriorityBadge'
+import { Badge, Button, Card, Chip, EmptyState, Input, LinkButton, PageHeader, Skeleton, type Tone } from '@/components/ui'
 import { boeUrl } from '@/lib/boe'
-import type { RegulatoryItem } from '@/lib/mock-data'
+import type { Priority, RegulatoryItem } from '@/lib/mock-data'
 
-// ─── Section styles ──────────────────────────────────────────────────────────
-
-const SECTION_STYLES: Record<string, string> = {
-  I:   'border-text-primary font-bold text-text-primary bg-text-primary text-bg-elevated',
-  II:  'border-border-heavy text-text-primary bg-bg-primary',
-  III: 'border-border-light text-text-secondary bg-transparent',
-}
+// ─── Section + priority badges ───────────────────────────────────────────────
 
 const SECTION_LABELS: Record<string, string> = {
-  I:   'Disposiciones generales',
-  II:  'Autoridades y personal',
+  I: 'Disposiciones generales',
+  II: 'Autoridades y personal',
   III: 'Otras disposiciones',
 }
 
 function SectionBadge({ section }: { section: string }) {
-  const s = SECTION_STYLES[section] ?? SECTION_STYLES['III']
   return (
-    <span
-      className={`inline-flex items-center text-[10px] font-mono tracking-widest px-2 py-0.5 border ${s}`}
-    >
-      SR.{section}
-    </span>
+    <Badge tone={section === 'I' ? 'info' : 'neutral'} mono title={SECTION_LABELS[section]}>
+      Sección {section}
+    </Badge>
   )
+}
+
+const PRIORITY_META: Record<Priority, { label: string; tone: Tone }> = {
+  alta: { label: 'Alta', tone: 'accent' },
+  media: { label: 'Media', tone: 'warning' },
+  baja: { label: 'Baja', tone: 'neutral' },
+  informativa: { label: 'Informativa', tone: 'neutral' },
+}
+
+function PriorityLabel({ priority }: { priority: Priority }) {
+  const m = PRIORITY_META[priority]
+  return <Badge tone={m.tone}>Prioridad {m.label.toLowerCase()}</Badge>
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -45,95 +47,97 @@ function toISODate(date: Date): string {
   return date.toISOString().slice(0, 10)
 }
 
+/** Whole days from today to an ISO date (negative = already passed). */
+function daysUntil(iso: string): number {
+  const today = new Date()
+  today.setHours(12, 0, 0, 0)
+  return Math.round((new Date(iso.slice(0, 10) + 'T12:00:00').getTime() - today.getTime()) / 86_400_000)
+}
+
+function Meta({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="mb-1 font-mono text-xs tracking-wider text-muted">{label}</dt>
+      <dd className="m-0 text-sm text-ink">{children}</dd>
+    </div>
+  )
+}
+
 // ─── Regulatory card ─────────────────────────────────────────────────────────
 
 function RegulatoryCard({ item, affectedCount }: { item: RegulatoryItem; affectedCount: number }) {
+  const url = boeUrl(item.boeRef)
+  const left = item.deadline ? daysUntil(item.deadline) : null
+  const urgent = left !== null && left <= 7
   return (
-    <div className="border-[2px] border-border-heavy bg-bg-elevated transition-transform hover:-translate-y-1 relative shadow-[6px_6px_0_0_rgba(10,10,10,1)]">
-      <div className="p-6">
-        {/* Header row */}
-        <div className="mb-4 flex flex-wrap items-center gap-3">
+    <Card
+      as="article"
+      kicker={item.department}
+      title={item.title}
+      footer={
+        url ? (
+          <LinkButton href={url} external variant="ghost" size="sm">
+            Ver en BOE
+          </LinkButton>
+        ) : undefined
+      }
+      className="flex flex-col"
+    >
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center gap-2">
           <SectionBadge section={item.section} />
+          <PriorityLabel priority={item.priority} />
+        </div>
+        <p className="m-0 font-mono text-sm">
           {item.boeRef ? (
             <a
               href={`https://www.boe.es/diario_boe/txt.php?id=${encodeURIComponent(item.boeRef)}`}
               target="_blank"
               rel="noopener noreferrer"
               title="Ver en boe.es"
-              className="font-mono text-sm font-bold border-b-2 border-border-light hover:border-text-primary transition-colors"
+              className="text-ink underline decoration-rule-strong underline-offset-4 hover:decoration-ink"
             >
               {item.boeRef} ↗
+              <span className="sr-only"> (se abre en una pestaña nueva)</span>
             </a>
           ) : (
-            <span className="font-mono text-sm font-bold border-b-2 border-border-light">—</span>
+            <span className="text-muted">—</span>
           )}
-          <span className="ml-auto">
-            <PriorityBadge priority={item.priority} />
-          </span>
-        </div>
-
-        {/* Department & Title */}
-        <p className="mb-2 text-[10px] font-mono font-bold uppercase tracking-widest text-text-secondary">
-          {item.department}
         </p>
-        <h3 className="mb-4 font-serif text-2xl font-bold leading-tight text-text-primary tracking-tight">
-          {item.title}
-        </h3>
 
-        {/* AI Summary */}
         {item.aiSummary && (
-          <p className="mb-6 font-sans text-sm text-text-secondary leading-relaxed border-l-[3px] border-text-primary pl-4 bg-bg-primary p-3">
-            {item.aiSummary}
-          </p>
+          <p className="m-0 rounded-md bg-bg-sunken p-3 text-sm leading-relaxed text-ink-2">{item.aiSummary}</p>
         )}
 
-        {/* Affected clients */}
-        <div className="font-mono text-[10px] uppercase font-bold tracking-widest">
+        <div>
           {affectedCount > 0 ? (
-            <Link
-              href={`/matches?regulation=${encodeURIComponent(item.id)}`}
-              className="inline-block border border-text-primary bg-text-primary text-bg-elevated px-3 py-1.5 hover:bg-bg-elevated hover:text-text-primary transition-colors"
-            >
+            <LinkButton href={`/matches?regulation=${encodeURIComponent(item.id)}`} variant="secondary" size="sm">
               {affectedCount} {affectedCount === 1 ? 'cliente afectado' : 'clientes afectados'} →
-            </Link>
+            </LinkButton>
           ) : (
-            <span className="text-text-muted">0 clientes afectados</span>
+            <span className="text-sm text-muted">0 clientes afectados</span>
           )}
         </div>
-      </div>
 
-      {/* Meta footer */}
-      <div className="grid grid-cols-2 md:grid-cols-4 border-t-2 border-border-heavy bg-bg-primary divide-x divide-y md:divide-y-0 divide-border-light text-[10px] font-mono uppercase tracking-widest">
-         <div className="p-3">
-            <p className="text-text-muted mb-1 font-bold">Publicado</p>
-            <p className="text-text-primary">{formatDate(item.publicationDate)}</p>
-         </div>
-         <div className="p-3">
-            <p className="text-text-muted mb-1 font-bold">Vigente</p>
-            <p className="text-text-primary">{formatDate(item.effectiveDate)}</p>
-         </div>
-         <div className="p-3">
-            <p className="text-text-muted mb-1 font-bold">Plazo Max</p>
-            <p className={item.deadline ? 'text-accent-warning font-bold' : 'text-text-primary'}>{formatDate(item.deadline)}</p>
-         </div>
-         <div className="p-3">
-            <p className="text-text-muted mb-1 font-bold">Afección</p>
-            <p className="text-text-primary truncate">
-               {item.affectedSectors.length > 0 ? `CNAE x${item.affectedSectors.length}` : 'Universal'}
-            </p>
-         </div>
+        <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-rule pt-4 sm:grid-cols-4">
+          <Meta label="Publicado">{formatDate(item.publicationDate)}</Meta>
+          <Meta label="Vigente">{formatDate(item.effectiveDate)}</Meta>
+          <Meta label="Plazo máximo">
+            {item.deadline ? (
+              <span className={urgent ? 'font-semibold text-accent' : undefined}>
+                {formatDate(item.deadline)}
+                {urgent && <span className="block text-xs">{left! < 0 ? 'Plazo vencido' : left === 0 ? 'Vence hoy' : 'Menos de 7 días'}</span>}
+              </span>
+            ) : (
+              '—'
+            )}
+          </Meta>
+          <Meta label="Afección">
+            {item.affectedSectors.length > 0 ? `CNAE x${item.affectedSectors.length}` : 'Universal'}
+          </Meta>
+        </dl>
       </div>
-      {boeUrl(item.boeRef) && (
-        <a
-          href={boeUrl(item.boeRef)!}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="block border-t-2 border-border-heavy p-3 font-mono text-[10px] font-bold uppercase tracking-widest text-text-primary hover:bg-text-primary hover:text-bg-elevated transition-colors"
-        >
-          Ver en BOE ↗
-        </a>
-      )}
-    </div>
+    </Card>
   )
 }
 
@@ -233,179 +237,144 @@ export default function RegulatoryPage() {
   })
 
   return (
-    <main id="main-content" className="min-h-screen border-t-[8px] border-border-heavy bg-bg-primary">
+    <main id="main-content" className="min-h-screen bg-bg text-ink">
       <Navbar user={navUser} />
 
-      <div className="mx-auto max-w-[1200px] px-6 py-12">
-        {/* Header */}
-        <header className="mb-10 flex flex-col md:flex-row md:items-end justify-between border-b-2 border-border-heavy pb-6 gap-6">
-          <div>
-            <p className="font-mono text-xs uppercase tracking-widest text-text-secondary mb-3">
-              Edición Diaria · BOE
-            </p>
-            <h1 className="font-serif text-5xl font-bold tracking-tight text-text-primary uppercase">
-              Archivo Normativo
-            </h1>
-          </div>
-          <div className="flex items-center gap-4 border-l border-border-light pl-4 font-mono text-[10px] uppercase tracking-widest">
-            <div className="text-right">
-              <p className="text-text-secondary mb-1">Impactos</p>
-              <p className="font-bold text-text-primary">{items.length} {items.length === 1 ? 'disposición' : 'disposiciones'}</p>
-            </div>
-          </div>
-        </header>
+      <div className="mx-auto max-w-[1180px] px-4 py-8 sm:px-6 sm:py-12">
+        <PageHeader
+          kicker="Edición diaria · BOE"
+          title="Archivo normativo"
+          description={
+            <span aria-live="polite">
+              {loading || error
+                ? 'Disposiciones del día seleccionado'
+                : `${items.length} ${items.length === 1 ? 'disposición' : 'disposiciones'} · ${displayDate}`}
+            </span>
+          }
+        />
 
-        {/* Filter Controls Row */}
-        <div className="mb-10 p-5 border border-border-heavy bg-bg-elevated flex flex-col lg:flex-row justify-between gap-6">
-           {/* Search */}
-           <div className="font-mono text-sm w-full lg:w-1/4">
-              <input
-                type="text"
-                placeholder="BUSCAR [TÍTULO, REF, DEPTO...]"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-full border-b-2 border-border-heavy bg-transparent py-2 placeholder-text-muted text-text-primary outline-none focus:border-text-primary transition-colors uppercase"
-              />
-           </div>
-
-           {/* Date Control */}
-           <div className="flex items-center gap-4 w-full lg:w-auto">
-              <button
-                onClick={() => shiftDate(-1)}
-                aria-label="Día anterior"
-                className="font-mono text-[9px] font-bold p-2 border border-border-heavy hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
-              >
-                 [-]
-              </button>
-              <input
+        {/* Filters */}
+        <Card as="section" aria-label="Filtros" className="mb-8">
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+            <Input
+              label="Buscar"
+              type="search"
+              placeholder="Título, referencia, departamento…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <div className="flex flex-wrap items-end gap-2">
+              <Button onClick={() => shiftDate(-1)} aria-label="Día anterior">←</Button>
+              <Input
+                label="Fecha"
                 type="date"
                 value={selectedDate}
                 onChange={(e) => setSelectedDate(e.target.value)}
                 max={toISODate(new Date())}
-                aria-label="Fecha"
-                className="font-mono text-sm bg-transparent border-b-2 border-border-heavy outline-none focus:border-text-primary uppercase"
               />
-              <span className="hidden md:inline font-mono text-[10px] uppercase tracking-widest text-text-secondary" aria-live="polite">
-                {displayDate}
-              </span>
-              <button
-                onClick={() => shiftDate(1)}
-                disabled={isToday}
-                aria-label="Día siguiente"
-                className="font-mono text-[9px] font-bold p-2 border border-border-heavy hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-text-primary"
-              >
-                 [+]
-              </button>
+              <Button onClick={() => shiftDate(1)} disabled={isToday} aria-label="Día siguiente">→</Button>
               {!isToday && (
-                <button
-                  onClick={() => setSelectedDate(toISODate(new Date()))}
-                  className="ml-2 font-mono text-[10px] uppercase font-bold tracking-widest text-text-primary border-b border-text-primary hover:text-accent-danger hover:border-accent-danger transition-colors cursor-pointer"
-                >
-                  HOY
-                </button>
+                <Button variant="ghost" onClick={() => setSelectedDate(toISODate(new Date()))}>
+                  Hoy
+                </Button>
               )}
-           </div>
+            </div>
+          </div>
 
-           {/* Filters */}
-           <div className="flex flex-col md:flex-row gap-6 w-full lg:w-auto lg:justify-end">
-              <div className="flex flex-col gap-2">
-                 <span className="font-mono text-[9px] uppercase tracking-widest text-text-secondary font-bold">SECCIÓN BOE</span>
-                 <div className="flex flex-wrap gap-2">
-                    <button onClick={() => setSectionFilter('all')} className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${sectionFilter === 'all' ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}>Todas</button>
-                    {(['I', 'II', 'III'] as const).map((s) => (
-                      <button key={s} onClick={() => setSectionFilter(s)} className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${sectionFilter === s ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}>{s}</button>
-                    ))}
-                 </div>
-              </div>
+          <div className="mt-5 grid gap-5 border-t border-rule pt-5 md:grid-cols-3">
+            <ChipGroup label="Sección BOE">
+              <Chip pressed={sectionFilter === 'all'} onClick={() => setSectionFilter('all')}>Todas</Chip>
+              {(['I', 'II', 'III'] as const).map((s) => (
+                <Chip key={s} pressed={sectionFilter === s} onClick={() => setSectionFilter(s)} title={SECTION_LABELS[s]}>
+                  {s}
+                </Chip>
+              ))}
+            </ChipGroup>
 
-              <div className="flex flex-col gap-2">
-                 <span className="font-mono text-[9px] uppercase tracking-widest text-text-secondary font-bold">TIPO</span>
-                 <div className="flex flex-wrap gap-2">
-                    <button
-                      onClick={() => setSubvencionesOnly((v) => !v)}
-                      aria-pressed={subvencionesOnly}
-                      className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors cursor-pointer ${subvencionesOnly ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}
-                    >
-                      Subvenciones
-                    </button>
-                 </div>
-              </div>
+            <ChipGroup label="Tipo">
+              <Chip pressed={subvencionesOnly} onClick={() => setSubvencionesOnly((v) => !v)}>
+                Subvenciones
+              </Chip>
+            </ChipGroup>
 
-              <div className="flex flex-col gap-2">
-                 <span className="font-mono text-[9px] uppercase tracking-widest text-text-secondary font-bold">ALERTA/PRIORIDAD</span>
-                 <div className="flex flex-wrap gap-2">
-                    <button onClick={() => setPriorityFilter('all')} className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${priorityFilter === 'all' ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}>Todas</button>
-                    {([
-                      { value: 'alta' as const, label: 'Alta' },
-                      { value: 'media' as const, label: 'Media' },
-                      { value: 'baja' as const, label: 'Baja' },
-                      { value: 'informativa' as const, label: 'Informativa' },
-                    ]).map(({ value, label }) => (
-                      <button key={value} onClick={() => setPriorityFilter(value)} className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${priorityFilter === value ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}>{label}</button>
-                    ))}
-                 </div>
-              </div>
-           </div>
-        </div>
+            <ChipGroup label="Prioridad">
+              <Chip pressed={priorityFilter === 'all'} onClick={() => setPriorityFilter('all')}>Todas</Chip>
+              {(['alta', 'media', 'baja', 'informativa'] as const).map((p) => (
+                <Chip key={p} pressed={priorityFilter === p} onClick={() => setPriorityFilter(p)}>
+                  {PRIORITY_META[p].label}
+                </Chip>
+              ))}
+            </ChipGroup>
+          </div>
+        </Card>
 
-        {/* Content Box */}
+        {/* Content */}
         {loading ? (
-          <div className="flex items-center justify-center py-32 font-mono text-sm uppercase tracking-widest animate-pulse border border-dashed border-border-heavy">
-            Recuperando Archivo y Analizando Texto...
+          <div role="status">
+            <span className="sr-only">Recuperando archivo y analizando texto…</span>
+            <div className="grid gap-5 md:grid-cols-2" aria-hidden="true">
+              {[1, 2, 3, 4].map((i) => (
+                <Card key={i}>
+                  <div className="flex flex-col gap-3">
+                    <Skeleton width="30%" height={12} />
+                    <Skeleton width="85%" height={22} />
+                    <Skeleton width="100%" height={56} />
+                    <Skeleton width="45%" height={14} />
+                  </div>
+                </Card>
+              ))}
+            </div>
           </div>
         ) : error ? (
-          <div role="alert" className="border border-accent-danger bg-accent-danger-bg p-16 text-center">
-            <p className="font-mono text-xs uppercase tracking-widest text-accent-danger font-bold mb-4">
-              No se han podido cargar las disposiciones.
-            </p>
-            <button
-              onClick={() => loadItems(selectedDate)}
-              className="font-mono text-[10px] uppercase font-bold px-4 py-2 border border-accent-danger text-accent-danger hover:bg-accent-danger hover:text-bg-elevated transition-colors cursor-pointer"
+          <div role="alert">
+            <EmptyState
+              icon="!"
+              title="No se han podido cargar las disposiciones."
+              action={<Button variant="primary" onClick={() => loadItems(selectedDate)}>Reintentar</Button>}
             >
-              Reintentar
-            </button>
+              No hemos podido leer los datos de esta fecha, así que no mostramos ninguna lista parcial. Inténtalo de nuevo en unos segundos.
+            </EmptyState>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="border border-border-heavy p-16 text-center bg-bg-elevated">
-            <p className="font-mono text-xs uppercase tracking-widest text-text-secondary font-bold mb-2">
-              {items.length === 0 ? 'NO HAY DISPOSICIONES PARA ESTA FECHA' : 'SIN RESULTADOS · AJUSTE LOS PARÁMETROS'}
-            </p>
-            <p className="font-sans text-sm text-text-secondary mb-4">
-              {items.length === 0
-                ? 'El BOE no publica domingos ni festivos. Pruebe con otra fecha.'
-                : 'Pruebe con otro término de búsqueda o amplíe los filtros de sección y prioridad.'}
-            </p>
-            {items.length > 0 && (
-              <button
-                onClick={() => { setSearch(''); setSectionFilter('all'); setPriorityFilter('all') }}
-                className="font-mono text-[10px] uppercase font-bold px-4 py-2 border border-text-primary hover:bg-text-primary hover:text-bg-elevated transition-colors cursor-pointer"
-              >
-                Limpiar filtros
-              </button>
-            )}
-          </div>
+          <EmptyState
+            title={items.length === 0 ? 'No hay disposiciones para esta fecha' : 'Sin resultados con estos filtros'}
+            action={
+              items.length > 0 ? (
+                <Button onClick={() => { setSearch(''); setSectionFilter('all'); setPriorityFilter('all'); setSubvencionesOnly(false) }}>
+                  Limpiar filtros
+                </Button>
+              ) : undefined
+            }
+          >
+            {items.length === 0
+              ? 'El BOE no publica domingos ni festivos. Prueba con otra fecha.'
+              : 'Prueba con otro término de búsqueda o amplía los filtros de sección y prioridad.'}
+          </EmptyState>
         ) : (
-          <div className="grid gap-6 md:grid-cols-2">
+          <div className="grid gap-5 md:grid-cols-2">
             {filtered.slice(0, visible).map((item) => (
               <RegulatoryCard key={item.id} item={item} affectedCount={affectedByItem[item.id] ?? 0} />
             ))}
           </div>
         )}
         {!loading && filtered.length > visible && (
-          <div className="mt-8 flex flex-col items-center gap-3 font-mono text-[10px] uppercase font-bold tracking-widest">
-            <span className="text-text-secondary">Mostrando {visible} de {filtered.length}</span>
-            <button
-              onClick={() => setVisible((v) => v + PAGE_SIZE)}
-              className="border-2 border-border-heavy px-4 py-2 bg-bg-elevated cursor-pointer hover:bg-bg-secondary"
-            >
-              Cargar más
-            </button>
+          <div className="mt-8 flex flex-col items-center gap-3">
+            <span className="font-mono text-xs tracking-wider text-muted">Mostrando {visible} de {filtered.length}</span>
+            <Button onClick={() => setVisible((v) => v + PAGE_SIZE)}>Cargar más</Button>
           </div>
         )}
-
       </div>
 
       <Footer />
     </main>
+  )
+}
+
+function ChipGroup({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-col gap-2">
+      <span className="font-mono text-xs tracking-wider text-muted">{label}</span>
+      <div className="flex flex-wrap gap-2">{children}</div>
+    </div>
   )
 }

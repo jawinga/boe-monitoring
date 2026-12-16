@@ -251,10 +251,20 @@ function monthsApart(fromISO: string, toISO: string): number {
   return (ty - fy) * 12 + (tm - fm)
 }
 
+/** ISO date (YYYY-MM-DD) that is `n` months after `fromISO`, clamped to the month's last day. */
+function addMonthsISO(fromISO: string, n: number): string {
+  const [y, m, d] = fromISO.split('-').map(Number)
+  const total = y * 12 + (m - 1) + n
+  const ty = Math.floor(total / 12)
+  const tm = (total % 12) + 1
+  const last = new Date(Date.UTC(ty, tm, 0)).getUTCDate()
+  return `${ty}-${String(tm).padStart(2, '0')}-${String(Math.min(d, last)).padStart(2, '0')}`
+}
+
 /**
- * Buckets by calendar month: "Este mes" is only deadlines inside the current
- * calendar month (after the next 7 days), "Próximos 3 meses" the following
- * three calendar months.
+ * "Este mes" is only deadlines inside the current calendar month (after the
+ * next 7 days). "Próximos 3 meses" is what follows, up to the same day three
+ * months from today (rolling, so on 16 Dec it ends on 16 Mar, not 31 Mar).
  */
 export function bucketOf(
   daysLeft: number | null,
@@ -264,10 +274,9 @@ export function bucketOf(
   if (daysLeft === null) return 'sin_plazo'
   if (daysLeft < 0) return 'vencido'
   if (daysLeft <= 7) return 'semana'
-  const m = deadline ? monthsApart(today, deadline) : daysLeft <= 31 ? 0 : daysLeft <= 92 ? 1 : 4
-  if (m <= 0) return 'mes'
-  if (m <= 3) return 'trimestre'
-  return 'despues'
+  if (!deadline) return daysLeft <= 31 ? 'mes' : daysLeft <= 92 ? 'trimestre' : 'despues'
+  if (monthsApart(today, deadline) <= 0) return 'mes'
+  return deadline <= addMonthsISO(today, 3) ? 'trimestre' : 'despues'
 }
 
 // ---------------------------------------------------------------------------

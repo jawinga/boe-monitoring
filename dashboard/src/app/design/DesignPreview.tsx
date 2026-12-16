@@ -93,17 +93,17 @@ function Demo() {
             <Card title="Radios y sombras" kicker="Suaves, sin sombras de bloque">
               <div className="flex flex-wrap gap-4">
                 {[['sm 6', '--ds-radius-sm'], ['md 10', '--ds-radius-md'], ['lg 14', '--ds-radius-lg'], ['pill', '--ds-radius-pill']].map(([n, t]) => (
-                  <div key={t} className="grid h-16 w-20 place-items-center border border-rule-strong bg-bg-sunken font-mono text-xs text-ink-2" style={{ borderRadius: `var(${t})` }}>{n}</div>
+                  <div key={t} className="grid h-16 w-20 place-items-center font-mono text-xs" style={{ borderRadius: `var(${t})`, background: 'var(--ds-bg-sunken)', border: '1px solid var(--ds-rule-strong)', color: 'var(--ds-ink-2)' }}>{n}</div>
                 ))}
               </div>
               <div className="mt-5 flex flex-wrap gap-4">
                 {[['sm', '--ds-shadow-sm'], ['md', '--ds-shadow-md'], ['lg', '--ds-shadow-lg']].map(([n, t]) => (
-                  <div key={t} className="grid h-16 w-24 place-items-center rounded-lg border border-rule bg-surface font-mono text-xs text-ink-2" style={{ boxShadow: `var(${t})` }}>shadow {n}</div>
+                  <div key={t} className="grid h-16 w-24 place-items-center font-mono text-xs" style={{ boxShadow: `var(${t})`, borderRadius: 'var(--ds-radius-lg)', background: 'var(--ds-surface)', border: '1px solid var(--ds-rule)', color: 'var(--ds-ink-2)' }}>shadow {n}</div>
                 ))}
               </div>
               <div className="mt-5 flex items-end gap-1" aria-label="Escala de espacio 4/8">
                 {[1, 2, 3, 4, 5, 6, 7].map((n) => (
-                  <div key={n} className="bg-ink-2" style={{ width: `var(--ds-space-${n})`, height: `var(--ds-space-${n})` }} title={`space-${n}`} />
+                  <div key={n} style={{ width: `var(--ds-space-${n})`, height: `var(--ds-space-${n})`, background: 'var(--ds-bg-sunken)', border: '1px solid var(--ds-rule-strong)', borderRadius: 2 }} title={`space-${n}`} />
                 ))}
               </div>
             </Card>
@@ -204,7 +204,7 @@ function Demo() {
         <Section id="cards" title="Tarjetas, cifras y cabeceras">
           <div className="grid gap-5 md:grid-cols-3">
             <Card kicker="Esta semana" title="Resumen">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(7.5rem, 1fr))' }}>
                 <Stat value="12" label="Cartas listas" />
                 <Stat value="3" label="Vencen pronto" tone="accent" />
                 <Stat value="28" label="Hechas" tone="success" hint="este mes" />

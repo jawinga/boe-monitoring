@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
+import { Button, Card, Input, Select } from '@/components/ui'
 import { createSupabaseBrowserClient } from '@/lib/supabase/client'
 import { createUserProfile } from './actions'
 
@@ -36,9 +38,9 @@ export default function RegisterPage() {
   }, [])
 
   const passwordRules = [
-    { test: (p: string) => p.length >= 8, label: 'LONG: > 8 CHARS' },
-    { test: (p: string) => /[A-Z]/.test(p), label: 'UPPERCASE_CHAR' },
-    { test: (p: string) => /[0-9]/.test(p), label: 'NUMERAL_VAL' },
+    { test: (p: string) => p.length >= 8, label: 'Al menos 8 caracteres' },
+    { test: (p: string) => /[A-Z]/.test(p), label: 'Una letra mayúscula' },
+    { test: (p: string) => /[0-9]/.test(p), label: 'Un número' },
   ]
 
   const passwordValid = passwordRules.every((r) => r.test(password))
@@ -49,13 +51,13 @@ export default function RegisterPage() {
     setLoading(true)
 
     if (!gestoriaId) {
-      setError('REQUERIDO: SELECCIÓN DE FIRMA.')
+      setError('Selecciona tu gestoría.')
       setLoading(false)
       return
     }
 
     if (!passwordValid) {
-      setError('ERROR: INCUMPLIMIENTO PROTOCOLO DE CLAVE.')
+      setError('La contraseña no cumple los requisitos.')
       setLoading(false)
       return
     }
@@ -73,7 +75,7 @@ export default function RegisterPage() {
     }
 
     if (!data.user) {
-      setError('ERROR CRÍTICO: FALLO DE PLATAFORMA. REINTENTAR.')
+      setError('No se pudo crear la cuenta. Inténtalo de nuevo.')
       setLoading(false)
       return
     }
@@ -96,124 +98,100 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="w-full max-w-sm border-[3px] border-border-heavy bg-bg-elevated shadow-[16px_16px_0_0_rgba(10,10,10,1)] p-8 relative">
-       {/* Decorative Lines */}
-       <div className="absolute top-0 left-0 w-full h-[6px] bg-text-primary"></div>
-       
-       {/* Logo section */}
-       <div className="mb-10 text-left border-b-2 border-border-heavy pb-6">
-         <div className="font-mono text-[10px] font-bold text-text-secondary mb-2 tracking-widest uppercase">
-           Registro / Alta Nueva
-         </div>
-         <h1 className="font-serif text-4xl font-bold tracking-tight text-text-primary">
-            OPE<span className="font-italic opacity-70">FLUX</span>
-         </h1>
-       </div>
+    <div className="w-full max-w-md">
+      <Card raised className="w-full">
+        <div className="mb-6">
+          <p className="mb-2 font-mono text-xs tracking-wider text-muted">Alta nueva</p>
+          <h1 className="m-0 font-serif text-4xl font-medium leading-tight text-ink">Crea tu acceso</h1>
+          <p className="mt-2 text-ink-2">Opeflux · Monitor normativo para tu gestoría.</p>
+        </div>
 
-       <form onSubmit={handleSubmit} className="space-y-6">
-         {error && (
-           <div className="font-mono text-xs font-bold text-accent-danger border border-accent-danger p-3 bg-accent-danger-bg uppercase tracking-wide">
-             [!] {error}
-           </div>
-         )}
+        <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+          <div aria-live="polite" className="empty:hidden">
+            {error && (
+              <p role="alert" className="m-0 rounded-md border border-accent bg-accent-wash p-3 text-sm font-medium text-accent">
+                <span aria-hidden="true">✖ </span>
+                {error}
+              </p>
+            )}
+          </div>
 
-         <div>
-           <label htmlFor="fullName" className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1.5">
-             Identidad_Operador
-           </label>
-           <input
-             id="fullName"
-             type="text"
-             required
-             value={fullName}
-             onChange={(e) => setFullName(e.target.value)}
-             className="w-full bg-bg-primary border border-border-light focus:border-border-heavy p-3 font-mono text-sm text-text-primary outline-none transition-colors uppercase"
-             placeholder="IGNACIO MONTES"
-           />
-         </div>
+          <Input
+            label="Nombre completo"
+            id="fullName"
+            type="text"
+            required
+            autoComplete="name"
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+            placeholder="Ignacio Montes"
+          />
 
-         <div>
-           <label htmlFor="email" className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1.5">
-             Identificador_Email
-           </label>
-           <input
-             id="email"
-             type="email"
-             required
-             value={email}
-             onChange={(e) => setEmail(e.target.value)}
-             className="w-full bg-bg-primary border border-border-light focus:border-border-heavy p-3 font-mono text-sm text-text-primary outline-none transition-colors"
-             placeholder="operador@firma.es"
-           />
-         </div>
+          <Input
+            label="Correo electrónico"
+            id="email"
+            type="email"
+            required
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="nombre@gestoria.es"
+          />
 
-         <div>
-           <label htmlFor="password" className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1.5">
-             Clave_Acceso
-           </label>
-           <input
-             id="password"
-             type="password"
-             required
-             minLength={8}
-             value={password}
-             onChange={(e) => setPassword(e.target.value)}
-             className="w-full bg-bg-primary border border-border-light focus:border-border-heavy p-3 font-mono text-sm text-text-primary outline-none tracking-widest transition-colors mb-2"
-             placeholder="••••••••"
-           />
-           {password.length > 0 && (
-             <div className="bg-bg-primary p-2 border border-border-light">
-               <ul className="space-y-1">
-                 {passwordRules.map((rule) => (
-                   <li
-                     key={rule.label}
-                     className={`font-mono text-[9px] uppercase tracking-widest ${rule.test(password) ? 'text-accent-success font-bold' : 'text-text-muted'}`}
-                   >
-                     {rule.test(password) ? '[V]' : '[X]'} {rule.label}
-                   </li>
-                 ))}
-               </ul>
-             </div>
-           )}
-         </div>
+          <div>
+            <Input
+              label="Contraseña"
+              id="password"
+              type="password"
+              required
+              minLength={8}
+              autoComplete="new-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+            {password.length > 0 && (
+              <ul className="m-0 mt-2 list-none space-y-1 rounded-md bg-bg-sunken p-3 text-sm" aria-label="Requisitos de la contraseña">
+                {passwordRules.map((rule) => {
+                  const ok = rule.test(password)
+                  return (
+                    <li key={rule.label} className={ok ? 'font-medium text-success' : 'text-ink-2'}>
+                      <span aria-hidden="true">{ok ? '✔' : '○'} </span>
+                      {rule.label}
+                      <span className="sr-only">{ok ? ' (cumple)' : ' (pendiente)'}</span>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </div>
 
-         <div>
-           <label htmlFor="gestoria" className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1.5">
-             Firma_Asignada
-           </label>
-           <select
-             id="gestoria"
-             required
-             value={gestoriaId}
-             onChange={(e) => setGestoriaId(e.target.value)}
-             className="w-full bg-bg-primary border border-border-light focus:border-border-heavy p-3 font-mono text-sm text-text-primary outline-none transition-colors cursor-pointer"
-           >
-             <option value="">— SELECCIONE ORG. —</option>
-             {gestorias.map((g) => (
-               <option key={g.id} value={g.id}>
-                 {g.name}
-               </option>
-             ))}
-           </select>
-         </div>
+          <Select
+            label="Gestoría"
+            id="gestoria"
+            required
+            value={gestoriaId}
+            onChange={(e) => setGestoriaId(e.target.value)}
+          >
+            <option value="">Selecciona tu gestoría</option>
+            {gestorias.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.name}
+              </option>
+            ))}
+          </Select>
 
-         <button
-           type="submit"
-           disabled={loading}
-           className="w-full bg-text-primary text-bg-elevated font-mono text-sm font-bold uppercase tracking-widest py-3 border border-text-primary hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer disabled:opacity-50 mt-4"
-         >
-           {loading ? 'EFECTUANDO...' : 'REGISTRAR OPERADOR'}
-         </button>
-       </form>
+          <Button type="submit" variant="primary" size="lg" block loading={loading}>
+            {loading ? 'Creando cuenta…' : 'Crear cuenta'}
+          </Button>
+        </form>
 
-       <div className="mt-8 pt-6 border-t border-dashed border-border-light text-center">
-         <p className="font-mono text-[10px] tracking-widest text-text-secondary uppercase">
-           ¿CREDENCIAL ACTIVA? <br />
-           <a href="/login" className="text-text-primary font-bold border-b border-text-primary hover:border-transparent transition-colors mt-2 inline-block">
-             PORTAL DE ACCESO
-           </a>
-         </p>
-       </div>
+        <p className="mb-0 mt-6 border-t border-rule pt-5 text-center text-sm text-ink-2">
+          ¿Ya tienes cuenta?{' '}
+          <Link href="/login" className="font-medium text-ink underline underline-offset-4">
+            Iniciar sesión
+          </Link>
+        </p>
+      </Card>
     </div>
   )
 }

@@ -1,38 +1,8 @@
 @import "tailwindcss";
 @import "../styles/tokens.css"; /* La Mesa tokens + fonts (new system) */
 
-/* ==========================================================================
-   Design tokens — BOE Monitor
-   Design System: Editorial / Luxury Utilitarian
-   ========================================================================== */
-
-@theme {
-  /* Surfaces */
-  --color-bg-primary:      #F4F4F0; /* Alabaster Off-White */
-  --color-bg-secondary:    #EBEBE6; /* Slightly darker */
-  --color-bg-elevated:     #FFFFFF; /* Pure White */
-  --color-bg-dark:         #0A0A0A; /* Pure Blackish */
-
-  /* Text */
-  --color-text-primary:    #0A0A0A; /* Ink */
-  --color-text-secondary:  #555555; /* Muted Ink */
-  --color-text-muted:      #666666; /* Mid grey — 4.8:1 min on all surfaces (WCAG AA) */
-  --color-text-inverse:    #FFFFFF; /* White */
-
-  /* Accents */
-  --color-accent-danger:   #800020; /* Deep Burgundy */
-  --color-accent-danger-bg:#FDF2F2;
-  --color-accent-success:  #014421; /* Forest Green */
-  --color-accent-success-bg:#F0FAF4;
-  --color-accent-warning:  #7A5A00; /* Dark Bronze — 5.3:1 min on light surfaces (WCAG AA); use #B8860B only for large display text */
-  --color-accent-warning-bg:#FFFBF0;
-
-  /* Borders */
-  --color-border-heavy:    #0A0A0A; /* Solid Black */
-  --color-border-light:    #CCCCCC; /* Subtle line */
-
-  /* Typography: --font-sans/serif/mono now come from styles/tokens.css (next/font) */
-}
+/* Legacy editorial variables removed: everything reads the La Mesa tokens
+   in styles/tokens.css (--ds-*, plus Tailwind utilities bg-bg, text-ink, ...). */
 
 /* ==========================================================================
    Base
@@ -51,29 +21,29 @@ body {
   font-family: var(--font-sans);
   font-size: 1rem;
   line-height: 1.6;
-  color: var(--color-text-primary);
-  background-color: var(--color-bg-primary);
+  color: var(--ds-ink);
+  background-color: var(--ds-bg);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-serif);
-  line-height: 1.1;
-  font-weight: 600;
-  color: var(--color-text-primary);
-  letter-spacing: -0.02em;
+  line-height: 1.15;
+  font-weight: 500;
+  color: var(--ds-ink);
+  letter-spacing: -0.01em;
 }
 
 a {
-  color: var(--color-text-primary);
+  color: var(--ds-ink);
   text-decoration: none;
   border-bottom: 1px solid transparent;
   transition: border-bottom-color 0.2s ease;
 }
 
 a:hover {
-  border-bottom-color: var(--color-text-primary);
+  border-bottom-color: var(--ds-ink);
 }
 
 /* ==========================================================================
@@ -81,12 +51,12 @@ a:hover {
    ========================================================================== */
 
 :focus-visible {
-  outline: 2px solid var(--color-text-primary);
+  outline: 2px solid var(--ds-ink);
   outline-offset: 2px;
 }
 
 /* ==========================================================================
-   Scrollbar (Editorial-style)
+   Scrollbar
    ========================================================================== */
 
 ::-webkit-scrollbar {
@@ -95,16 +65,17 @@ a:hover {
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--color-bg-primary);
-  border-left: 1px solid var(--color-border-heavy);
+  background: var(--ds-bg);
+  border-left: 1px solid var(--ds-rule);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--color-text-primary);
+  background: var(--ds-rule-strong);
+  border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--color-text-secondary);
+  background: var(--ds-muted);
 }
 
 /* ==========================================================================
