@@ -463,3 +463,17 @@ def test_percentage_cap_is_never_shown_as_amount():
     [(_, m)] = ayudas_filter(_conv(), [_client()], TODAY, requirements=reqs)
     assert m.max_per_beneficiary_display is None
     assert m.max_per_beneficiary_quote is None
+
+
+def test_empty_region_list_is_desconocido_and_never_compatible():
+    [(_, m)] = _run(_conv(regiones=[]), _client())
+    territorio = next(c for c in m.checks if c.key == "territorio")
+    assert territorio.status == "desconocido"
+    assert m.tier == "por_verificar"
+
+
+def test_empty_beneficiary_list_is_desconocido_and_never_compatible():
+    [(_, m)] = _run(_conv(tipos_beneficiarios=[]), _client())
+    beneficiario = next(c for c in m.checks if c.key == "beneficiario")
+    assert beneficiario.status == "desconocido"
+    assert m.tier == "por_verificar"

@@ -89,7 +89,11 @@ def _chk(key: str, kind: str, label: str, status: CheckStatus, *, source: str = 
 
 def _territory(conv: Convocatoria, client: Client) -> RequirementCheck:
     places = [_region_place(r) for r in conv.regiones]
-    if not places or any(p in _NACIONAL or p == "espana" for p in places):
+    if not places:
+        # An empty BDNS region list is missing data, not "nationwide": regional limits may sit in the bases.
+        return _chk("territorio", "territorio",
+                    "Territorio: la convocatoria no lista regiones; verificar en las bases", "desconocido")
+    if any(p in _NACIONAL or p == "espana" for p in places):
         return _chk("territorio", "territorio", "Territorio: ámbito nacional", "cumple")
 
     known = [p for p in places if p in _KNOWN_PLACES]
@@ -130,7 +134,10 @@ def _client_beneficiary_labels(client: Client) -> list[str] | None:
 
 def _beneficiary(conv: Convocatoria, client: Client) -> RequirementCheck:
     if not conv.tipos_beneficiarios:
-        return _chk("beneficiario", "beneficiario", "Beneficiario: sin restricción", "cumple")
+        # An empty BDNS beneficiary list is missing data, not "open to everyone".
+        return _chk("beneficiario", "beneficiario",
+                    "Beneficiario: la convocatoria no lista tipos de beneficiario; verificar en las bases",
+                    "desconocido")
     labels = _client_beneficiary_labels(client)
     if labels is None:
         return _chk("beneficiario", "beneficiario",
