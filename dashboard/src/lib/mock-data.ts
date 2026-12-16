@@ -20,6 +20,8 @@ export interface RegulatoryItem {
   deadline: string | null
   priority: Priority
   affectedSectors: string[]
+  /** Classified as a subvención / ayuda by the extraction step */
+  isSubvencion?: boolean
 }
 
 export interface ClientMatch {

@@ -6,6 +6,7 @@ import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import ClientFormModal from '@/components/ClientFormModal'
 import ClientImportModal from '@/components/ClientImportModal'
+import Link from 'next/link'
 import type { ClientProfile } from '@/lib/queries'
 
 // ─── Entity type label ────────────────────────────────────────────────────────
@@ -149,10 +150,12 @@ function DeleteConfirm({
 function ClientCard({
   client,
   workload,
+  aidCount,
   onEdit,
 }: {
   client: ClientProfile
   workload?: Workload
+  aidCount?: number
   onEdit: () => void
 }) {
   return (
@@ -169,8 +172,16 @@ function ClientCard({
           </div>
         </div>
 
-        <div className="mb-4">
+        <div className="mb-4 flex flex-wrap items-center gap-2">
           <WorkloadBadge workload={workload} />
+          {aidCount ? (
+            <Link
+              href={`/matches?view=ayudas&client=${encodeURIComponent(client.id)}`}
+              className="font-mono text-[10px] font-bold uppercase tracking-widest border border-text-primary bg-text-primary text-bg-elevated px-2 py-0.5 hover:bg-bg-elevated hover:text-text-primary transition-colors"
+            >
+              {aidCount} {aidCount === 1 ? 'ayuda' : 'ayudas'} →
+            </Link>
+          ) : null}
         </div>
 
         {/* Details grid */}
@@ -272,6 +283,7 @@ export default function ClientsPage() {
   const [entityFilter, setEntityFilter] = useState<string>('all')
   const [overdueOnly, setOverdueOnly] = useState(false)
   const [workloads, setWorkloads] = useState<Record<string, Workload>>({})
+  const [aidCounts, setAidCounts] = useState<Record<string, number>>({})
   const [visible, setVisible] = useState(PAGE_SIZE)
 
 
@@ -309,6 +321,15 @@ export default function ClientsPage() {
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.byClient) setWorkloads(data.byClient)
+      })
+      .catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    fetch('/api/aid-matches?counts=1')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.byClient) setAidCounts(data.byClient)
       })
       .catch(() => {})
   }, [])
@@ -490,6 +511,7 @@ export default function ClientsPage() {
                 key={client.id}
                 client={client}
                 workload={workloads[client.cif.toUpperCase()]}
+                aidCount={aidCounts[client.id]}
                 onEdit={() => handleEdit(client)}
               />
             ))}

@@ -128,6 +128,9 @@ def run(date_str: str, mock: bool = False, force: bool = False) -> list[Regulato
                     deadline=extraction.deadline,
                     convenios_colectivos=extraction.convenios_colectivos,
                     relevant_for_businesses=extraction.relevant_for_businesses,
+                    is_subvencion=any(
+                        "subvenci" in tag.lower() for tag in extraction.relevance_tags
+                    ),
                     extraction_model=usage.get("model", ""),
                 )
 

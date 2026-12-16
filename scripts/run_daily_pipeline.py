@@ -73,6 +73,22 @@ def main() -> None:
     match_stats = match_run(args.date, force=args.force)
     logger.info("stage_complete", stage="matching", **match_stats)
 
+    # --- Stage 3: Ayudas (BDNS poll + deterministic matching, no LLM) ---
+    ayudas_stats: dict | None = None
+    if args.mock:
+        logger.info("stage_skipped", stage="ayudas", reason="mock run")
+    else:
+        try:
+            from ingestion.ayudas_run import run as ayudas_ingest
+            from matching.daily_ayudas import run as ayudas_match
+
+            logger.info("stage_start", stage="ayudas")
+            ingest_stats = ayudas_ingest(args.date)
+            ayudas_stats = {**ingest_stats, **ayudas_match()}
+            logger.info("stage_complete", stage="ayudas", **ayudas_stats)
+        except Exception as e:  # never let ayudas break the regulatory pipeline
+            logger.error("stage_failed", stage="ayudas", error=str(e))
+
     # --- Summary ---
     print(f"\n{'='*60}")
     print(f"Pipeline complete for {args.date}")
@@ -81,6 +97,12 @@ def main() -> None:
         f"  [Matching]   {match_stats['candidates']} candidates → "
         f"{match_stats['matches']} matches created"
     )
+    if ayudas_stats:
+        print(
+            f"  [Ayudas]     {ayudas_stats['fetched']} convocatorias fetched → "
+            f"{ayudas_stats['matches']} client matches "
+            f"({ayudas_stats['extractos_missing']} BOE extracts missing in BDNS)"
+        )
     if match_stats["failed"]:
         print(f"  [Warnings]   {match_stats['failed']} candidates failed (see logs)")
     print(f"{'='*60}\n")
