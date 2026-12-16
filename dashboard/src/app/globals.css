@@ -62,6 +62,8 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Base layer so utilities (e.g. text-bg-primary on a link button) win over these defaults */
+@layer base {
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-sans);
   line-height: 1.2;
@@ -74,6 +76,7 @@ a {
   color: inherit;
   text-decoration: none;
   transition: color 0.12s ease;
+}
 }
 
 /* Soft 6px corners on controls (base layer, so utilities like rounded-full still win) */
@@ -122,10 +125,12 @@ kbd {
   border-radius: 3px;
 }
 
+@layer base {
 input, select, textarea {
   background-color: var(--color-bg-elevated);
   color: var(--color-text-primary);
   color-scheme: dark;
+}
 }
 input::placeholder, textarea::placeholder { color: var(--color-text-muted); }
 

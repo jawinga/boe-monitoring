@@ -168,7 +168,9 @@ export default function MatchDetail({
           )}
         </div>
 
-        {match.impactSummary && <Section title="Por qué le afecta">{match.impactSummary}</Section>}
+        <Section title="Por qué le afecta">
+          {match.impactSummary?.trim() || 'Todavía no hay una explicación del impacto para este cliente.'}
+        </Section>
         {match.specificObligation && <Section title="Obligación específica">{match.specificObligation}</Section>}
         <Section title="Normativa aplicable">
           <span className="font-medium">{match.regulatoryTitle}</span>

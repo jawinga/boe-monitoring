@@ -1,5 +1,6 @@
 'use client'
 
+import { fetchAllMatches, HttpError } from '@/lib/matches-client'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import PriorityBadge from '@/components/PriorityBadge'
@@ -102,15 +103,12 @@ export default function MatchesTriage({ me }: { me: { fullName: string | null; e
   const load = useCallback(async () => {
     setLoadError(false)
     try {
-      const res = await fetch('/api/matches')
-      if (res.status === 401) {
+      setMatches(await fetchAllMatches())
+    } catch (e) {
+      if (e instanceof HttpError && e.status === 401) {
         router.push('/login')
         return
       }
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      const data = await res.json()
-      setMatches(Array.isArray(data) ? data : data.matches ?? [])
-    } catch {
       setLoadError(true)
     } finally {
       setLoading(false)

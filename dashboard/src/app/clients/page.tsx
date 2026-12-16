@@ -138,7 +138,7 @@ function ClientsTable({
       case 'entity': return dir * (a.entityType ?? '').localeCompare(b.entityType ?? '')
       case 'provincia': return dir * (a.provincia ?? '').localeCompare(b.provincia ?? '', 'es')
       case 'employees': return dir * (a.numEmployees - b.numEmployees)
-      case 'open': return dir * ((openCounts?.[a.cif] ?? 0) - (openCounts?.[b.cif] ?? 0))
+      case 'open': return dir * ((openCounts?.[a.cif.toUpperCase()] ?? 0) - (openCounts?.[b.cif.toUpperCase()] ?? 0))
     }
   })
 
@@ -173,7 +173,7 @@ function ClientsTable({
         </thead>
         <tbody className="divide-y divide-border-light">
           {sorted.map((c) => {
-            const open = openCounts ? (openCounts[c.cif] ?? 0) : null
+            const open = openCounts ? (openCounts[c.cif.toUpperCase()] ?? 0) : null
             return (
               <tr key={c.id} className="hover:bg-bg-primary">
                 <td className="px-3 py-2">
@@ -280,11 +280,12 @@ function ClientsPageInner() {
 
   // Open actions per client (real data; shown as "—" if it cannot be loaded)
   useEffect(() => {
-    fetch('/api/matches')
+    fetch('/api/matches/stats')
       .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() })
-      .then((data: { clientCIF: string; status: string }[]) => {
+      .then((data: { byClient?: Record<string, { open: number }> }) => {
+        if (!data || typeof data.byClient !== 'object' || !data.byClient) throw new Error('shape')
         const counts: Record<string, number> = {}
-        for (const m of data) if (m.status === 'pendiente' || m.status === 'en_curso') counts[m.clientCIF] = (counts[m.clientCIF] ?? 0) + 1
+        for (const [cif, w] of Object.entries(data.byClient)) counts[cif.toUpperCase()] = w.open
         setOpenCounts(counts)
       })
       .catch(() => setOpenCounts(null))

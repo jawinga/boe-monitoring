@@ -1,5 +1,6 @@
 'use client'
 
+import { fetchMatchPage } from '@/lib/matches-client'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { fold, STATUS_LABELS } from '@/lib/triage'
@@ -42,22 +43,33 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
     setTimeout(() => inputRef.current?.focus(), 0)
     let cancelled = false
     setError(false)
-    fetch('/api/matches')
-      .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() })
-      .then((d) => { if (!cancelled) setMatches(Array.isArray(d) ? d : []) })
-      .catch(() => { if (!cancelled) setError(true) })
     return () => {
-      cancelled = true
       delete document.body.dataset.palette
     }
   }, [open])
+
+  // Server-side search (the API paginates, so we never hold the full list)
+  useEffect(() => {
+    const term = query.trim()
+    if (!open || term.length < 2) {
+      setMatches(null)
+      setError(false)
+      return
+    }
+    const ctrl = new AbortController()
+    const t = setTimeout(() => {
+      fetchMatchPage(new URLSearchParams({ q: term, limit: '8' }), ctrl.signal)
+        .then((d) => { setMatches(d.items); setError(false) })
+        .catch((e) => { if (e?.name !== 'AbortError') setError(true) })
+    }, 200)
+    return () => { clearTimeout(t); ctrl.abort() }
+  }, [open, query])
 
   const results = useMemo<Command[]>(() => {
     const q = fold(query)
     const cmds = STATIC_COMMANDS.filter((c) => !q || fold(c.label).includes(q))
     const found: Command[] = q && matches
       ? matches
-          .filter((m) => fold(`${m.clientName} ${m.clientCIF} ${m.regulatoryTitle}`).includes(q))
           .slice(0, 8)
           .map((m) => ({
             id: `m-${m.id}`,
@@ -121,7 +133,7 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
           ))}
           {results.length === 0 && !error && (
             <li className="px-4 py-6 text-center font-sans text-sm text-text-secondary">
-              {matches === null ? 'Buscando…' : 'Sin resultados.'}
+              {query.trim().length >= 2 && matches === null ? 'Buscando…' : 'Sin resultados.'}
             </li>
           )}
         </ul>

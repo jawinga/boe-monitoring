@@ -120,6 +120,21 @@ function RegulatoryRow({
 type SectionFilter = 'all' | 'I' | 'II' | 'III'
 type PriorityFilter = 'all' | 'alta' | 'media' | 'baja' | 'informativa'
 
+function isoToEs(iso: string): string {
+  const [y, m, d] = iso.split('-')
+  return `${d}/${m}/${y}`
+}
+
+/** Parses DD/MM/YYYY into an ISO date, or null if it is not a real date. */
+function esToIso(v: string): string | null {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(v.trim())
+  if (!m) return null
+  const [, dd, mm, yyyy] = m
+  const dt = new Date(Number(yyyy), Number(mm) - 1, Number(dd))
+  if (dt.getFullYear() !== Number(yyyy) || dt.getMonth() !== Number(mm) - 1 || dt.getDate() !== Number(dd)) return null
+  return `${yyyy}-${mm}-${dd}`
+}
+
 export default function RegulatoryPage() {
   const router = useRouter()
   const [items, setItems] = useState<RegulatoryItem[]>([])
@@ -131,6 +146,7 @@ export default function RegulatoryPage() {
   const [search, setSearch] = useState('')
   const [sectionFilter, setSectionFilter] = useState<SectionFilter>('all')
   const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>('all')
+  const [dateDraft, setDateDraft] = useState<string | null>(null)
   const [activeIdx, setActiveIdx] = useState(0)
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
@@ -242,11 +258,25 @@ export default function RegulatoryPage() {
                  ← Día anterior
               </button>
               <input
-                type="date"
-                value={selectedDate}
-                onChange={(e) => setSelectedDate(e.target.value)}
-                max={toISODate(new Date())}
-                className="font-mono text-sm bg-transparent border-b border-border-heavy outline-none focus:border-text-primary "
+                type="text"
+                inputMode="numeric"
+                placeholder="DD/MM/AAAA"
+                aria-label="Fecha (DD/MM/AAAA)"
+                aria-invalid={dateDraft !== null && dateDraft !== ''}
+                maxLength={10}
+                value={dateDraft ?? isoToEs(selectedDate)}
+                onChange={(e) => {
+                  const v = e.target.value
+                  const iso = esToIso(v)
+                  if (iso && iso <= toISODate(new Date())) {
+                    setSelectedDate(iso)
+                    setDateDraft(null)
+                  } else {
+                    setDateDraft(v)
+                  }
+                }}
+                onBlur={() => setDateDraft(null)}
+                className={`w-[110px] font-mono text-sm bg-transparent border-b outline-none focus:border-text-primary ${dateDraft ? 'border-accent-danger' : 'border-border-heavy'}`}
               />
               <button
                 onClick={() => shiftDate(1)}

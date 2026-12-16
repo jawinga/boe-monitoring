@@ -34,6 +34,15 @@ export default function UserMenu({ email, fullName, role, compact = false }: Use
 
   const initials = getInitials(fullName, email)
 
+  // Session not loaded yet (or failed): no blank avatar, only the sign-out action
+  if (!email) {
+    return (
+      <button onClick={handleSignOut} className="px-2 py-1 font-sans text-[12px] text-text-secondary hover:text-accent-danger cursor-pointer">
+        Salir
+      </button>
+    )
+  }
+
   if (compact) {
     return (
       <button

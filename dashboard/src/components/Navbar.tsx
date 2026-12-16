@@ -36,7 +36,21 @@ interface NavbarProps {
   }
 }
 
-export default function Navbar({ user }: NavbarProps) {
+export default function Navbar({ user: initialUser }: NavbarProps) {
+  // Client pages cannot read the session on the server; they pass an empty user and we load it here.
+  const [user, setUser] = useState(initialUser)
+  useEffect(() => {
+    if (initialUser.email) {
+      setUser(initialUser)
+      return
+    }
+    let cancelled = false
+    fetch('/api/me')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((u) => { if (!cancelled && u?.email) setUser({ email: u.email, fullName: u.fullName ?? null, role: u.role === 'admin' ? 'admin' : 'member' }) })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [initialUser.email, initialUser.fullName, initialUser.role])
   const pathname = usePathname()
   const [paletteOpen, setPaletteOpen] = useState(false)
 
