@@ -16,6 +16,13 @@ BOE_XML_URL = "https://www.boe.es/diario_boe/xml.php"
 # 2A/2B (appointments, civil service exams) excluded — no client impact
 RELEVANT_SECTIONS = {"1", "3"}
 
+# Section V-B (Anuncios — Otros anuncios oficiales) is where convocatoria
+# extracts (BOE-B-…) are published, RD 130/2019 art. 6.2. Confirmed code "5B"
+# on the live sumario. Deliberately NOT part of RELEVANT_SECTIONS: V-B has ~50
+# items a day and only the extracts matter, so they go through the BDNS join
+# (ingestion/ayudas_run.py) rather than the paid Claude extraction.
+EXTRACT_SECTIONS = {"5B"}
+
 # Retry policy for transient failures (timeouts, connection errors, 5xx).
 MAX_ATTEMPTS = 3
 RETRY_BACKOFF = 2.0  # seconds; multiplied by the attempt number
@@ -57,8 +64,10 @@ def _ensure_list(value: dict | list) -> list:
     return [value]
     
 
-def fetch_sumario(date_str: str) -> BOESumario:
-    """Fetch BOE daily summary for a date in YYYYMMDD format."""
+def fetch_sumario(date_str: str, sections: set[str] | None = None) -> BOESumario:
+    """Fetch BOE daily summary for a date in YYYYMMDD format.
+
+    `sections` selects which section codes to keep (default RELEVANT_SECTIONS)."""
     url = f"{BOE_BASE_URL}/boe/sumario/{date_str}"
     logger.info("fetching_boe_sumario", date=date_str, url=url)
 
@@ -73,12 +82,14 @@ def fetch_sumario(date_str: str) -> BOESumario:
             raise
         data = response.json()
 
-    items = _parse_items(data, date_str)
+    items = _parse_items(data, date_str, sections)
     logger.info("sumario_fetched", date=date_str, total_items=len(items))
     return BOESumario(fecha_publicacion=date_str, items=items)
 
 
-def _parse_items(data: dict, date_str: str) -> list[BOEItem]:
+def _parse_items(
+    data: dict, date_str: str, sections: set[str] | None = None
+) -> list[BOEItem]:
     """Walk the sumario JSON tree and extract BOEItems from relevant sections."""
     items: list[BOEItem] = []
     seen: set[str] = set()
@@ -88,7 +99,7 @@ def _parse_items(data: dict, date_str: str) -> list[BOEItem]:
         secciones = _ensure_list(diario.get("seccion", []))
         for seccion in secciones:
             codigo = seccion.get("codigo", "")
-            if codigo not in RELEVANT_SECTIONS:
+            if codigo not in (RELEVANT_SECTIONS if sections is None else sections):
                 continue
 
             departamentos = _ensure_list(seccion.get("departamento", []))

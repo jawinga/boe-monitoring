@@ -92,3 +92,23 @@ class MatchCandidate(BaseModel):
     client_id: UUID
     coarse_score: float = Field(ge=0.0, le=1.0, default=0.0)
     overlap_reasons: list[str] = Field(default_factory=list)
+
+
+# --- Ayudas finder (deterministic, no LLM) ---
+
+class AidMatch(BaseModel):
+    """A (convocatoria, client) pair worth a phone call.
+
+    amount_display and deadline come only from the BDNS record; a deadline
+    parsed from the extract text sets deadline_verify=True.
+    """
+
+    convocatoria_id: str
+    client_id: UUID
+    gestoria_id: UUID
+    fit_score: float = Field(ge=0.0, le=1.0)
+    fit_reasons: list[str] = Field(default_factory=list)
+    failed_requirements: list[str] = Field(default_factory=list)
+    amount_display: str
+    deadline: date
+    deadline_verify: bool = False

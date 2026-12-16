@@ -64,7 +64,8 @@ export async function fetchRegulatoryItems(date?: string): Promise<RegulatoryIte
         publication_date,
         effective_date,
         deadline,
-        affected_sectors
+        affected_sectors,
+        is_subvencion
       FROM regulatory_items
       WHERE publication_date = ${targetDate}
       ORDER BY section ASC, department ASC
@@ -85,6 +86,7 @@ export async function fetchRegulatoryItems(date?: string): Promise<RegulatoryIte
       deadline: row.deadline?.toISOString?.().slice(0, 10) ?? null,
       priority: derivePriority(row.section),
       affectedSectors: row.affected_sectors ?? [],
+      isSubvencion: Boolean(row.is_subvencion),
     }))
   } catch (error) {
     console.error('[queries] fetchRegulatoryItems failed, falling back to mock data:', error)
@@ -705,4 +707,141 @@ export async function importClients(
     })
   }
   return { created: fresh.length, skipped: inputs.length - fresh.length }
+}
+
+// ---------------------------------------------------------------------------
+// Ayudas (BDNS subvenciones matched to clients)
+// ---------------------------------------------------------------------------
+// Amount and deadline come only from BDNS fields (copied by the Python
+// pipeline). `deadlineVerify` is true when the date was parsed from the BOE
+// extract text instead; the UI must always show it as "verificar".
+
+export type AidStatus = 'pendiente' | 'en_curso' | 'completada' | 'descartada'
+
+export interface AidMatchRow {
+  id: string
+  clientId: string
+  clientName: string
+  clientCIF: string
+  convocatoriaId: string
+  title: string
+  organo: string
+  amountDisplay: string
+  deadline: string | null
+  deadlineVerify: boolean
+  fitScore: number
+  fitReasons: string[]
+  failedRequirements: string[]
+  urlBdns: string | null
+  boeCve: string | null
+  boeUrl: string | null
+  status: AidStatus
+  assignee: string | null
+  snoozedUntil: string | null
+}
+
+export interface AidMatchOptions {
+  clientId?: string | null
+  status?: AidStatus
+  /** Hide completed and discarded aids */
+  openOnly?: boolean
+}
+
+const isoDate = (v: unknown): string | null =>
+  v instanceof Date ? v.toISOString().slice(0, 10) : typeof v === 'string' ? v.slice(0, 10) : null
+
+export async function fetchAidMatches(
+  gestoriaId: string,
+  opts: AidMatchOptions = {},
+): Promise<AidMatchRow[]> {
+  if (!sql) return []
+
+  try {
+    const rows = await sql`
+      SELECT
+        a.id, a.client_id, cl.name AS client_name, cl.cif AS client_cif,
+        a.convocatoria_id, c.titulo, c.organo_nivel2, c.organo_nivel3,
+        a.amount_display, a.deadline, a.deadline_verify, a.fit_score,
+        a.fit_reasons, a.failed_requirements, c.url_bdns, c.boe_cve, c.boe_url,
+        a.status, a.assignee, a.snoozed_until
+      FROM aid_matches a
+      JOIN convocatorias c ON c.codigo_bdns = a.convocatoria_id
+      JOIN clients cl ON cl.id = a.client_id
+      WHERE a.gestoria_id = ${gestoriaId}
+        AND (${opts.clientId ?? null}::uuid IS NULL OR a.client_id = ${opts.clientId ?? null}::uuid)
+        AND (${opts.status ?? null}::text IS NULL OR a.status = ${opts.status ?? null})
+        AND (${opts.openOnly ?? false} = false OR a.status IN ('pendiente', 'en_curso'))
+        AND a.deadline >= CURRENT_DATE
+      ORDER BY a.deadline ASC, a.fit_score DESC
+      LIMIT 500
+    `
+    return rows.map((r) => ({
+      id: r.id,
+      clientId: r.client_id,
+      clientName: r.client_name,
+      clientCIF: r.client_cif,
+      convocatoriaId: r.convocatoria_id,
+      title: r.titulo,
+      organo: [r.organo_nivel3, r.organo_nivel2].filter(Boolean)[0] ?? '',
+      amountDisplay: r.amount_display ?? 'Importe no indicado',
+      deadline: isoDate(r.deadline),
+      deadlineVerify: Boolean(r.deadline_verify),
+      fitScore: Number(r.fit_score ?? 0),
+      fitReasons: r.fit_reasons ?? [],
+      failedRequirements: r.failed_requirements ?? [],
+      urlBdns: r.url_bdns,
+      boeCve: r.boe_cve,
+      boeUrl: r.boe_url,
+      status: r.status ?? 'pendiente',
+      assignee: r.assignee,
+      snoozedUntil: isoDate(r.snoozed_until),
+    }))
+  } catch (error) {
+    console.error('[queries] fetchAidMatches failed:', error)
+    return []
+  }
+}
+
+/** Open aid count per client id, for the badge on client cards. */
+export async function fetchAidCountsByClient(gestoriaId: string): Promise<Record<string, number>> {
+  if (!sql) return {}
+  try {
+    const rows = await sql`
+      SELECT client_id, COUNT(*)::int AS n
+      FROM aid_matches
+      WHERE gestoria_id = ${gestoriaId}
+        AND status IN ('pendiente', 'en_curso')
+        AND deadline >= CURRENT_DATE
+      GROUP BY client_id
+    `
+    return Object.fromEntries(rows.map((r) => [r.client_id as string, r.n as number]))
+  } catch (error) {
+    console.error('[queries] fetchAidCountsByClient failed:', error)
+    return {}
+  }
+}
+
+export interface AidMatchChange {
+  status?: AidStatus
+  assignee?: string | null
+  snoozedUntil?: string | null
+}
+
+/** Updates team-owned fields of one aid match. Returns false if not found. */
+export async function updateAidMatch(
+  id: string,
+  gestoriaId: string,
+  change: AidMatchChange,
+): Promise<boolean> {
+  if (!sql) return false
+  const rows = await sql`
+    UPDATE aid_matches SET
+      status = COALESCE(${change.status ?? null}::text, status),
+      assignee = CASE WHEN ${change.assignee !== undefined} THEN ${change.assignee ?? null}::text ELSE assignee END,
+      snoozed_until = CASE WHEN ${change.snoozedUntil !== undefined} THEN ${change.snoozedUntil ?? null}::date ELSE snoozed_until END,
+      updated_at = now()
+    WHERE id = ${id} AND gestoria_id = ${gestoriaId}
+    RETURNING id
+  `
+  return rows.length > 0
 }
