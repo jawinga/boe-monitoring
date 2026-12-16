@@ -171,10 +171,10 @@ export default function Shell({
           aria-label="Navegación principal"
         >
           <div className="flex h-11 items-center gap-2 px-3">
-            <span className="grid h-5 w-5 place-items-center rounded-[5px] bg-[var(--m-accent)] text-[11px] font-semibold text-white" aria-hidden>
+            <span className="grid h-5 w-5 place-items-center rounded-full bg-[var(--m-accent)] font-[family-name:var(--m-serif)] text-[13px] text-[var(--m-on-accent)]" aria-hidden>
               O
             </span>
-            <span className="text-[13px] font-medium">Opeflux</span>
+            <span className="text-[14px] font-semibold">Opeflux</span>
             <span className="m-chip ml-auto">BOE</span>
           </div>
 
@@ -254,7 +254,7 @@ export default function Shell({
 
       {/* Command palette */}
       {paletteOpen && (
-        <div className="fixed inset-0 z-[70] flex items-start justify-center bg-black/60 p-4 pt-[14vh]" onMouseDown={() => setPaletteOpen(false)}>
+        <div className="fixed inset-0 z-[70] flex items-start justify-center bg-[#1b1915]/40 p-4 pt-[14vh]" onMouseDown={() => setPaletteOpen(false)}>
           <Command
             label="Paleta de comandos"
             onMouseDown={(e) => e.stopPropagation()}
@@ -315,10 +315,10 @@ export default function Shell({
 
       {/* Shortcut help */}
       {helpOpen && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4" role="dialog" aria-label="Atajos de teclado" onMouseDown={() => setHelpOpen(false)}>
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-[#1b1915]/40 p-4" role="dialog" aria-label="Atajos de teclado" onMouseDown={() => setHelpOpen(false)}>
           <div className="w-full max-w-md rounded-lg border border-[var(--m-border-strong)] bg-[var(--m-panel)]" onMouseDown={(e) => e.stopPropagation()}>
             <div className="flex h-11 items-center justify-between border-b border-[var(--m-border)] px-4">
-              <h2 className="text-[13px] font-medium">Atajos de teclado</h2>
+              <h2 className="m-serif text-[17px] font-medium">Atajos de teclado</h2>
               <button onClick={() => setHelpOpen(false)} className="m-btn m-btn-ghost">
                 Cerrar <Kbd>Esc</Kbd>
               </button>

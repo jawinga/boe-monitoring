@@ -176,7 +176,7 @@ export default function MidnightClients() {
       </div>
 
       {workloadError && (
-        <div role="alert" className="shrink-0 border-b border-[var(--m-border)] px-4 py-1.5 text-[12px] text-[var(--m-danger)]">
+        <div role="alert" className="shrink-0 border-b border-[var(--m-border)] px-4 py-1.5 text-[12px] font-medium text-[var(--m-error)]">
           No se ha podido cargar la carga de trabajo por cliente; las columnas «Acciones» y «Plazo» no son fiables ahora mismo.
         </div>
       )}
@@ -252,11 +252,11 @@ export default function MidnightClients() {
       </div>
 
       {deleting && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4" role="alertdialog" aria-label="Eliminar cliente">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-[#1b1915]/40 p-4" role="alertdialog" aria-label="Eliminar cliente">
           <div className="w-full max-w-sm rounded-lg border border-[var(--m-border-strong)] bg-[var(--m-panel)] p-4">
-            <h2 className="text-[14px] font-medium">¿Eliminar a {deleting.name}?</h2>
+            <h2 className="m-serif text-[17px] font-medium">¿Eliminar a {deleting.name}?</h2>
             <p className="mt-1 text-[12.5px] text-[var(--m-text-2)]">Se borrarán también sus acciones. No se puede deshacer.</p>
-            {deleteError && <p role="alert" className="mt-2 text-[12.5px] text-[var(--m-danger)]">{deleteError}</p>}
+            {deleteError && <p role="alert" className="mt-2 text-[12.5px] font-medium text-[var(--m-error)]">{deleteError}</p>}
             <div className="mt-4 flex justify-end gap-2">
               <button className="m-btn" onClick={() => { setDeleting(null); setDeleteError(null) }} disabled={deleteBusy}>Cancelar</button>
               <button className="m-btn m-btn-primary" onClick={() => void confirmDelete()} disabled={deleteBusy}>{deleteBusy ? 'Eliminando…' : 'Eliminar cliente'}</button>

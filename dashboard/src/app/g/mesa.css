@@ -283,13 +283,13 @@
 .mesa-panel-title { margin: 0 0 12px; font-size: 20px; font-weight: 500; }
 
 .mesa-ask {
-  display: flex; align-items: center; gap: 6px; padding: 0 10px 0 12px; height: 44px;
+  display: flex; align-items: center; gap: 6px; padding: 0 10px 0 12px; min-height: 44px;
   border: 1px solid var(--g-rule-strong); border-radius: 10px; background: var(--g-sheet);
 }
 .mesa-ask:focus-within { border-color: var(--g-ink); box-shadow: 0 0 0 3px rgba(27, 25, 21, 0.08); }
-.mesa-ask-prefix { flex: none; font-family: var(--g-serif), serif; font-style: italic; color: var(--g-ink-2); font-size: 15px; }
-.mesa-ask input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 15px; color: var(--g-ink); }
-.mesa-ask input::placeholder { color: var(--g-muted); opacity: 0.8; }
+.mesa-ask-prefix { flex: none; align-self: flex-start; padding-top: 11px; font-family: var(--g-serif), serif; font-style: italic; color: var(--g-ink-2); font-size: 15px; }
+.mesa-ask textarea { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 15px; line-height: 1.35; padding: 11px 0; color: var(--g-ink); resize: none; overflow: hidden; field-sizing: content; }
+.mesa-ask textarea::placeholder { color: var(--g-muted); opacity: 0.8; }
 .mesa .mesa-ask :focus-visible { outline: none; }
 .mesa-suggest { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .mesa-ask-empty { margin: 12px 0 0; font-size: 14px; color: var(--g-ink-2); }

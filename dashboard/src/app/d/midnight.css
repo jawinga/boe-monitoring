@@ -1,25 +1,32 @@
 /* ==========================================================================
-   Version D — Midnight Ops (Linear dark)
+   Version D — Midnight Ops layout, themed in La Mesa's paper palette
    Scoped to .midnight so Versions A/B/C and the editorial tokens are untouched.
-   One accent (electric violet-blue). 1px borders, no shadows, no radii > 6px.
+   Ink accent; red only for deadlines. 1px borders, no shadows, no radii > 6px.
    ========================================================================== */
 
 .midnight {
-  --m-bg: #08090a;
-  --m-panel: #0d0e10;
-  --m-raised: #141518;
-  --m-hover: #181a1d;
-  --m-selected: #1b1d28;
-  --m-border: #1f2126;
-  --m-border-strong: #2c2f36;
-  --m-text: #f4f5f6;
-  --m-text-2: #9b9fa7;
-  --m-text-3: #6b6f77;
-  --m-accent: #6e6bff;
-  --m-accent-hover: #8583ff;
-  --m-accent-soft: rgba(110, 107, 255, 0.14);
-  --m-danger: #ff6b6b;
+  /* La Mesa's paper palette — the dense queue keeps D's layout, G's theme. */
+  --m-bg: #ece7dc;
+  --m-panel: #fffdf8;
+  --m-raised: #f4f0e6;
+  --m-hover: #f1ecdf;
+  --m-selected: #e3dccd;
+  --m-border: #d6cebf;
+  --m-border-strong: #b9b0a0;
+  --m-text: #1b1915;
+  --m-text-2: #4a453d;
+  --m-text-3: #6a6358;
+  --m-accent: #1b1915;        /* ink: primary actions, focus, selection */
+  --m-accent-hover: #4a453d;
+  --m-accent-soft: rgba(27, 25, 21, 0.08);
+  --m-on-accent: #fffdf8;
+  --m-sello: #b3261e;          /* deadlines + the stamp only */
+  --m-sello-wash: #f7e4df;
+  --m-danger: var(--m-sello);  /* alias: only used for overdue deadlines */
+  --m-error: #1b1915;          /* errors are ink, never red */
+  --m-done: #1f5137;           /* finished state only */
 
+  --m-serif: var(--font-d-serif), Georgia, 'Times New Roman', serif;
   --m-sans: var(--font-d-sans), 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --m-mono: var(--font-d-mono), 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
@@ -33,16 +40,16 @@
   --color-text-secondary: var(--m-text-2);
   --color-text-muted: var(--m-text-3);
   --color-text-inverse: var(--m-bg);
-  --color-accent-danger: var(--m-danger);
-  --color-accent-danger-bg: rgba(255, 107, 107, 0.1);
-  --color-accent-success: var(--m-accent);
-  --color-accent-success-bg: var(--m-accent-soft);
+  --color-accent-danger: var(--m-error);
+  --color-accent-danger-bg: var(--m-raised);
+  --color-accent-success: var(--m-done);
+  --color-accent-success-bg: var(--m-raised);
   --color-accent-warning: var(--m-text-2);
   --color-accent-warning-bg: var(--m-raised);
   --color-border-heavy: var(--m-border-strong);
   --color-border-light: var(--m-border);
   --font-sans: var(--m-sans);
-  --font-serif: var(--m-sans);
+  --font-serif: var(--m-serif);
   --font-mono: var(--m-mono);
 
   min-height: 100vh;
@@ -53,7 +60,7 @@
   line-height: 1.45;
   font-feature-settings: 'cv11', 'ss01';
   -webkit-font-smoothing: antialiased;
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 /* Undo the editorial global element styles (serif headings, underlined links, 2px outlines) */
@@ -74,7 +81,7 @@
   outline-offset: 1px;
   border-radius: 4px;
 }
-.midnight ::selection { background: var(--m-accent); color: #fff; }
+.midnight ::selection { background: var(--m-accent); color: var(--m-on-accent); }
 .midnight ::-webkit-scrollbar { width: 10px; height: 10px; }
 .midnight ::-webkit-scrollbar-track { background: transparent; border: 0; }
 .midnight ::-webkit-scrollbar-thumb { background: var(--m-border-strong); border-radius: 6px; border: 2px solid var(--m-bg); }
@@ -110,8 +117,8 @@
 .m-btn:hover { color: var(--m-text); background: var(--m-hover); }
 .m-btn[aria-pressed='true'], .m-btn[data-active='true'] { color: var(--m-text); background: var(--m-selected); border-color: var(--m-accent); }
 .m-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.m-btn-primary { color: #fff; background: var(--m-accent); border-color: var(--m-accent); }
-.m-btn-primary:hover { color: #fff; background: var(--m-accent-hover); border-color: var(--m-accent-hover); }
+.m-btn-primary { color: var(--m-on-accent); background: var(--m-accent); border-color: var(--m-accent); }
+.m-btn-primary:hover { color: var(--m-on-accent); background: var(--m-accent-hover); border-color: var(--m-accent-hover); }
 .m-btn-ghost { border-color: transparent; }
 
 .m-row { border-bottom: 1px solid var(--m-border); }
@@ -122,7 +129,8 @@
   font-family: var(--m-mono); font-size: 10.5px; font-weight: 500;
   letter-spacing: 0.02em; color: var(--m-text-3);
 }
-.m-section-title { font-size: 12px; font-weight: 500; color: var(--m-text-2); }
+.m-section-title { font-family: var(--m-serif); font-size: 15px; font-weight: 500; color: var(--m-text); }
+.m-serif { font-family: var(--m-serif); letter-spacing: -0.01em; }
 
 .m-chip {
   display: inline-flex; align-items: center; gap: 4px; height: 18px; padding: 0 6px;
@@ -142,6 +150,6 @@
 }
 .midnight .m-legacy :is(.border-b-2, .border-b-\[3px\]) { border-width: 0 0 1px !important; }
 .midnight .m-legacy :is(.border-t-2) { border-width: 1px 0 0 !important; }
-.midnight .m-legacy :is(button, [role='button']).bg-text-primary { background: var(--m-accent); color: #fff; border-color: var(--m-accent); }
+.midnight .m-legacy :is(button, [role='button']).bg-text-primary { background: var(--m-accent); color: var(--m-on-accent); border-color: var(--m-accent); }
 .midnight .m-legacy :is(h1, h2, h3) { font-weight: 600; font-size: 15px !important; }
-.midnight dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+.midnight dialog::backdrop { background: rgba(27, 25, 21, 0.45); }

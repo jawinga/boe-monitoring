@@ -70,7 +70,7 @@ export default function Mesa(props: Props) {
   const [editing, setEditing] = useState(false)
   const [stamp, setStamp] = useState<Outcome | null>(null)
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
-  const askRef = useRef<HTMLInputElement>(null)
+  const askRef = useRef<HTMLTextAreaElement>(null)
 
   const remaining = order.filter((id) => !outcomes[id])
   const current = remaining[0] ? byId.get(remaining[0]) ?? null : null
@@ -558,7 +558,7 @@ function Finished(p: { total: number; approved: number; dismissed: number; canUn
 const SUGGESTIONS = ['facturación electrónica', 'hostelería', 'nóminas', 'Cataluña', 'transporte']
 
 function Ask(p: {
-  inputRef: React.RefObject<HTMLInputElement>
+  inputRef: React.RefObject<HTMLTextAreaElement>
   clients: ClientProfile[]
   regulations: RegulatoryItem[]
   deliverables: Deliverable[]
@@ -583,11 +583,17 @@ function Ask(p: {
         </label>
         <div className="mesa-ask">
           <span aria-hidden className="mesa-ask-prefix">¿A quién afecta</span>
-          <input
+          <textarea
             id="mesa-ask"
             ref={p.inputRef}
+            rows={1}
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => {
+              setQ(e.target.value)
+              e.currentTarget.style.height = 'auto'
+              e.currentTarget.style.height = `${e.currentTarget.scrollHeight}px`
+            }}
+            onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault() }}
             placeholder="la facturación electrónica?"
             autoComplete="off"
           />
@@ -638,7 +644,7 @@ const BUCKET_ORDER: HorizonBucket[] = ['vencido', 'semana', 'mes', 'trimestre', 
 function Horizon(p: { items: Deliverable[]; currentId: string | null; onPick: (id: string) => void }) {
   const groups = BUCKET_ORDER.map((b) => ({
     bucket: b,
-    items: p.items.filter((d) => bucketOf(d.daysLeft) === b).sort((a, z) => (a.daysLeft ?? 9e9) - (z.daysLeft ?? 9e9)),
+    items: p.items.filter((d) => bucketOf(d.daysLeft, d.deadline) === b).sort((a, z) => (a.daysLeft ?? 9e9) - (z.daysLeft ?? 9e9)),
   })).filter((g) => g.items.length > 0)
 
   return (

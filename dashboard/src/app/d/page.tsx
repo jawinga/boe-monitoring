@@ -17,7 +17,7 @@ function plusDays(iso: string, n: number): string {
 function Stat({ href, value, label, hint }: { href: string; value: number; label: string; hint?: string }) {
   return (
     <Link href={href} className="group flex flex-col gap-1 border-r border-[var(--m-border)] px-4 py-3 last:border-r-0 hover:bg-[var(--m-hover)]">
-      <span className="m-mono text-[26px] font-medium leading-none tracking-tight text-[var(--m-text)]">{value}</span>
+      <span className="m-serif text-[28px] font-medium leading-none tracking-tight text-[var(--m-text)]">{value}</span>
       <span className="text-[12px] text-[var(--m-text-2)]">{label}</span>
       {hint && <span className="m-label">{hint}</span>}
     </Link>
@@ -94,7 +94,7 @@ export default async function MorningBriefing() {
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="border-b border-[var(--m-border)] px-4 py-4">
-          <p className="text-[18px] font-medium tracking-tight">
+          <p className="m-serif text-[22px] font-medium tracking-tight">
             Buenos días{firstName ? `, ${firstName}` : ''}.{' '}
             <span className="text-[var(--m-text-2)]">
               {open.length === 0

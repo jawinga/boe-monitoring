@@ -596,9 +596,9 @@ export default function MidnightMatches() {
       {toast && (
         <div
           role={toast.kind === 'error' ? 'alert' : 'status'}
-          className={`fixed bottom-4 left-1/2 z-[80] flex max-w-[90vw] -translate-x-1/2 items-center gap-3 rounded-md border bg-[var(--m-panel)] px-3 py-2 text-[12.5px] ${toast.kind === 'error' ? 'border-[var(--m-danger)]/60 text-[var(--m-text)]' : 'border-[var(--m-border-strong)]'}`}
+          className={`fixed bottom-4 left-1/2 z-[80] flex max-w-[90vw] -translate-x-1/2 items-center gap-3 rounded-md border bg-[var(--m-panel)] px-3 py-2 text-[12.5px] ${toast.kind === 'error' ? 'border-[var(--m-text)] text-[var(--m-text)]' : 'border-[var(--m-border-strong)]'}`}
         >
-          {toast.kind === 'error' && <span className="text-[var(--m-danger)]">Error</span>}
+          {toast.kind === 'error' && <span className="font-semibold text-[var(--m-error)]">Error</span>}
           <span>{toast.text}</span>
           <button onClick={() => setToast(null)} className="text-[var(--m-text-3)] hover:text-[var(--m-text)]" aria-label="Cerrar aviso">✕</button>
         </div>
@@ -640,7 +640,7 @@ function Detail({
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-start gap-3 border-b border-[var(--m-border)] px-5 py-3">
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-[15px] font-medium">{m.clientName}</h2>
+          <h2 className="m-serif truncate text-[18px] font-medium">{m.clientName}</h2>
           <p className="m-mono mt-0.5 text-[11px] text-[var(--m-text-3)]">{m.clientCIF} · prioridad {PRIORITY_LABELS[m.priority].toLowerCase()}</p>
         </div>
         <PriorityIcon priority={m.priority} />

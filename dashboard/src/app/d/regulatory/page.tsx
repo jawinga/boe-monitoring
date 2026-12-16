@@ -167,7 +167,7 @@ export default function MidnightRegulatory() {
       </div>
 
       {statsError && (
-        <div role="alert" className="shrink-0 border-b border-[var(--m-border)] px-4 py-1.5 text-[12px] text-[var(--m-danger)]">
+        <div role="alert" className="shrink-0 border-b border-[var(--m-border)] px-4 py-1.5 text-[12px] font-medium text-[var(--m-error)]">
           No se han podido cargar los recuentos de clientes afectados; la columna «Clientes» no es fiable ahora mismo.
         </div>
       )}

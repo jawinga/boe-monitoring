@@ -13,28 +13,28 @@ export function StatusIcon({ status, size = 14 }: { status: MatchStatus; size?: 
     case 'pendiente':
       return (
         <svg {...common}>
-          <circle cx="7" cy="7" r="5.5" stroke="#6b6f77" strokeWidth="1.5" strokeDasharray="2 2" />
+          <circle cx="7" cy="7" r="5.5" stroke="var(--m-text-3)" strokeWidth="1.5" strokeDasharray="2 2" />
         </svg>
       )
     case 'en_curso':
       return (
         <svg {...common}>
-          <circle cx="7" cy="7" r="5.5" stroke="#6e6bff" strokeWidth="1.5" />
-          <path d="M7 3.5a3.5 3.5 0 0 1 0 7z" fill="#6e6bff" />
+          <circle cx="7" cy="7" r="5.5" stroke="var(--m-accent)" strokeWidth="1.5" />
+          <path d="M7 3.5a3.5 3.5 0 0 1 0 7z" fill="var(--m-accent)" />
         </svg>
       )
     case 'completada':
       return (
         <svg {...common}>
-          <circle cx="7" cy="7" r="6.25" fill="#6e6bff" />
-          <path d="M4.3 7.2l1.9 1.9 3.5-3.9" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="7" cy="7" r="6.25" fill="var(--m-done)" />
+          <path d="M4.3 7.2l1.9 1.9 3.5-3.9" stroke="var(--m-on-accent)" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       )
     default:
       return (
         <svg {...common}>
-          <circle cx="7" cy="7" r="5.5" stroke="#6b6f77" strokeWidth="1.5" />
-          <path d="M4.6 4.6l4.8 4.8M9.4 4.6L4.6 9.4" stroke="#6b6f77" strokeWidth="1.4" strokeLinecap="round" />
+          <circle cx="7" cy="7" r="5.5" stroke="var(--m-text-3)" strokeWidth="1.5" />
+          <path d="M4.6 4.6l4.8 4.8M9.4 4.6L4.6 9.4" stroke="var(--m-text-3)" strokeWidth="1.4" strokeLinecap="round" />
         </svg>
       )
   }
@@ -59,7 +59,7 @@ export function PriorityIcon({ priority }: { priority: Priority }) {
       {[5, 8, 11].map((h, i) => (
         <span
           key={h}
-          style={{ height: h, width: 3, background: i < n ? '#f4f5f6' : '#2c2f36', borderRadius: 1 }}
+          style={{ height: h, width: 3, background: i < n ? 'var(--m-text)' : 'var(--m-border-strong)', borderRadius: 1 }}
         />
       ))}
     </span>
@@ -72,8 +72,8 @@ export function SectionChip({ section }: { section: string }) {
 
 export function ErrorPanel({ title, detail, onRetry }: { title: string; detail?: string; onRetry?: () => void }) {
   return (
-    <div role="alert" className="mx-auto my-10 max-w-md rounded-md border border-[var(--m-danger)]/50 bg-[var(--m-panel)] p-4">
-      <p className="text-[13px] font-medium text-[var(--m-danger)]">{title}</p>
+    <div role="alert" className="mx-auto my-10 max-w-md rounded-md border border-[var(--m-border-strong)] bg-[var(--m-panel)] p-4">
+      <p className="text-[13px] font-medium text-[var(--m-error)]">{title}</p>
       {detail && <p className="mt-1 text-[12px] text-[var(--m-text-2)]">{detail}</p>}
       {onRetry && (
         <button onClick={onRetry} className="m-btn mt-3">

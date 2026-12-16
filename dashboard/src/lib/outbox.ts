@@ -244,12 +244,29 @@ export const BUCKET_LABEL: Record<HorizonBucket, string> = {
   sin_plazo: 'Sin plazo',
 }
 
-export function bucketOf(daysLeft: number | null): HorizonBucket {
+/** Calendar-month distance between two ISO dates (YYYY-MM-DD). */
+function monthsApart(fromISO: string, toISO: string): number {
+  const [fy, fm] = fromISO.split('-').map(Number)
+  const [ty, tm] = toISO.split('-').map(Number)
+  return (ty - fy) * 12 + (tm - fm)
+}
+
+/**
+ * Buckets by calendar month: "Este mes" is only deadlines inside the current
+ * calendar month (after the next 7 days), "Próximos 3 meses" the following
+ * three calendar months.
+ */
+export function bucketOf(
+  daysLeft: number | null,
+  deadline: string | null = null,
+  today: string = todayISO(),
+): HorizonBucket {
   if (daysLeft === null) return 'sin_plazo'
   if (daysLeft < 0) return 'vencido'
   if (daysLeft <= 7) return 'semana'
-  if (daysLeft <= 31) return 'mes'
-  if (daysLeft <= 92) return 'trimestre'
+  const m = deadline ? monthsApart(today, deadline) : daysLeft <= 31 ? 0 : daysLeft <= 92 ? 1 : 4
+  if (m <= 0) return 'mes'
+  if (m <= 3) return 'trimestre'
   return 'despues'
 }
 
