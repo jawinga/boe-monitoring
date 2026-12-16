@@ -36,7 +36,7 @@ import structlog
 from pydantic import BaseModel, Field, ValidationError
 
 from ingestion.models import Convocatoria
-from lib.text import TRUNCATION_MARKER, truncate_head_tail
+from lib.text import truncate_head_tail
 from matching.models import CallRequirements, ExtractedRequirement
 
 logger = structlog.get_logger(__name__)
@@ -338,14 +338,20 @@ def _check_run(raw: dict, source: str, model: str | None) -> _Run:
 # ── Self-consistency ────────────────────────────────────────────
 
 def quotes_overlap(a: str, b: str, threshold: float = 0.6) -> bool:
-    """Same passage: one contains the other, or word-level Jaccard >= threshold."""
+    """Same passage: one contains the other, or the word sets overlap strongly
+    (Jaccard >= threshold, or >= threshold of the shorter one with >= 4 shared words)."""
     na, nb = normalize_text(a), normalize_text(b)
     if not na or not nb:
         return False
     if na in nb or nb in na:
         return True
     ta, tb = set(re.findall(r"\w+", na)), set(re.findall(r"\w+", nb))
-    return bool(ta and tb) and len(ta & tb) / len(ta | tb) >= threshold
+    if not ta or not tb:
+        return False
+    shared = len(ta & tb)
+    return shared / len(ta | tb) >= threshold or (
+        shared >= 4 and shared / min(len(ta), len(tb)) >= threshold
+    )
 
 
 def _same_value(a: float | None, b: float | None) -> bool:
