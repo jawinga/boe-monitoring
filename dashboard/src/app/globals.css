@@ -1,5 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
 @import "tailwindcss";
+@import "../styles/tokens.css"; /* La Mesa tokens + fonts (new system) */
 
 /* ==========================================================================
    Design tokens — BOE Monitor
@@ -31,10 +31,7 @@
   --color-border-heavy:    #0A0A0A; /* Solid Black */
   --color-border-light:    #CCCCCC; /* Subtle line */
 
-  /* Typography */
-  --font-sans: 'DM Sans', sans-serif;
-  --font-serif: 'Cormorant Garamond', serif;
-  --font-mono: 'Space Mono', monospace;
+  /* Typography: --font-sans/serif/mono now come from styles/tokens.css (next/font) */
 }
 
 /* ==========================================================================
@@ -86,7 +83,6 @@ a:hover {
 :focus-visible {
   outline: 2px solid var(--color-text-primary);
   outline-offset: 2px;
-  border-radius: 0;
 }
 
 /* ==========================================================================

@@ -5,17 +5,21 @@
    ========================================================================== */
 
 .mesa {
-  --g-paper: #ece7dc;
-  --g-paper-2: #e3dccd;
-  --g-sheet: #fffdf8;
-  --g-ink: #1b1915;
-  --g-ink-2: #4a453d;
-  --g-muted: #6a6358; /* 4.9:1 on paper, 5.6:1 on sheet */
-  --g-rule: #d6cebf;
-  --g-rule-strong: #b9b0a0;
-  --g-sello: #b3261e; /* 5.9:1 on sheet */
-  --g-sello-wash: #f7e4df;
-  --g-done: #1f5137;
+  /* Aliases to the global La Mesa tokens (src/styles/tokens.css). */
+  --g-paper: var(--ds-bg);
+  --g-paper-2: var(--ds-bg-sunken);
+  --g-sheet: var(--ds-surface);
+  --g-ink: var(--ds-ink);
+  --g-ink-2: var(--ds-ink-2);
+  --g-muted: var(--ds-muted);
+  --g-rule: var(--ds-rule);
+  --g-rule-strong: var(--ds-rule-strong);
+  --g-sello: var(--ds-accent);
+  --g-sello-wash: var(--ds-accent-wash);
+  --g-done: var(--ds-success);
+  --g-serif: var(--nf-serif);
+  --g-sans: var(--nf-sans);
+  --g-mono: var(--nf-mono);
 
   min-height: 100vh;
   background:

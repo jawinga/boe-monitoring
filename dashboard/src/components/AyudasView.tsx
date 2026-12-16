@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
-import Link from 'next/link'
 import type { AidMatchRow, AidStatus } from '@/lib/queries'
 import {
   DISCARD_REASONS,
@@ -12,6 +11,20 @@ import {
   type CheckSource,
   type CheckStatus,
 } from '@/lib/ayudas'
+import {
+  Badge,
+  Button,
+  Card,
+  ChecklistRow,
+  ChecklistRows,
+  Chip,
+  EmptyState,
+  LinkButton,
+  Input,
+  Select,
+  Skeleton,
+  type Tone,
+} from '@/components/ui'
 
 const STATUS_LABELS: Record<AidStatus, string> = {
   pendiente: 'Pendiente',
@@ -71,17 +84,29 @@ const TIER_HEADLINES: Record<AidTier, string> = {
   descartada: 'No encaja: hay requisitos que el cliente no cumple',
 }
 
-const TIER_STYLES: Record<AidTier, string> = {
-  compatible: 'border-accent-success bg-accent-success-bg text-accent-success',
-  por_verificar: 'border-accent-warning bg-accent-warning-bg text-accent-warning',
-  descartada: 'border-border-heavy bg-bg-primary text-text-secondary',
+const TIER_TONE: Record<AidTier, Tone> = {
+  compatible: 'success',
+  por_verificar: 'warning',
+  descartada: 'neutral',
 }
 
-const CHECK_META: Record<CheckStatus, { icon: string; label: string; cls: string }> = {
-  cumple: { icon: '✔', label: 'Cumple', cls: 'text-accent-success border-accent-success bg-accent-success-bg' },
-  no_cumple: { icon: '✖', label: 'No cumple', cls: 'text-accent-danger border-accent-danger bg-accent-danger-bg' },
-  desconocido: { icon: '?', label: 'Por verificar', cls: 'text-accent-warning border-accent-warning bg-accent-warning-bg' },
+const TIER_ICON: Record<AidTier, string> = { compatible: '✔', por_verificar: '?', descartada: '✖' }
+
+const TIER_PANEL: Record<AidTier, string> = {
+  compatible: 'border-success bg-success-wash text-success',
+  por_verificar: 'border-warning bg-warning-wash text-warning',
+  descartada: 'border-rule-strong bg-bg text-ink-2',
 }
+
+const CHECK_STATE: Record<CheckStatus, 'cumple' | 'no_cumple' | 'desconocido'> = {
+  cumple: 'cumple',
+  no_cumple: 'no_cumple',
+  desconocido: 'desconocido',
+}
+
+const SUBHEAD = 'mb-1 text-xs uppercase text-muted'
+// Global unlayered h1-h6 rules beat Tailwind utilities, so headings set the mono face inline.
+const SUBHEAD_STYLE = { fontFamily: 'var(--ds-font-mono)', fontWeight: 400, letterSpacing: '0.05em', lineHeight: 1.4 } as const
 
 const SOURCE_LABELS: Record<CheckSource, string> = {
   bdns: 'BDNS',
@@ -127,65 +152,50 @@ export function buildAidEmail(aid: AidMatchRow): string {
   return lines.join('\n')
 }
 
+
 function CheckRow({ check, clientId }: { check: AidCheck; clientId: string }) {
-  const meta = CHECK_META[check.status]
   return (
-    <li className="flex items-start gap-2 border-b border-border-light py-2 last:border-b-0">
-      <span
-        className={`mt-0.5 inline-flex shrink-0 items-center gap-1 border px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wide ${meta.cls}`}
-      >
-        <span aria-hidden="true">{meta.icon}</span>
-        {meta.label}
-      </span>
-      <div className="min-w-0 flex-1 text-sm">
-        <p className="leading-snug text-text-primary">{check.label}</p>
-        <p className="mt-0.5 font-mono text-[10px] uppercase tracking-widest text-text-secondary">
-          Fuente: {SOURCE_LABELS[check.source]}
-          {check.clientValue && <span className="normal-case tracking-normal"> · Cliente: {check.clientValue}</span>}
-        </p>
-        {check.source === 'bases' && check.evidenceQuote && (
-          <details className="mt-1">
-            <summary className="cursor-pointer font-mono text-[10px] font-bold uppercase tracking-widest text-text-secondary underline">
-              Ver cita de las bases
-            </summary>
-            <blockquote className="mt-1 border-l-2 border-border-heavy bg-bg-primary p-2 text-xs italic leading-relaxed text-text-primary">
-              «{check.evidenceQuote}»
-            </blockquote>
-          </details>
-        )}
-        {check.status === 'desconocido' && check.needsClientField && (
-          <Link
+    <ChecklistRow
+      state={CHECK_STATE[check.status]}
+      label={check.label}
+      source={SOURCE_LABELS[check.source]}
+      clientValue={check.clientValue}
+      quote={check.source === 'bases' ? check.evidenceQuote : null}
+      action={
+        check.status === 'desconocido' && check.needsClientField ? (
+          <LinkButton
+            size="sm"
+            variant="secondary"
             href={`/clients?edit=${encodeURIComponent(clientId)}&field=${encodeURIComponent(check.needsClientField)}`}
             aria-label={`Añadir dato del cliente: ${check.label}`}
-            className="mt-1 inline-block border border-accent-warning px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-accent-warning hover:bg-accent-warning hover:text-bg-elevated"
           >
             Añadir dato del cliente
-          </Link>
-        )}
-      </div>
-    </li>
+          </LinkButton>
+        ) : undefined
+      }
+    />
   )
 }
 
 function Checklist({ aid }: { aid: AidMatchRow }) {
   if (aid.checks.length === 0) {
     return (
-      <p className="mb-3 border border-accent-warning bg-accent-warning-bg p-2 text-sm text-accent-warning">
+      <p className="mb-4 rounded-md border border-warning bg-warning-wash p-3 text-sm text-warning">
         Requisitos por verificar: aún no se han podido comprobar uno a uno. Revisa las bases antes de contactar al cliente.
       </p>
     )
   }
-  const n = (s: CheckStatus) => aid.checks.filter((c) => c.status === s).length
+  const n = (st: CheckStatus) => aid.checks.filter((c) => c.status === st).length
   return (
-    <section aria-label="Requisitos" className="mb-3">
-      <h4 className="mb-1 font-mono text-[10px] font-bold uppercase tracking-widest text-text-secondary">
+    <section aria-label="Requisitos" className="mb-4">
+      <h4 className={SUBHEAD} style={SUBHEAD_STYLE}>
         Requisitos · {n('cumple')} cumplen · {n('no_cumple')} no cumplen · {n('desconocido')} por verificar
       </h4>
-      <ul className="border border-border-light bg-bg-elevated px-2">
+      <ChecklistRows>
         {aid.checks.map((c) => (
           <CheckRow key={c.key} check={c} clientId={aid.clientId} />
         ))}
-      </ul>
+      </ChecklistRows>
     </section>
   )
 }
@@ -194,20 +204,18 @@ function Verdict({ aid }: { aid: AidMatchRow }) {
   const v = aid.verifierVerdict
   if (!v || (v.reasons.length === 0 && v.missingInfo.length === 0)) return null
   return (
-    <section aria-label="Revisión automática" className="mb-3 border border-dashed border-border-heavy bg-bg-primary p-2 text-sm">
-      <h4 className="mb-1 font-mono text-[10px] font-bold uppercase tracking-widest text-text-secondary">
-        Revisión automática (IA) — no sustituye tu criterio
-      </h4>
-      <p className="mb-1 font-bold text-text-primary">{VERDICT_LABELS[v.verdict]}</p>
+    <section aria-label="Revisión automática" className="mb-4 rounded-md border border-dashed border-rule-strong bg-bg p-3 text-sm">
+      <h4 className={SUBHEAD} style={SUBHEAD_STYLE}>Revisión automática (IA) — no sustituye tu criterio</h4>
+      <p className="mb-1 font-semibold text-ink">{VERDICT_LABELS[v.verdict]}</p>
       {v.reasons.length > 0 && (
-        <ul className="list-disc pl-5 text-text-primary">
+        <ul className="list-disc pl-5 text-ink-2">
           {v.reasons.map((r) => <li key={r}>{r}</li>)}
         </ul>
       )}
       {v.missingInfo.length > 0 && (
         <>
-          <p className="mt-2 font-mono text-[10px] font-bold uppercase tracking-widest text-text-secondary">Qué verificar</p>
-          <ul className="list-disc pl-5 text-text-primary">
+          <p className={`mt-2 ${SUBHEAD}`}>Qué verificar</p>
+          <ul className="list-disc pl-5 text-ink-2">
             {v.missingInfo.map((r) => <li key={r}>{r}</li>)}
           </ul>
         </>
@@ -221,6 +229,19 @@ type AidPatch = {
   assignee?: string | null
   snoozedUntil?: string | null
   discardReason?: DiscardReason | null
+}
+
+function QuoteDisclosure({ quote }: { quote: string }) {
+  return (
+    <details className="mt-1">
+      <summary className="inline-block cursor-pointer rounded-sm text-xs font-semibold text-ink-2 underline underline-offset-4">
+        Ver cita de las bases
+      </summary>
+      <blockquote className="mt-1 rounded-r-sm border-l-2 border-rule-strong bg-bg px-3 py-2 font-serif text-sm italic leading-relaxed text-ink">
+        «{quote}»
+      </blockquote>
+    </details>
+  )
 }
 
 function AidCard({ aid, onChange }: { aid: AidMatchRow; onChange: (id: string, patch: AidPatch) => void }) {
@@ -258,171 +279,141 @@ function AidCard({ aid, onChange }: { aid: AidMatchRow; onChange: (id: string, p
   const discardLabel = DISCARD_REASONS.find((r) => r.value === aid.discardReason)?.label
 
   return (
-    <article
+    <Card
+      as="article"
       data-aid-id={aid.id}
       data-tier={aid.tier}
-      className={`border-[2px] bg-bg-elevated flex flex-col justify-between ${
-        urgent
-          ? 'border-accent-danger shadow-[6px_6px_0_0_rgba(153,27,27,1)]'
-          : 'border-border-heavy shadow-[6px_6px_0_0_rgba(10,10,10,1)]'
-      } ${aid.tier === 'descartada' ? 'opacity-90' : ''}`}
-    >
-      <div className="p-5">
-        <div className="mb-3">
-          <h3 className="font-serif text-2xl font-bold leading-tight uppercase line-clamp-2" title={aid.clientName}>
-            {aid.clientName}
-          </h3>
-          <p className="font-mono text-sm border-b border-border-light inline-block pb-px mt-1">{aid.clientCIF}</p>
-        </div>
-
-        <div className={`mb-3 border-l-4 p-2 ${TIER_STYLES[aid.tier]}`}>
-          <p className="font-mono text-[10px] font-bold uppercase tracking-widest">Estado de encaje: {TIER_LABELS[aid.tier]}</p>
-          <p className="text-sm font-bold leading-snug">{TIER_HEADLINES[aid.tier]}</p>
-        </div>
-
-        <p className="mb-1 text-xs font-bold text-text-primary uppercase tracking-wide border-l-2 border-text-primary pl-2 bg-bg-primary p-2">
-          {aid.title}
-        </p>
-        {aid.organo && (
-          <p className="mb-3 font-mono text-[10px] uppercase tracking-widest text-text-secondary">{aid.organo}</p>
-        )}
-
-        <dl className="mb-3 space-y-1 text-sm">
+      tone={urgent ? 'accent' : 'default'}
+      kicker={<span className="normal-case tracking-normal">{aid.clientCIF}</span>}
+      title={<span className="line-clamp-2" title={aid.clientName}>{aid.clientName}</span>}
+      className={`flex flex-col ${aid.tier === 'descartada' ? 'opacity-90' : ''}`}
+      footer={
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <dt className="inline font-bold text-text-primary">Presupuesto total de la convocatoria: </dt>
-            <dd className="inline font-mono text-text-primary">{presupuesto}</dd>
-          </div>
-          {hasMax ? (
-            <div>
-              <dt className="inline font-bold text-text-primary">Importe máximo por beneficiario: </dt>
-              <dd className="inline font-mono text-text-primary">{aid.maxPerBeneficiaryDisplay}</dd>
-              <details className="mt-1">
-                <summary className="cursor-pointer font-mono text-[10px] font-bold uppercase tracking-widest text-text-secondary underline">
-                  Ver cita de las bases
-                </summary>
-                <blockquote className="mt-1 border-l-2 border-border-heavy bg-bg-primary p-2 text-xs italic leading-relaxed">
-                  «{aid.maxPerBeneficiaryQuote}»
-                </blockquote>
-              </details>
-            </div>
-          ) : (
-            <div>
-              <dt className="inline font-bold text-text-primary">Importe por beneficiario: </dt>
-              <dd className="inline text-text-secondary">no indicado — ver bases</dd>
-            </div>
-          )}
-          <div>
-            <dt className="inline font-bold text-text-primary">Plazo de solicitud: </dt>
-            <dd className="inline font-mono text-text-primary">
-              {formatDate(aid.deadline)}
-              {aid.deadlineVerify && (
-                <span className="ml-1 border border-accent-warning bg-accent-warning-bg px-1 text-[10px] font-bold uppercase text-accent-warning">
-                  Fecha calculada — verificar
-                </span>
-              )}{' '}
-              ·{' '}
-              <span className={urgent ? 'font-bold text-accent-danger' : ''}>
-                {urgent ? 'Menos de 7 días: ' : ''}
-                {countdownLabel(days)}
-              </span>
-            </dd>
-          </div>
-        </dl>
-
-        <Checklist aid={aid} />
-        <Verdict aid={aid} />
-
-        <div className="flex flex-wrap gap-3 font-mono text-[10px] uppercase font-bold tracking-widest">
-          {aid.urlBdns && (
-            <a href={aid.urlBdns} target="_blank" rel="noopener noreferrer" className="border-b-2 border-border-light hover:border-text-primary">
-              BDNS ↗<span className="sr-only"> (se abre en una pestaña nueva)</span>
-            </a>
-          )}
-          {aid.boeUrl && (
-            <a href={aid.boeUrl} target="_blank" rel="noopener noreferrer" className="border-b-2 border-border-light hover:border-text-primary">
-              BOE {aid.boeCve ?? ''} ↗<span className="sr-only"> (se abre en una pestaña nueva)</span>
-            </a>
-          )}
-        </div>
-      </div>
-
-      {askingReason && (
-        <div role="group" aria-label="Motivo del descarte" className="border-t-2 border-border-heavy bg-bg-primary p-3">
-          <p className="mb-2 font-mono text-[10px] font-bold uppercase tracking-widest">¿Por qué la descartas?</p>
-          <div className="flex flex-wrap gap-2">
-            {DISCARD_REASONS.map((r) => (
-              <button
-                key={r.value}
-                onClick={() => {
-                  setAskingReason(false)
-                  onChange(aid.id, { status: 'descartada', discardReason: r.value })
-                }}
-                className="border border-border-heavy bg-bg-elevated px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-widest hover:bg-text-primary hover:text-bg-elevated cursor-pointer"
-              >
-                {r.label}
-              </button>
-            ))}
-            <button
-              onClick={() => setAskingReason(false)}
-              className="px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-text-secondary underline cursor-pointer"
+            <Select
+              small
+              label="Estado"
+              value={askingReason ? 'descartada' : aid.status}
+              onChange={(e) => handleStatus(e.target.value as AidStatus)}
             >
-              Cancelar
-            </button>
+              {ALL_STATUSES.map((st) => (
+                <option key={st} value={st}>{STATUS_LABELS[st]}</option>
+              ))}
+            </Select>
+            {aid.status === 'descartada' && discardLabel && (
+              <p className="mt-1 text-xs text-ink-2">Motivo: {discardLabel}</p>
+            )}
           </div>
-        </div>
-      )}
-
-      <div className="grid grid-cols-2 gap-px border-t-2 border-border-heavy bg-bg-primary p-3 text-[10px] uppercase font-mono font-bold tracking-widest">
-        <label className="flex flex-col gap-1">
-          <span className="text-text-muted">Estado</span>
-          <select
-            value={askingReason ? 'descartada' : aid.status}
-            onChange={(e) => handleStatus(e.target.value as AidStatus)}
-            className="border border-border-heavy bg-bg-elevated px-1 py-1"
-          >
-            {ALL_STATUSES.map((s) => (
-              <option key={s} value={s}>{STATUS_LABELS[s]}</option>
-            ))}
-          </select>
-          {aid.status === 'descartada' && discardLabel && (
-            <span className="normal-case tracking-normal text-text-secondary">Motivo: {discardLabel}</span>
-          )}
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className="text-text-muted">Responsable</span>
-          <input
+          <Input
+            small
+            label="Responsable"
             value={assignee}
             maxLength={120}
             onChange={(e) => setAssignee(e.target.value)}
             onBlur={() => assignee !== (aid.assignee ?? '') && onChange(aid.id, { assignee: assignee || null })}
             placeholder="Sin asignar"
-            className="border border-border-heavy bg-bg-elevated px-1 py-1 normal-case"
           />
-        </label>
-        <button
-          onClick={() => onChange(aid.id, { snoozedUntil: reminderDate(aid.deadline) })}
-          className="mt-2 border border-border-light px-2 py-1 text-text-secondary hover:border-text-primary hover:text-text-primary cursor-pointer"
-          title="Recordar una semana antes del plazo"
-        >
-          {snoozed ? `Recordar ${formatDate(aid.snoozedUntil)}` : 'Recordar antes del plazo'}
-        </button>
-        <div className="mt-2 flex flex-col gap-1">
-          <button
-            onClick={copyEmail}
-            disabled={!canEmail}
-            aria-describedby={canEmail ? undefined : `email-why-${aid.id}`}
-            className="border border-border-heavy px-2 py-1 hover:bg-text-primary hover:text-bg-elevated cursor-pointer disabled:cursor-not-allowed disabled:border-border-light disabled:text-text-secondary disabled:hover:bg-transparent disabled:hover:text-text-secondary"
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => onChange(aid.id, { snoozedUntil: reminderDate(aid.deadline) })}
+            title="Recordar una semana antes del plazo"
           >
-            {copied ? 'Copiado ✓' : 'Copiar correo para el cliente'}
-          </button>
-          {!canEmail && (
-            <span id={`email-why-${aid.id}`} className="normal-case tracking-normal font-sans text-xs font-normal text-text-secondary">
-              {emailDisabledReason}
-            </span>
-          )}
+            {snoozed ? `Recordar ${formatDate(aid.snoozedUntil)}` : 'Recordar antes del plazo'}
+          </Button>
+          <div className="flex flex-col gap-1">
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={copyEmail}
+              disabled={!canEmail}
+              aria-describedby={canEmail ? undefined : `email-why-${aid.id}`}
+            >
+              {copied ? 'Copiado ✓' : 'Copiar correo para el cliente'}
+            </Button>
+            {!canEmail && (
+              <span id={`email-why-${aid.id}`} className="text-xs text-ink-2">
+                {emailDisabledReason}
+              </span>
+            )}
+          </div>
         </div>
+      }
+    >
+      <div className={`mb-4 rounded-md border-l-4 px-3 py-2 ${TIER_PANEL[aid.tier]}`}>
+        <p className="font-mono text-xs uppercase tracking-wider">
+          <span aria-hidden="true">{TIER_ICON[aid.tier]} </span>
+          Estado de encaje: {TIER_LABELS[aid.tier]}
+        </p>
+        <p className="text-sm font-semibold leading-snug">{TIER_HEADLINES[aid.tier]}</p>
       </div>
-    </article>
+
+      <p className="font-serif text-lg font-medium leading-snug text-ink">{aid.title}</p>
+      {aid.organo && <p className="mt-1 font-mono text-xs text-muted">{aid.organo}</p>}
+
+      <dl className="my-4 space-y-2 text-sm">
+        <div>
+          <dt className="inline text-ink-2">Presupuesto total de la convocatoria: </dt>
+          <dd className="inline font-mono font-medium text-ink">{presupuesto}</dd>
+        </div>
+        {hasMax ? (
+          <div>
+            <dt className="inline text-ink-2">Importe máximo por beneficiario: </dt>
+            <dd className="inline font-mono font-medium text-ink">{aid.maxPerBeneficiaryDisplay}</dd>
+            <QuoteDisclosure quote={aid.maxPerBeneficiaryQuote as string} />
+          </div>
+        ) : (
+          <div>
+            <dt className="inline text-ink-2">Importe por beneficiario: </dt>
+            <dd className="inline text-ink-2">no indicado — ver bases</dd>
+          </div>
+        )}
+        <div>
+          <dt className="inline text-ink-2">Plazo de solicitud: </dt>
+          <dd className="inline">
+            <span className="font-mono font-medium text-ink">{formatDate(aid.deadline)}</span>
+            {aid.deadlineVerify && (
+              <Badge tone="warning" className="ml-2">Fecha calculada — verificar</Badge>
+            )}{' '}
+            <span className="text-muted" aria-hidden="true">·</span>{' '}
+            <span className={urgent ? 'font-semibold text-accent' : 'text-ink-2'}>
+              {urgent ? 'Menos de 7 días: ' : ''}
+              {countdownLabel(days)}
+            </span>
+          </dd>
+        </div>
+      </dl>
+
+      <Checklist aid={aid} />
+      <Verdict aid={aid} />
+
+      {(aid.urlBdns || aid.boeUrl) && (
+        <div className="flex flex-wrap gap-2">
+          {aid.urlBdns && <LinkButton size="sm" variant="ghost" external href={aid.urlBdns}>BDNS</LinkButton>}
+          {aid.boeUrl && <LinkButton size="sm" variant="ghost" external href={aid.boeUrl}>BOE {aid.boeCve ?? ''}</LinkButton>}
+        </div>
+      )}
+
+      {askingReason && (
+        <div role="group" aria-label="Motivo del descarte" className="mt-4 rounded-md border border-rule-strong bg-bg p-3">
+          <p className="mb-2 text-sm font-semibold text-ink">¿Por qué la descartas?</p>
+          <div className="flex flex-wrap gap-2">
+            {DISCARD_REASONS.map((r) => (
+              <Chip
+                key={r.value}
+                onClick={() => {
+                  setAskingReason(false)
+                  onChange(aid.id, { status: 'descartada', discardReason: r.value })
+                }}
+              >
+                {r.label}
+              </Chip>
+            ))}
+            <Button size="sm" variant="ghost" onClick={() => setAskingReason(false)}>Cancelar</Button>
+          </div>
+        </div>
+      )}
+    </Card>
   )
 }
 
@@ -496,49 +487,58 @@ export default function AyudasView({ initialClientId }: { initialClientId?: stri
 
   return (
     <section aria-label="Ayudas y subvenciones">
-      <div className="mb-6 flex flex-wrap items-center gap-4 border border-border-heavy bg-bg-elevated p-3 font-mono text-[10px] uppercase font-bold tracking-widest">
-        <span className="text-text-secondary">
-          {countOf('compatible')} compatibles · {countOf('por_verificar')} por verificar
-        </span>
+      <div className="mb-5 flex flex-wrap items-center gap-3 rounded-lg border border-rule bg-surface p-3">
+        <p className="text-sm text-ink-2">
+          <span className="font-semibold text-ink">{countOf('compatible')} compatibles</span> · {countOf('por_verificar')} por verificar
+        </p>
         {urgentCount > 0 && (
-          <span className="bg-accent-danger text-bg-elevated px-2 py-0.5">{urgentCount} con menos de 7 días</span>
+          <Badge tone="accent" mono>{urgentCount} con menos de 7 días</Badge>
         )}
-        <button
-          onClick={() => setShowDiscarded((v) => !v)}
-          aria-pressed={showDiscarded}
-          className="ml-auto border border-border-light px-2 py-1 cursor-pointer hover:border-text-primary"
-        >
-          {showDiscarded ? 'Ocultar descartadas' : `Mostrar descartadas (${countOf('descartada')})`}
-        </button>
-        <button
-          onClick={() => setStatusFilter(statusFilter === 'open' ? 'all' : 'open')}
-          className="border border-border-light px-2 py-1 cursor-pointer hover:border-text-primary"
-        >
-          {statusFilter === 'open' ? 'Mostrar también cerradas por el equipo' : 'Solo pendientes y en curso'}
-        </button>
-        {clientId && (
-          <button
-            onClick={() => {
-              setClientId(null)
-              window.history.replaceState(null, '', '/matches?view=ayudas')
-            }}
-            className="border border-text-primary px-2 py-1 cursor-pointer"
-          >
-            Cliente: {clientName ?? clientId.slice(0, 8)} ✕
-          </button>
-        )}
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <Chip pressed={showDiscarded} onClick={() => setShowDiscarded((v) => !v)}>
+            {showDiscarded ? 'Ocultar descartadas' : `Mostrar descartadas (${countOf('descartada')})`}
+          </Chip>
+          <Chip pressed={statusFilter === 'all'} onClick={() => setStatusFilter(statusFilter === 'open' ? 'all' : 'open')}>
+            {statusFilter === 'open' ? 'Mostrar también cerradas por el equipo' : 'Solo pendientes y en curso'}
+          </Chip>
+          {clientId && (
+            <Chip
+              pressed
+              onClick={() => {
+                setClientId(null)
+                window.history.replaceState(null, '', '/matches?view=ayudas')
+              }}
+            >
+              Cliente: {clientName ?? clientId.slice(0, 8)} <span aria-hidden="true">✕</span>
+              <span className="sr-only"> (quitar filtro)</span>
+            </Chip>
+          )}
+        </div>
       </div>
 
       {loading ? (
-        <p className="font-mono text-sm text-text-secondary">Cargando ayudas…</p>
+        <div role="status" className="grid gap-5 md:grid-cols-2">
+          <span className="sr-only">Cargando ayudas…</span>
+          {[0, 1].map((i) => (
+            <div key={i} className="rounded-lg border border-rule bg-surface p-5">
+              <Skeleton width="55%" height={22} className="mb-3" />
+              <Skeleton width="30%" className="mb-5" />
+              <Skeleton className="mb-2" />
+              <Skeleton width="80%" className="mb-2" />
+              <Skeleton width="65%" />
+            </div>
+          ))}
+        </div>
       ) : error ? (
-        <p className="font-mono text-sm text-accent-danger">No se pudieron cargar las ayudas.</p>
-      ) : shown.length === 0 ? (
-        <p className="border border-border-heavy bg-bg-elevated p-6 font-mono text-sm text-text-secondary">
-          No hay posibles ayudas abiertas para tus clientes. Se actualizan cada día tras consultar la BDNS.
+        <p role="alert" className="rounded-md border border-accent bg-accent-wash p-3 text-sm font-semibold text-accent">
+          No se pudieron cargar las ayudas.
         </p>
+      ) : shown.length === 0 ? (
+        <EmptyState title="Sin posibles ayudas abiertas" icon="€">
+          No hay posibles ayudas abiertas para tus clientes. Se actualizan cada día tras consultar la BDNS.
+        </EmptyState>
       ) : (
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid items-start gap-5 md:grid-cols-2">
           {shown.map((aid) => (
             <AidCard key={aid.id} aid={aid} onChange={handleChange} />
           ))}
