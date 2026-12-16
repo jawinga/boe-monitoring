@@ -7,6 +7,8 @@ import Footer from '@/components/Footer'
 import PriorityBadge from '@/components/PriorityBadge'
 import { CommandPalette, ShortcutOverlay, type PaletteAction } from '@/components/MatchesCommandPalette'
 import type { ClientMatch } from '@/lib/mock-data'
+import AyudasView from '@/components/AyudasView'
+import MatchesViewTabs, { type MatchesView } from '@/components/MatchesViewTabs'
 
 // ─── Status config ────────────────────────────────────────────────────────────
 
@@ -428,7 +430,13 @@ function toISO(d: Date): string {
   return d.toISOString().slice(0, 10)
 }
 
-export default function MatchesPage() {
+function RegulatoryMatchesPage({
+  section,
+  onSectionChange,
+}: {
+  section: MatchesView
+  onSectionChange: (view: MatchesView) => void
+}) {
   const router = useRouter()
   const [matches, setMatches] = useState<ClientMatch[]>([])
   const [total, setTotal] = useState(0)
@@ -817,6 +825,8 @@ export default function MatchesPage() {
           </div>
         </header>
 
+        <MatchesViewTabs view={section} onChange={onSectionChange} />
+
         {regulationFilter && (
           <div className="mb-6 flex items-center gap-4 border border-border-heavy bg-bg-elevated p-3 font-mono text-[10px] uppercase font-bold tracking-widest">
             <span className="text-text-secondary">Filtrado por normativa:</span>
@@ -1189,4 +1199,46 @@ export default function MatchesPage() {
       <ShortcutOverlay open={helpOpen} onClose={() => setHelpOpen(false)} />
     </main>
   )
+}
+
+// ─── Page: regulatory matches + ayudas views ──────────────────────────────────
+
+export default function MatchesPage() {
+  const [view, setView] = useState<MatchesView>('normativa')
+  const [clientId, setClientId] = useState<string | null>(null)
+
+  // ?view=ayudas&client=<uuid> deep-links from the clients page badge.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('view') === 'ayudas') setView('ayudas')
+    setClientId(params.get('client'))
+  }, [])
+
+  function changeView(next: MatchesView) {
+    setView(next)
+    window.history.replaceState(null, '', next === 'ayudas' ? '/matches?view=ayudas' : '/matches')
+  }
+
+  if (view === 'ayudas') {
+    return (
+      <main id="main-content" className="min-h-screen border-t-[8px] border-border-heavy bg-bg-primary">
+        <Navbar user={{ email: '', fullName: null, role: 'member' as const }} />
+        <div className="mx-auto max-w-[1200px] px-6 py-12">
+          <header className="mb-10 border-b-2 border-border-heavy pb-6">
+            <p className="font-mono text-xs uppercase tracking-widest text-text-secondary mb-3">
+              BDNS · Subvenciones por cliente
+            </p>
+            <h1 className="font-serif text-5xl font-bold tracking-tight text-text-primary uppercase">
+              Ayudas
+            </h1>
+          </header>
+          <MatchesViewTabs view={view} onChange={changeView} />
+          <AyudasView initialClientId={clientId} />
+        </div>
+        <Footer />
+      </main>
+    )
+  }
+
+  return <RegulatoryMatchesPage section={view} onSectionChange={changeView} />
 }

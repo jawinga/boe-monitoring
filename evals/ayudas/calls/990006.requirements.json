@@ -1,0 +1,17 @@
+{
+  "codigo_bdns": "990006",
+  "model": "hand-written (synthetic seed)",
+  "complete": true,
+  "requirements": [
+    {
+      "key": "antiguedad_max",
+      "kind": "antiguedad",
+      "label": "Antigüedad inferior a dos años a fin de plazo",
+      "quote": "con una antigüedad inferior a dos años a la fecha de fin del plazo de solicitud",
+      "min_value": null,
+      "max_value": 2,
+      "unit": "anos",
+      "needs_client_field": "fecha_constitucion"
+    }
+  ]
+}

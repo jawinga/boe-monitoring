@@ -1,0 +1,5 @@
+FAMILIA antiguedad (kind "antiguedad", key sugerida "antiguedad_min" o "antiguedad_max")
+Qué buscar: exigencias sobre cuánto tiempo lleva constituida la empresa o dada de alta la actividad ("constituidas con una antelación mínima de dos años", "empresas de reciente creación: menos de 5 años", "inicio de actividad posterior a 1 de enero de 2025").
+Cómo extraerlo: unit "anos" o "meses" según diga el texto, con el número tal como aparece. Si el requisito es una fecha concreta (alta posterior a una fecha), deja min_value/max_value en null y deja la fecha en la propia cita y en label.
+No extraigas: la fecha de la convocatoria ni plazos de ejecución del proyecto.
+needs_client_field: "fecha_constitucion".

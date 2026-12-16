@@ -1,0 +1,41 @@
+{
+  "id": 9990005,
+  "sintetico": true,
+  "organo": {
+    "nivel1": "ESTADO",
+    "nivel2": "MINISTERIO DE CIENCIA, INNOVACIÓN Y UNIVERSIDADES"
+  },
+  "codigoBDNS": "990005",
+  "fechaRecepcion": "2026-11-25",
+  "tipoConvocatoria": "Concurrencia competitiva - canónica",
+  "presupuestoTotal": 25000000,
+  "mrr": false,
+  "descripcion": "Resolución por la que se convocan ayudas a proyectos de innovación de pymes de pequeño tamaño 2027",
+  "tiposBeneficiarios": [
+    {
+      "descripcion": "PYME"
+    }
+  ],
+  "sectores": [],
+  "regiones": [
+    {
+      "descripcion": "ES - ESPAÑA "
+    }
+  ],
+  "descripcionFinalidad": "Fomento de la actividad empresarial",
+  "sePublicaDiarioOficial": true,
+  "abierto": false,
+  "fechaInicioSolicitud": "2026-11-25",
+  "fechaFinSolicitud": "2027-02-26",
+  "anuncios": [
+    {
+      "numAnuncio": 1890005,
+      "titulo": "Extracto de la Resolución por la que se convocan ayudas a proyectos de innovación de pymes de pequeño tamaño 2027",
+      "texto": "<p>Primero. Beneficiarios.</p><p>Podrán solicitar la ayuda las pymes con un volumen de negocios anual no superior a 2.000.000 de euros que desarrollen proyectos de innovación en producto o proceso.</p><p>Segundo. Objeto.</p><p>Proyectos de innovación de entre seis y dieciocho meses de duración.</p><p>Tercero. Financiación.</p><p>La dotación total es de 25.000.000 de euros.</p><p>Cuarto. Plazo.</p><p>El plazo de presentación de solicitudes finalizará el 26 de febrero de 2027.</p>",
+      "url": "http://www.boe.es/diario_boe/verifica.php?acc=Verificar&c=BOE-B-2026-9005",
+      "cve": "BOE-B-2026-9005",
+      "desDiarioOficial": "BOE. BOLETÍN OFICIAL DEL ESTADO",
+      "datPublicacion": "2026-11-25"
+    }
+  ]
+}

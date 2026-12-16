@@ -1,0 +1,17 @@
+{
+  "codigo_bdns": "990005",
+  "model": "hand-written (synthetic seed)",
+  "complete": true,
+  "requirements": [
+    {
+      "key": "facturacion_max",
+      "kind": "facturacion",
+      "label": "Volumen de negocios anual no superior a 2 M EUR",
+      "quote": "volumen de negocios anual no superior a 2.000.000 de euros",
+      "min_value": null,
+      "max_value": 2000000,
+      "unit": "EUR",
+      "needs_client_field": "facturacion_anual"
+    }
+  ]
+}

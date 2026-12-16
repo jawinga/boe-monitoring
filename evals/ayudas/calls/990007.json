@@ -1,0 +1,41 @@
+{
+  "id": 9990007,
+  "sintetico": true,
+  "organo": {
+    "nivel1": "ESTADO",
+    "nivel2": "MINISTERIO DE ECONOMÍA, COMERCIO Y EMPRESA"
+  },
+  "codigoBDNS": "990007",
+  "fechaRecepcion": "2026-12-01",
+  "tipoConvocatoria": "Concurrencia competitiva - canónica",
+  "presupuestoTotal": 30000000,
+  "mrr": false,
+  "descripcion": "Resolución por la que se convocan ayudas a gastos de gestión de microempresas y autónomos, régimen de minimis 2027",
+  "tiposBeneficiarios": [
+    {
+      "descripcion": "PYME Y PERSONAS FÍSICAS QUE DESARROLLAN ACTIVIDAD ECONÓMICA"
+    }
+  ],
+  "sectores": [],
+  "regiones": [
+    {
+      "descripcion": "ES - ESPAÑA "
+    }
+  ],
+  "descripcionFinalidad": "Fomento de la actividad empresarial",
+  "sePublicaDiarioOficial": true,
+  "abierto": false,
+  "fechaInicioSolicitud": "2026-12-01",
+  "fechaFinSolicitud": "2027-02-28",
+  "anuncios": [
+    {
+      "numAnuncio": 1890007,
+      "titulo": "Extracto de la Resolución por la que se convocan ayudas a gastos de gestión de microempresas y autónomos, régimen de minimis 2027",
+      "texto": "<p>Primero. Beneficiarios.</p><p>Podrán ser beneficiarias las pymes y personas autónomas. Quedan excluidas las empresas dedicadas a la producción primaria de productos agrícolas.</p><p>Segundo. Régimen.</p><p>Las ayudas se acogen al régimen de minimis; el importe acumulado de minimis, incluida la ayuda concedida, no podrá superar los 300.000 euros en tres ejercicios fiscales.</p><p>Tercero. Cuantía.</p><p>La ayuda máxima por beneficiario será de 50.000 euros.</p><p>Cuarto. Plazo.</p><p>Las solicitudes podrán presentarse hasta el 28 de febrero de 2027.</p>",
+      "url": "http://www.boe.es/diario_boe/verifica.php?acc=Verificar&c=BOE-B-2026-9007",
+      "cve": "BOE-B-2026-9007",
+      "desDiarioOficial": "BOE. BOLETÍN OFICIAL DEL ESTADO",
+      "datPublicacion": "2026-12-01"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+FAMILIA facturacion (kind "facturacion", key sugerida "facturacion_max" o "facturacion_min")
+Qué buscar: límites al volumen de negocios, cifra anual de negocios, ingresos o activo total del solicitante ("volumen de negocios anual no superior a 10 millones de euros", "ingresos superiores a 300.000 euros").
+Cómo extraerlo: unit "EUR"; max_value si el texto fija un máximo, min_value si fija un mínimo. El número debe aparecer en la cita ("10 millones" = 10000000; "1.500.000 euros" = 1500000). Si el texto no da cifra, no inventes: deja min_value y max_value en null o no devuelvas el requisito.
+No extraigas: el presupuesto de la convocatoria ni el importe de la ayuda (no son facturación del solicitante).
+needs_client_field: "facturacion_anual".

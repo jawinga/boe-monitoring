@@ -1,0 +1,27 @@
+{
+  "codigo_bdns": "990002",
+  "model": "hand-written (synthetic seed)",
+  "complete": true,
+  "requirements": [
+    {
+      "key": "antiguedad_min",
+      "kind": "antiguedad",
+      "label": "Actividad iniciada antes del 1 de enero de 2025",
+      "quote": "hubieran iniciado su actividad con anterioridad al 1 de enero de 2025",
+      "min_value": null,
+      "max_value": null,
+      "unit": null,
+      "needs_client_field": "fecha_constitucion"
+    },
+    {
+      "key": "deudas_aeat_ss",
+      "kind": "deudas_aeat_ss",
+      "label": "Al corriente con AEAT y Seguridad Social",
+      "quote": "se hallen al corriente de sus obligaciones con la Hacienda estatal, autonómica y con la Seguridad Social",
+      "min_value": null,
+      "max_value": null,
+      "unit": null,
+      "needs_client_field": "al_corriente_aeat_ss"
+    }
+  ]
+}

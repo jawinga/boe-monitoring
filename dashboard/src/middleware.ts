@@ -8,6 +8,11 @@ function isPublicRoute(pathname: string): boolean {
   return PUBLIC_ROUTES.some((route) => pathname.startsWith(route))
 }
 
+// Living design-system preview: public, but ONLY outside production.
+function isDesignPreview(pathname: string): boolean {
+  return process.env.NODE_ENV !== 'production' && (pathname === '/design' || pathname.startsWith('/design/'))
+}
+
 function applySecurityHeaders(response: NextResponse, request: NextRequest) {
   response.headers.set('X-Content-Type-Options', 'nosniff')
   response.headers.set('X-Frame-Options', 'DENY')
@@ -25,6 +30,12 @@ function applySecurityHeaders(response: NextResponse, request: NextRequest) {
 }
 
 export async function middleware(request: NextRequest) {
+  if (isDesignPreview(request.nextUrl.pathname)) {
+    const open = NextResponse.next()
+    applySecurityHeaders(open, request)
+    return open
+  }
+
   const { supabase, response } = await createSupabaseMiddlewareClient(request)
 
   // Refresh session — this must happen before any auth check

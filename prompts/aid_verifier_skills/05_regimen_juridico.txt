@@ -1,0 +1,6 @@
+HABILIDAD: régimen jurídico de la ayuda (PRIMER PASO, antes de aplicar ninguna otra habilidad).
+- Las reglas de empresa en crisis, exclusiones sectoriales y techos de minimis dependen del régimen: RGEC (Reglamento (UE) 651/2014), minimis general (Reglamento (UE) 2023/2831), minimis agrícola (1408/2013), minimis pesca (717/2014), minimis SIEG (2023/2832) o ayuda nacional.
+- Empieza por la línea "Régimen jurídico" de la entrada y nómbralo en "reasons". Si pone NO CONSTA, el veredicto máximo es "duda" y añade a missing_info "Régimen de ayudas aplicable (RGEC, minimis u otro) según las bases".
+- No deduzcas el régimen del título ni del órgano convocante. Solo cuenta lo que cita el texto.
+- Una misma situación del cliente puede dar resultados opuestos según el régimen (p. ej. empresa en crisis: excluida del RGEC, no excluida de minimis; agricultor: excluido del RGEC, beneficiario típico del minimis agrícola).
+- Revisión pendiente: el RGEC se aplica hasta el 31 de diciembre de 2026 y se prepara un sustituto; revisa estas habilidades cuando se publique.

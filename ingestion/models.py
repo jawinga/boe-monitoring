@@ -1,6 +1,7 @@
 """Pydantic models for BOE API responses and regulatory items."""
 
 from datetime import date
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -85,4 +86,57 @@ class RegulatoryItem(BaseModel):
     deadline: date | None = None
     convenios_colectivos: list[str] = Field(default_factory=list)
     relevant_for_businesses: bool = True
+    is_subvencion: bool = False
     extraction_model: str = ""
+
+
+# --- BDNS convocatorias (ayudas finder) ---
+
+class Convocatoria(BaseModel):
+    """A BDNS call. Amount and deadline come only from BDNS structured fields,
+    except fecha_fin_calculada (parsed from the BOE extract; always 'verify')."""
+
+    codigo_bdns: str
+    titulo: str
+    organo_nivel1: str | None = None
+    organo_nivel2: str | None = None
+    organo_nivel3: str | None = None
+    tipo_convocatoria: str | None = None
+    presupuesto_total: Decimal | None = None
+    fecha_inicio_solicitud: date | None = None
+    fecha_fin_solicitud: date | None = None
+    fecha_fin_calculada: date | None = None
+    fecha_fin_verificar: bool = False
+    tipos_beneficiarios: list[str] = Field(default_factory=list)
+    sectores: list[dict[str, Any]] = Field(default_factory=list)
+    regiones: list[str] = Field(default_factory=list)
+    descripcion_finalidad: str | None = None
+    fondos: list[str] = Field(default_factory=list)
+    mrr: bool | None = None
+    abierto: bool | None = None
+    url_bdns: str | None = None
+    boe_cve: str | None = None
+    boe_url: str | None = None
+    fecha_recepcion: date | None = None
+    fecha_publicacion_boe: date | None = None
+    raw: dict[str, Any] | None = None
+
+    @property
+    def effective_deadline(self) -> date | None:
+        """BDNS deadline if present, else the calculated one (to be verified)."""
+        return self.fecha_fin_solicitud or self.fecha_fin_calculada
+
+    @property
+    def deadline_needs_verification(self) -> bool:
+        return self.fecha_fin_solicitud is None and self.fecha_fin_calculada is not None
+
+
+class BOEExtracto(BaseModel):
+    """A BOE Section V-B document that carries a BDNS code."""
+
+    identificador: str
+    codigo_bdns: str | None = None
+    titulo: str
+    departamento: str = ""
+    publication_date: date
+    url: str = ""

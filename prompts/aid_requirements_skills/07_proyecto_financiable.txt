@@ -1,0 +1,5 @@
+FAMILIA proyecto_financiable (kind "proyecto_financiable", key sugerida "proyecto_<tema>")
+Qué buscar: qué tipo de proyecto o gasto financia la ayuda y las condiciones que debe cumplir ("proyectos de digitalización con un presupuesto...", "adquisición de maquinaria nueva", "contratación indefinida de personas desempleadas", "proyectos de I+D en cooperación de al menos dos entidades"). Incluye condiciones de cooperación, consorcio o agrupación obligatoria, y que el gasto deba ejecutarse en un periodo determinado.
+Cómo extraerlo: un requisito por condición distinta, con su cita. unit y valores solo si hay cifra en la cita.
+No extraigas: descripciones genéricas del objetivo político de la norma sin condición comprobable.
+needs_client_field: null (lo valora el gestor con el cliente).

@@ -1,0 +1,58 @@
+{
+  "id": 9990015,
+  "sintetico": true,
+  "organo": {
+    "nivel1": "COMUNIDAD AUTÓNOMA",
+    "nivel2": "COMUNIDAD DE MADRID"
+  },
+  "codigoBDNS": "990015",
+  "fechaRecepcion": "2026-12-01",
+  "tipoConvocatoria": "Concurrencia competitiva - canónica",
+  "presupuestoTotal": 10000000,
+  "mrr": false,
+  "descripcion": "Ayudas de minimis para la digitalización",
+  "tiposBeneficiarios": [
+    {
+      "descripcion": "PYME Y PERSONAS FÍSICAS QUE DESARROLLAN ACTIVIDAD ECONÓMICA"
+    }
+  ],
+  "sectores": [
+    {
+      "descripcion": "Informática",
+      "codigo": "62"
+    },
+    {
+      "descripcion": "Productos metálicos",
+      "codigo": "25"
+    },
+    {
+      "descripcion": "Transporte terrestre",
+      "codigo": "49"
+    },
+    {
+      "descripcion": "Asesoría",
+      "codigo": "69"
+    }
+  ],
+  "regiones": [
+    {
+      "descripcion": "ES - ESPAÑA "
+    }
+  ],
+  "descripcionFinalidad": "Fomento de la actividad empresarial",
+  "sePublicaDiarioOficial": true,
+  "abierto": false,
+  "fechaInicioSolicitud": "2026-11-15",
+  "fechaFinSolicitud": "2027-02-15",
+  "anuncios": [
+    {
+      "numAnuncio": 2890015,
+      "titulo": "Extracto: Ayudas de minimis para la digitalización",
+      "texto": "<p>Primero. Beneficiarios.</p><p>Podrán ser beneficiarias las pymes que se hallen al corriente de sus obligaciones tributarias y con la Seguridad Social.</p><p>Segundo. Régimen.</p><p>Las ayudas se conceden al amparo del Reglamento (UE) 2023/2831 de la Comisión, relativo a las ayudas de minimis.</p><p>Tercero. Importe.</p><p>La ayuda máxima será de 25.000 euros por beneficiario.</p><p>Cuarto. Crédito.</p><p>El crédito total de la convocatoria es de 10.000.000 de euros.</p>",
+      "url": "http://www.boe.es/diario_boe/verifica.php?acc=BOE-B-2026-19015",
+      "cve": "BOE-B-2026-19015",
+      "desDiarioOficial": "BOE. BOLETÍN OFICIAL DEL ESTADO",
+      "datPublicacion": "2026-12-01"
+    }
+  ]
+}

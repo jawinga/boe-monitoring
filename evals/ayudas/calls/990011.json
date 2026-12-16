@@ -1,0 +1,46 @@
+{
+  "id": 9990011,
+  "sintetico": true,
+  "organo": {
+    "nivel1": "COMUNIDAD AUTÓNOMA",
+    "nivel2": "GENERALITAT VALENCIANA"
+  },
+  "codigoBDNS": "990011",
+  "fechaRecepcion": "2026-12-01",
+  "tipoConvocatoria": "Concurrencia competitiva - canónica",
+  "presupuestoTotal": 9000000,
+  "mrr": false,
+  "descripcion": "Orden por la que se convocan ayudas a la industria agroalimentaria de la Comunitat Valenciana 2027",
+  "tiposBeneficiarios": [
+    {
+      "descripcion": "PYME"
+    }
+  ],
+  "sectores": [
+    {
+      "descripcion": "Industria de la alimentación",
+      "codigo": "10"
+    }
+  ],
+  "regiones": [
+    {
+      "descripcion": "ES52 - COMUNIDAD VALENCIANA"
+    }
+  ],
+  "descripcionFinalidad": "Fomento de la actividad empresarial",
+  "sePublicaDiarioOficial": true,
+  "abierto": false,
+  "fechaInicioSolicitud": "2026-12-01",
+  "fechaFinSolicitud": "2027-02-05",
+  "anuncios": [
+    {
+      "numAnuncio": 1890011,
+      "titulo": "Extracto de la Orden por la que se convocan ayudas a la industria agroalimentaria de la Comunitat Valenciana 2027",
+      "texto": "<p>Primero. Beneficiarios.</p><p>Pymes de la industria agroalimentaria con establecimiento productivo en la Comunitat Valenciana y un volumen de negocios anual no superior a 50.000.000 de euros.</p><p>Segundo. Objeto.</p><p>Inversión en automatización y eficiencia energética de plantas de transformación.</p><p>Tercero. Financiación.</p><p>El crédito total es de 9.000.000 de euros.</p><p>Cuarto. Plazo.</p><p>El plazo de presentación finalizará el 5 de febrero de 2027.</p>",
+      "url": "http://www.boe.es/diario_boe/verifica.php?acc=Verificar&c=BOE-B-2026-9011",
+      "cve": "BOE-B-2026-9011",
+      "desDiarioOficial": "BOE. BOLETÍN OFICIAL DEL ESTADO",
+      "datPublicacion": "2026-12-01"
+    }
+  ]
+}

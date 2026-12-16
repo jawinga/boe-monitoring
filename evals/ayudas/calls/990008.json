@@ -1,0 +1,41 @@
+{
+  "id": 9990008,
+  "sintetico": true,
+  "organo": {
+    "nivel1": "ESTADO",
+    "nivel2": "MINISTERIO DE TRABAJO Y ECONOMÍA SOCIAL"
+  },
+  "codigoBDNS": "990008",
+  "fechaRecepcion": "2026-12-01",
+  "tipoConvocatoria": "Concurrencia competitiva - canónica",
+  "presupuestoTotal": 60000000,
+  "mrr": false,
+  "descripcion": "Resolución por la que se convocan ayudas a la contratación indefinida de personas trabajadoras 2027",
+  "tiposBeneficiarios": [
+    {
+      "descripcion": "PYME Y PERSONAS FÍSICAS QUE DESARROLLAN ACTIVIDAD ECONÓMICA"
+    }
+  ],
+  "sectores": [],
+  "regiones": [
+    {
+      "descripcion": "ES - ESPAÑA "
+    }
+  ],
+  "descripcionFinalidad": "Fomento de la actividad empresarial",
+  "sePublicaDiarioOficial": true,
+  "abierto": false,
+  "fechaInicioSolicitud": "2026-12-01",
+  "fechaFinSolicitud": "2027-03-15",
+  "anuncios": [
+    {
+      "numAnuncio": 1890008,
+      "titulo": "Extracto de la Resolución por la que se convocan ayudas a la contratación indefinida de personas trabajadoras 2027",
+      "texto": "<p>Primero. Beneficiarios.</p><p>Podrán ser beneficiarias las pymes y personas autónomas que tengan al menos una persona trabajadora por cuenta ajena en plantilla y se hallen al corriente de sus obligaciones tributarias y con la Seguridad Social.</p><p>Segundo. Objeto.</p><p>Subvención por cada contrato indefinido formalizado durante 2027.</p><p>Tercero. Financiación.</p><p>El crédito total asciende a 60.000.000 de euros.</p><p>Cuarto. Plazo.</p><p>El plazo de solicitud finalizará el 15 de marzo de 2027.</p>",
+      "url": "http://www.boe.es/diario_boe/verifica.php?acc=Verificar&c=BOE-B-2026-9008",
+      "cve": "BOE-B-2026-9008",
+      "desDiarioOficial": "BOE. BOLETÍN OFICIAL DEL ESTADO",
+      "datPublicacion": "2026-12-01"
+    }
+  ]
+}

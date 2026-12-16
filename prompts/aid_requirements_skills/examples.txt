@@ -1,0 +1,56 @@
+EJEMPLO 1 (texto completo, varios requisitos)
+<texto_convocatoria>
+Cuarto. Beneficiarios. Podrán ser beneficiarias las pequeñas y medianas
+empresas, conforme a la definición del anexo I del Reglamento (UE) n.º 651/2014,
+que estén constituidas con
+una antelación mínima de dos años a la fecha de la solicitud. No podrán obtener
+la condición de beneficiarias las empresas dedicadas a la pesca y la acuicultura.
+Quinto. Cuantía. La ayuda consistirá en una subvención de hasta el 40 % de los
+gastos subvencionables, con un máximo de 50.000 euros por beneficiario. El
+presupuesto financiable mínimo será de 10.000 euros. Las ayudas se acogen al
+Reglamento (UE) 2023/2831 de minimis. Los solicitantes deberán hallarse al
+corriente de sus obligaciones tributarias y con la Seguridad Social.
+</texto_convocatoria>
+Salida:
+{"requirements":[
+{"key":"tamano_pyme","kind":"tamano","label":"Ser pequeña o mediana empresa (PYME)","quote":"Podrán ser beneficiarias las pequeñas y medianas empresas","min_value":null,"max_value":null,"unit":null,"needs_client_field":"tamano_pyme"},
+{"key":"antiguedad_min","kind":"antiguedad","label":"Constituida al menos 2 años antes de la solicitud","quote":"constituidas con una antelación mínima de dos años a la fecha de la solicitud","min_value":2,"max_value":null,"unit":"anos","needs_client_field":"fecha_constitucion"},
+{"key":"inversion_min","kind":"inversion_minima","label":"Presupuesto financiable mínimo de 10.000 €","quote":"El presupuesto financiable mínimo será de 10.000 euros","min_value":10000,"max_value":null,"unit":"EUR","needs_client_field":null},
+{"key":"de_minimis_regimen","kind":"de_minimis","label":"Ayuda sujeta al régimen de minimis","quote":"Las ayudas se acogen al Reglamento (UE) 2023/2831 de minimis","min_value":null,"max_value":null,"unit":null,"needs_client_field":"de_minimis_usado_eur"},
+{"key":"al_corriente_aeat_ss","kind":"deudas_aeat_ss","label":"Estar al corriente con AEAT y Seguridad Social","quote":"deberán hallarse al corriente de sus obligaciones tributarias y con la Seguridad Social","min_value":null,"max_value":null,"unit":null,"needs_client_field":"al_corriente_aeat_ss"}
+],
+"max_per_beneficiary_eur":50000,"max_per_beneficiary_quote":"con un máximo de 50.000 euros por beneficiario",
+"intensity_pct":40,"intensity_quote":"hasta el 40 % de los gastos subvencionables",
+"exclusions":["No podrán obtener la condición de beneficiarias las empresas dedicadas a la pesca y la acuicultura"],
+"text_is_partial":false}
+
+EJEMPLO 2 (el texto NO dice casi nada: no inventes)
+<texto_convocatoria>
+Extracto de la Resolución de 3 de noviembre de 2026 por la que se convocan ayudas
+para la modernización del comercio local. BDNS(Identif.): 123456. Podrán
+solicitar la ayuda las empresas del sector comercio. El importe total de la
+convocatoria asciende a 2.000.000 de euros. Las bases reguladoras están
+publicadas en el BOP.
+</texto_convocatoria>
+Salida:
+{"requirements":[],"max_per_beneficiary_eur":null,"max_per_beneficiary_quote":null,"intensity_pct":null,"intensity_quote":null,"exclusions":[],"text_is_partial":true}
+(El texto remite a las bases, que no se han aportado: es un texto parcial. Los 2.000.000 € son el presupuesto total, no un máximo por beneficiario.)
+
+EJEMPLO 3 (texto recortado, trampa de importes)
+<texto_convocatoria>
+Artículo 7. Cuantía de la ayuda. 1. La intensidad de la ayuda será del 50 % para
+pequeñas empresas y del 35 % para medianas empresas. 2. El crédito total
+disponible es de 12.000.000 de euros. 3. La cuantía máxima por proyecto será de
+300.000 euros.
+[...texto truncado...] (se omiten 41200 caracteres de la parte central)
+Disposición final. Las empresas solicitantes no podrán superar un volumen de
+negocios anual de 50 millones de euros.
+</texto_convocatoria>
+Salida:
+{"requirements":[
+{"key":"facturacion_max","kind":"facturacion","label":"Volumen de negocios anual no superior a 50 M€","quote":"no podrán superar un volumen de negocios anual de 50 millones de euros","min_value":null,"max_value":50000000,"unit":"EUR","needs_client_field":"facturacion_anual"}
+],
+"max_per_beneficiary_eur":null,"max_per_beneficiary_quote":null,
+"intensity_pct":null,"intensity_quote":null,
+"exclusions":[],"text_is_partial":true}
+(Intensidad con dos valores según tamaño: no hay una única, null. "Por proyecto" no es "por beneficiario": null. El texto está recortado por la parte central: text_is_partial true.)

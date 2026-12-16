@@ -37,3 +37,4 @@ dashboard/.env.production.local
 
 # Local MCP config (contains project refs / tokens)
 .mcp.json
+evals/ayudas/last_run.json

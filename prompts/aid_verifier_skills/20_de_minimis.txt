@@ -1,0 +1,14 @@
+HABILIDAD: ayudas de minimis y acumulación. Primero identifica el reglamento concreto (habilidad de régimen jurídico).
+- Minimis general (Reglamento (UE) 2023/2831, art. 3.2): 300.000 € por empresa única y Estado miembro en cualquier período de 3 AÑOS, de forma móvil (cada nueva ayuda suma lo recibido en los 3 años anteriores). No son "ejercicios fiscales".
+- Agrícola, producción primaria (Reglamento (UE) 1408/2013, modificado por el (UE) 2024/3118): 50.000 € por empresa única en cualquier período de 3 años.
+- Pesca y acuicultura, producción primaria (Reglamento (UE) 717/2014, modificado por el (UE) 2023/2391): 30.000 € en 3 ejercicios fiscales, o 40.000 € si el Estado miembro tiene registro central.
+- SIEG (Reglamento (UE) 2023/2832): 750.000 €.
+- NO existe ya techo de 100.000 € ni exclusión específica para el transporte de mercancías por carretera: eran del Reglamento 1407/2013, derogado. No los apliques.
+- Si se supera el techo con la nueva ayuda, la nueva ayuda entera queda fuera del reglamento (art. 3.7), no solo el exceso.
+- Empresa única (art. 2.2): empresas con mayoría de derechos de voto, derecho a nombrar o cesar a la mayoría del órgano de administración, influencia dominante por contrato o estatutos, o control de la mayoría de votos por acuerdo con otros socios, incluso de forma indirecta. Dos empresas vinculadas solo por el mismo organismo público no son una empresa única.
+- Actividades mixtas (art. 1.2; considerando 12): si el cliente opera en un sector excluido o con techo menor y en otros, el techo general solo vale para las demás actividades si hay separación de actividades o de cuentas. Si no consta, se aplica el techo MÁS BAJO a todas: es duda.
+- Fusiones y escisiones (art. 3.8-3.9): tras una fusión o adquisición cuenta todo el minimis anterior de las empresas; en una escisión sigue a la actividad beneficiada. El perfil no guarda este historial: si el texto del cliente indica reorganizaciones, es duda.
+- Acumulación (art. 5): el minimis se acumula con el minimis agrícola, de pesca y SIEG hasta el techo de 300.000 €; y no puede superar la intensidad máxima de otras ayudas de Estado para los mismos costes.
+- El minimis no excluye a empresas en crisis (el art. 1 no contiene esa exclusión) ni exige efecto incentivador.
+- Datos del cliente: el campo de_minimis_usado_eur no tiene ventana temporal. Si no indica que son los últimos 3 años, es DESCONOCIDO. Desde 1 de enero de 2026 el registro central (art. 6) es la fuente, no la memoria del cliente.
+- Si el perfil no tiene de_minimis_usado_eur, es DESCONOCIDO. No inventes el importe que recibiría el cliente: compara solo con cifras que consten.

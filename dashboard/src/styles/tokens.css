@@ -1,0 +1,138 @@
+/* ==========================================================================
+   La Mesa design tokens (global).
+   Warm paper, Fraunces / Inter / JetBrains Mono, soft cards, thin warm rules.
+   ONE red ("sello") reserved for deadlines, urgency and the approval stamp.
+   Contrast ratios are computed (WCAG 2.x) and listed beside each pair.
+   Docs: ../../../docs/design-library/design-system.md
+   ========================================================================== */
+
+:root {
+  /* ---- Surfaces ---------------------------------------------------------- */
+  --ds-bg: #ece7dc;          /* page "paper" */
+  --ds-bg-sunken: #e3dccd;   /* wells, skeletons, hover on paper. Never put muted text on it (4.35:1) */
+  --ds-surface: #fffdf8;     /* cards, sheets, inputs */
+
+  /* ---- Text -------------------------------------------------------------- */
+  --ds-ink: #1b1915;         /* 15.6:1 on bg, 17.3:1 on surface */
+  --ds-ink-2: #4a453d;       /* secondary text, 7:1 on every surface */
+  --ds-muted: #6a6358;       /* 4.81:1 on bg, 5.84:1 on surface. Not on bg-sunken */
+  --ds-on-solid: #fffdf8;    /* text on ink / accent / success solids */
+
+  /* ---- Rules ------------------------------------------------------------- */
+  --ds-rule: #d6cebf;        /* decorative hairlines (not a control boundary) */
+  --ds-rule-strong: #b9b0a0; /* kbd, dashed frames. Controls use --ds-control-border */
+  --ds-control-border: #8a8173; /* input/checkbox boundary, 3.78:1 on surface (WCAG 1.4.11 needs 3:1) */
+
+  /* ---- Status ------------------------------------------------------------ */
+  --ds-accent: #b3261e;        /* the sello: deadlines, urgency, stamp. 6.43:1 on surface, 5.33:1 on wash */
+  --ds-accent-wash: #f7e4df;
+  --ds-success: #1f5137;       /* done / cumple. 9.0:1 on surface, 7.75:1 on wash */
+  --ds-success-wash: #e3efe6;
+  --ds-warning: #7a4b00;       /* por verificar / dudas. 7.29:1 on surface, 6.10:1 on wash */
+  --ds-warning-wash: #f6e8c8;
+  --ds-info: #1f4a6e;          /* neutral information. 9.13:1 on surface, 7.61:1 on wash */
+  --ds-info-wash: #e0eaf2;
+
+  --ds-focus: var(--ds-ink);
+  --ds-overlay: rgb(27 25 21 / 0.45);
+
+  /* ---- Typography -------------------------------------------------------- */
+  --ds-font-serif: var(--font-serif);
+  --ds-font-sans: var(--font-sans);
+  --ds-font-mono: var(--font-mono);
+
+  --ds-text-xs: 0.75rem;    /* 12px  labels, kbd, mono tags */
+  --ds-text-sm: 0.8125rem;  /* 13px  secondary copy */
+  --ds-text-base: 0.9375rem;/* 15px  body */
+  --ds-text-lg: 1.125rem;   /* 18px  lead */
+  --ds-text-xl: 1.375rem;   /* 22px  card titles (serif) */
+  --ds-text-2xl: 1.75rem;   /* 28px  section titles (serif) */
+  --ds-text-3xl: 2.25rem;   /* 36px  page titles (serif) */
+  --ds-text-display: clamp(2.5rem, 6vw, 4.75rem); /* hero / big numbers */
+  --ds-leading-tight: 1.15;
+  --ds-leading-snug: 1.35;
+  --ds-leading-body: 1.55;
+
+  /* ---- Spacing (4/8 scale) ---------------------------------------------- */
+  --ds-space-1: 0.25rem;  /* 4  */
+  --ds-space-2: 0.5rem;   /* 8  */
+  --ds-space-3: 0.75rem;  /* 12 */
+  --ds-space-4: 1rem;     /* 16 */
+  --ds-space-5: 1.5rem;   /* 24 */
+  --ds-space-6: 2rem;     /* 32 */
+  --ds-space-7: 3rem;     /* 48 */
+  --ds-space-8: 4rem;     /* 64 */
+
+  /* ---- Radii ------------------------------------------------------------- */
+  --ds-radius-sm: 6px;    /* kbd, small chips' inner elements */
+  --ds-radius-md: 10px;   /* buttons, inputs */
+  --ds-radius-lg: 14px;   /* cards, dialogs */
+  --ds-radius-pill: 999px;
+
+  /* ---- Shadows (soft, warm; no offset block shadows) -------------------- */
+  --ds-shadow-none: none;
+  --ds-shadow-sm: 0 1px 0 rgb(27 25 21 / 0.04);
+  --ds-shadow-md: 0 1px 0 rgb(27 25 21 / 0.04), 0 10px 28px -18px rgb(27 25 21 / 0.35);
+  --ds-shadow-lg: 0 1px 0 rgb(27 25 21 / 0.04), 0 24px 56px -24px rgb(27 25 21 / 0.45);
+
+  /* ---- Layout ------------------------------------------------------------ */
+  --ds-touch: 44px;       /* minimum touch target on coarse pointers */
+  --ds-control-h: 40px;
+  --ds-page-max: 1180px;
+
+  /* ---- Z-index ----------------------------------------------------------- */
+  --ds-z-sticky: 20;
+  --ds-z-dialog: 60;
+  --ds-z-toast: 80;
+
+  /* ---- Motion ------------------------------------------------------------ */
+  --ds-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ds-dur-fast: 120ms;
+  --ds-dur: 200ms;
+  --ds-dur-slow: 320ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ds-dur-fast: 0.01ms;
+    --ds-dur: 0.01ms;
+    --ds-dur-slow: 0.01ms;
+  }
+}
+
+/* Tailwind utilities: bg-surface, text-ink, border-rule, text-accent, ...
+   `inline` makes utilities read the --ds-* variables directly. */
+@theme inline {
+  --color-bg: var(--ds-bg);
+  --color-bg-sunken: var(--ds-bg-sunken);
+  --color-surface: var(--ds-surface);
+  --color-ink: var(--ds-ink);
+  --color-ink-2: var(--ds-ink-2);
+  --color-muted: var(--ds-muted);
+  --color-on-solid: var(--ds-on-solid);
+  --color-rule: var(--ds-rule);
+  --color-rule-strong: var(--ds-rule-strong);
+  --color-control: var(--ds-control-border);
+  --color-accent: var(--ds-accent);
+  --color-accent-wash: var(--ds-accent-wash);
+  --color-success: var(--ds-success);
+  --color-success-wash: var(--ds-success-wash);
+  --color-warning: var(--ds-warning);
+  --color-warning-wash: var(--ds-warning-wash);
+  --color-info: var(--ds-info);
+  --color-info-wash: var(--ds-info-wash);
+
+  --radius-sm: var(--ds-radius-sm);
+  --radius-md: var(--ds-radius-md);
+  --radius-lg: var(--ds-radius-lg);
+  --shadow-soft: var(--ds-shadow-md);
+  --shadow-lift: var(--ds-shadow-lg);
+}
+
+/* Fonts: next/font (root layout) sets --nf-*; not inline so a scoped theme
+   (e.g. .midnight) can still override --font-*. */
+@theme {
+  --font-serif: var(--nf-serif), Georgia, 'Times New Roman', serif;
+  --font-sans: var(--nf-sans), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: var(--nf-mono), ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}

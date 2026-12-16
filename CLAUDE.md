@@ -360,6 +360,11 @@ python scripts/backfill.py --from 2026-03-01 --to 2026-03-19
 # Run matching for today's regulatory items
 python -m matching.coarse_filter --date 2026-03-19
 
+# Ayudas: BDNS poll + BOE V-B join (daily), 90-day backfill, deterministic matching
+python -m ingestion.ayudas_run --date 2026-03-19
+python -m ingestion.ayudas_run --from 2026-01-01 --to 2026-03-19 --skip-existing
+python -m matching.daily_ayudas
+
 # Seed test client data
 python scripts/seed_test_clients.py
 

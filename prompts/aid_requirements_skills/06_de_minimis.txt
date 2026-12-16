@@ -1,0 +1,5 @@
+FAMILIA de_minimis (kind "de_minimis", key sugerida "de_minimis_limite")
+Qué buscar: la ayuda se concede bajo el régimen de minimis (Reglamento (UE) 2023/2831: 300.000 euros por empresa única en cualquier periodo de tres años; sectores con reglamentos propios: agricultura 50.000 €, pesca 30.000 € (40.000 € con registro central), SIEG 750.000 €) o el texto limita el importe acumulado de ayudas.
+Cómo extraerlo: solo si el texto cita el régimen de minimis o su reglamento. unit "EUR" y max_value con la cifra SOLO si la cifra aparece en la cita. Si el texto dice "de minimis" sin cifra, devuelve el requisito con max_value null (no completes con el 300.000 del reglamento).
+No extraigas: ayudas "exentas" bajo el RGEC o notificadas a la Comisión salvo que el texto hable también de minimis.
+needs_client_field: "de_minimis_usado_eur".

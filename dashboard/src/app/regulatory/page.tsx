@@ -156,6 +156,7 @@ export default function RegulatoryPage() {
   const [search, setSearch] = useState('')
   const [sectionFilter, setSectionFilter] = useState<SectionFilter>('all')
   const [priorityFilter, setPriorityFilter] = useState<PriorityFilter>('all')
+  const [subvencionesOnly, setSubvencionesOnly] = useState(false)
   const [visible, setVisible] = useState(PAGE_SIZE)
 
 
@@ -195,7 +196,7 @@ export default function RegulatoryPage() {
   // Client-side filtering
   useEffect(() => {
     setVisible(PAGE_SIZE)
-  }, [search, sectionFilter, priorityFilter, selectedDate])
+  }, [search, sectionFilter, priorityFilter, subvencionesOnly, selectedDate])
 
   const filtered = items.filter((item) => {
     const matchesSearch =
@@ -208,7 +209,9 @@ export default function RegulatoryPage() {
     const matchesSection = sectionFilter === 'all' || item.section === sectionFilter
     const matchesPriority = priorityFilter === 'all' || item.priority === priorityFilter
 
-    return matchesSearch && matchesSection && matchesPriority
+    const matchesSubvencion = !subvencionesOnly || item.isSubvencion === true
+
+    return matchesSearch && matchesSection && matchesPriority && matchesSubvencion
   })
 
   // Date navigation
@@ -312,6 +315,19 @@ export default function RegulatoryPage() {
                     {(['I', 'II', 'III'] as const).map((s) => (
                       <button key={s} onClick={() => setSectionFilter(s)} className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors ${sectionFilter === s ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}>{s}</button>
                     ))}
+                 </div>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                 <span className="font-mono text-[9px] uppercase tracking-widest text-text-secondary font-bold">TIPO</span>
+                 <div className="flex flex-wrap gap-2">
+                    <button
+                      onClick={() => setSubvencionesOnly((v) => !v)}
+                      aria-pressed={subvencionesOnly}
+                      className={`font-mono text-[10px] uppercase font-bold px-2 py-1 border transition-colors cursor-pointer ${subvencionesOnly ? 'bg-text-primary text-bg-elevated border-text-primary' : 'border-border-light text-text-secondary'}`}
+                    >
+                      Subvenciones
+                    </button>
                  </div>
               </div>
 

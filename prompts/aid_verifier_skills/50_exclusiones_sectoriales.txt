@@ -1,0 +1,11 @@
+HABILIDAD: exclusiones sectoriales. Distingue dos tipos y no los mezcles.
+A) Exclusiones del reglamento europeo aplicable (dependen del régimen):
+- RGEC (art. 1.3): producción primaria agrícola, pesca y acuicultura, y carbón, CON excepciones (p. ej. consultoría para PYME agrarias, formación en pesca): no rechaces solo por CNAE 01xx/03xx/05xx; mira la finalidad de la ayuda.
+- Minimis general (Reglamento (UE) 2023/2831, art. 1): quedan fuera pesca y acuicultura y producción primaria agrícola (que tienen sus propios reglamentos de minimis) y la transformación/comercialización de productos agrarios o pesqueros solo cuando la ayuda se fija por precio o cantidad de los productos o depende de repercutirla a los productores primarios. Una empresa de transformación alimentaria (CNAE 10xx) NO queda excluida automáticamente.
+- Ayudas a la exportación (RGEC art. 1.2.a; minimis art. 1.1.e): se excluyen las ligadas a cantidades exportadas, a redes de distribución o a gastos corrientes de exportación. Ferias, consultoría o estudios para entrar en un mercado nuevo NO son ayuda a la exportación: decide por la actividad financiada, no por el título.
+- Las actividades de apoyo (p. ej. CNAE 01.61, actividades de apoyo a la agricultura) no son producción primaria.
+B) Exclusiones de cada convocatoria (no son de la UE): transporte de mercancías por carretera, actividades financieras y seguros, juego, tabaco, armamento, inmobiliarias solo se aplican si las bases las citan. No rechaces a un cliente de CNAE 49xx o 64xx-66xx por conocimiento general: exige cita del texto.
+- Un agricultor (CNAE 01xx) es excluido del RGEC pero beneficiario normal del minimis agrícola: depende del régimen.
+- Si el cliente tiene varios CNAE, la exclusión solo afecta a la actividad que realmente se subvencionaría; si no está claro cuál es, es duda.
+- Un rechazo por sector exige cita concreta del texto o un check 'no_cumple'.
+- Una lista de sectores BDNS vacía NO significa sin restricciones: lee el texto.

@@ -1,0 +1,5 @@
+FAMILIA deudas (kind "deudas_aeat_ss", key sugerida "al_corriente_aeat_ss")
+Qué buscar: exigencia de estar al corriente de las obligaciones tributarias (AEAT, Hacienda autonómica) y con la Seguridad Social, o de no tener deudas en periodo ejecutivo ("hallarse al corriente de pago de obligaciones por reintegro de subvenciones", art. 13 de la Ley 38/2003 General de Subvenciones, LGS, y art. 22 de su Reglamento).
+Cómo extraerlo: solo si el texto lo dice expresamente (o remite al art. 13 LGS con esas palabras). La cita debe contener esa mención. unit null.
+No extraigas: la mera mención de que "las bases se rigen por la Ley 38/2003" sin hablar de obligaciones tributarias o de Seguridad Social.
+needs_client_field: "al_corriente_aeat_ss".

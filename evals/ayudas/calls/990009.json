@@ -1,0 +1,57 @@
+{
+  "id": 9990009,
+  "sintetico": true,
+  "organo": {
+    "nivel1": "ESTADO",
+    "nivel2": "MINISTERIO PARA LA TRANSICIÓN ECOLÓGICA Y EL RETO DEMOGRÁFICO"
+  },
+  "codigoBDNS": "990009",
+  "fechaRecepcion": "2026-11-15",
+  "tipoConvocatoria": "Concurrencia competitiva - canónica",
+  "presupuestoTotal": 120000000,
+  "mrr": false,
+  "descripcion": "Resolución por la que se convocan ayudas a la descarbonización de procesos industriales 2027",
+  "tiposBeneficiarios": [
+    {
+      "descripcion": "GRAN EMPRESA"
+    },
+    {
+      "descripcion": "PYME Y PERSONAS FÍSICAS QUE DESARROLLAN ACTIVIDAD ECONÓMICA"
+    }
+  ],
+  "sectores": [
+    {
+      "descripcion": "Industria de la alimentación",
+      "codigo": "10"
+    },
+    {
+      "descripcion": "Industria química",
+      "codigo": "20"
+    },
+    {
+      "descripcion": "Metalurgia",
+      "codigo": "24"
+    }
+  ],
+  "regiones": [
+    {
+      "descripcion": "ES - ESPAÑA "
+    }
+  ],
+  "descripcionFinalidad": "Fomento de la actividad empresarial",
+  "sePublicaDiarioOficial": true,
+  "abierto": false,
+  "fechaInicioSolicitud": "2026-11-15",
+  "fechaFinSolicitud": "2027-02-10",
+  "anuncios": [
+    {
+      "numAnuncio": 1890009,
+      "titulo": "Extracto de la Resolución por la que se convocan ayudas a la descarbonización de procesos industriales 2027",
+      "texto": "<p>Primero. Beneficiarios.</p><p>Empresas industriales, grandes empresas y pymes, de los sectores de alimentación, química y metalurgia.</p><p>Segundo. Requisitos del proyecto.</p><p>Los proyectos deberán tener una inversión elegible mínima de 500.000 euros.</p><p>Tercero. Financiación.</p><p>La dotación total de la convocatoria es de 120.000.000 de euros.</p><p>Cuarto. Plazo.</p><p>El plazo de presentación finalizará el 10 de febrero de 2027.</p>",
+      "url": "http://www.boe.es/diario_boe/verifica.php?acc=Verificar&c=BOE-B-2026-9009",
+      "cve": "BOE-B-2026-9009",
+      "desDiarioOficial": "BOE. BOLETÍN OFICIAL DEL ESTADO",
+      "datPublicacion": "2026-11-15"
+    }
+  ]
+}

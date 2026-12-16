@@ -80,6 +80,8 @@ export function parseEnum<T extends string>(
 export const MATCH_STATUSES = ['pendiente', 'en_curso', 'completada', 'descartada'] as const
 export type MatchStatus = (typeof MATCH_STATUSES)[number]
 
+export { DISCARD_REASON_VALUES } from './ayudas'
+
 export const PRIORITIES = ['alta', 'media', 'baja', 'informativa'] as const
 export type Priority = (typeof PRIORITIES)[number]
 

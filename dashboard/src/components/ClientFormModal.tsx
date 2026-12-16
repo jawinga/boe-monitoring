@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react'
 import type { ClientProfile } from '@/lib/queries'
+import { TAMANOS_PYME, TAMANO_LABELS, type TamanoPyme } from '@/lib/ayudas'
 
 // ─── Options ─────────────────────────────────────────────────────────────────
 
@@ -34,6 +35,8 @@ interface ClientFormModalProps {
   onClose: () => void
   onSaved: () => void
   onDelete?: () => void
+  /** clients.metadata key to scroll to / focus when opened from an aid checklist */
+  focusField?: string | null
 }
 
 // ─── CNAE picker ─────────────────────────────────────────────────────────────
@@ -226,7 +229,7 @@ function CnaePicker({ value, onChange }: { value: string[]; onChange: (v: string
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
-export default function ClientFormModal({ client, onClose, onSaved, onDelete }: ClientFormModalProps) {
+export default function ClientFormModal({ client, onClose, onSaved, onDelete, focusField }: ClientFormModalProps) {
   const isEdit = !!client
   const dialogRef = useRef<HTMLDialogElement>(null)
 
@@ -244,9 +247,23 @@ export default function ClientFormModal({ client, onClose, onSaved, onDelete }: 
   const [numEmployees, setNumEmployees] = useState(client?.numEmployees ?? 0)
   const [cnaeCodes, setCnaeCodes] = useState<string[]>(client?.cnaeCodes ?? [])
 
+  // Ayudas facts (stored in clients.metadata)
+  const [facturacion, setFacturacion] = useState(client?.ayudas?.facturacionAnual?.toString() ?? '')
+  const [fechaConstitucion, setFechaConstitucion] = useState(client?.ayudas?.fechaConstitucion ?? '')
+  const [tamano, setTamano] = useState<TamanoPyme | ''>(client?.ayudas?.tamanoPyme ?? '')
+  const [deMinimis, setDeMinimis] = useState(client?.ayudas?.deMinimisUsadoEur?.toString() ?? '')
+  const [aeat, setAeat] = useState<'' | 'si' | 'no'>(
+    client?.ayudas?.alCorrienteAeatSs === true ? 'si' : client?.ayudas?.alCorrienteAeatSs === false ? 'no' : '',
+  )
+
   useEffect(() => {
     dialogRef.current?.showModal()
-  }, [])
+    if (focusField) {
+      const el = dialogRef.current?.querySelector<HTMLElement>(`#ayuda-${focusField}`)
+      el?.scrollIntoView({ block: 'center' })
+      el?.focus()
+    }
+  }, [focusField])
 
   function handleBackdropClick(e: React.MouseEvent<HTMLDialogElement>) {
     if (e.target === dialogRef.current) onClose()
@@ -256,6 +273,11 @@ export default function ClientFormModal({ client, onClose, onSaved, onDelete }: 
     e.preventDefault()
     setSaving(true)
     setError(null)
+
+    const toNum = (v: string): number | null => {
+      const n = parseFloat(v.replace(',', '.'))
+      return Number.isFinite(n) && n >= 0 ? n : null
+    }
 
     const body = {
       ...(isEdit ? { id: client!.id } : {}),
@@ -268,6 +290,13 @@ export default function ClientFormModal({ client, onClose, onSaved, onDelete }: 
       convenioColectivo: convenioColectivo.trim() || null,
       numEmployees,
       cnaeCodes,
+      ayudas: {
+        facturacionAnual: toNum(facturacion),
+        fechaConstitucion: fechaConstitucion || null,
+        tamanoPyme: tamano || null,
+        deMinimisUsadoEur: toNum(deMinimis),
+        alCorrienteAeatSs: aeat === 'si' ? true : aeat === 'no' ? false : null,
+      },
     }
 
     try {
@@ -438,6 +467,79 @@ export default function ClientFormModal({ client, onClose, onSaved, onDelete }: 
 
             {/* CNAE codes */}
             <CnaePicker value={cnaeCodes} onChange={setCnaeCodes} />
+
+            {/* Datos para ayudas */}
+            <fieldset className="border-t-2 border-border-heavy pt-4 space-y-4">
+              <legend className="pr-2 font-mono text-[10px] font-bold uppercase tracking-widest text-text-primary">
+                Datos para ayudas (opcionales)
+              </legend>
+              <p className="font-sans text-xs text-text-secondary">Lo usamos para comprobar requisitos de ayudas</p>
+              <div className="grid grid-cols-2 gap-5">
+                <div>
+                  <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="ayuda-facturacion_anual">Facturación anual (€)</label>
+                  <input
+                    id="ayuda-facturacion_anual"
+                    type="number"
+                    min={0}
+                    step="any"
+                    inputMode="decimal"
+                    value={facturacion}
+                    onChange={(e) => setFacturacion(e.target.value)}
+                    placeholder="1500000"
+                    className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-sans text-sm text-text-primary outline-none transition-colors"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="ayuda-fecha_constitucion">Fecha de constitución</label>
+                  <input
+                    id="ayuda-fecha_constitucion"
+                    type="date"
+                    value={fechaConstitucion}
+                    onChange={(e) => setFechaConstitucion(e.target.value)}
+                    className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-sans text-sm text-text-primary outline-none transition-colors"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="ayuda-tamano_pyme">Tamaño de empresa</label>
+                  <select
+                    id="ayuda-tamano_pyme"
+                    value={tamano}
+                    onChange={(e) => setTamano(e.target.value as TamanoPyme | '')}
+                    className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-sans text-sm text-text-primary outline-none transition-colors cursor-pointer"
+                  >
+                    <option value="">— NO LO SÉ —</option>
+                    {TAMANOS_PYME.map((t) => <option key={t} value={t}>{TAMANO_LABELS[t]}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="ayuda-de_minimis_usado_eur">De minimis usado en 3 años (€)</label>
+                  <input
+                    id="ayuda-de_minimis_usado_eur"
+                    type="number"
+                    min={0}
+                    step="any"
+                    inputMode="decimal"
+                    value={deMinimis}
+                    onChange={(e) => setDeMinimis(e.target.value)}
+                    placeholder="0"
+                    className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-sans text-sm text-text-primary outline-none transition-colors"
+                  />
+                </div>
+                <div className="col-span-2">
+                  <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="ayuda-al_corriente_aeat_ss">Al corriente con AEAT y Seguridad Social</label>
+                  <select
+                    id="ayuda-al_corriente_aeat_ss"
+                    value={aeat}
+                    onChange={(e) => setAeat(e.target.value as '' | 'si' | 'no')}
+                    className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-sans text-sm text-text-primary outline-none transition-colors cursor-pointer"
+                  >
+                    <option value="">No lo sé</option>
+                    <option value="si">Sí</option>
+                    <option value="no">No</option>
+                  </select>
+                </div>
+              </div>
+            </fieldset>
           </form>
 
           {/* Footer */}

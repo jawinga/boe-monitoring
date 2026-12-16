@@ -1,0 +1,19 @@
+{
+  "codigo_bdns": "990003",
+  "model": "hand-written (synthetic seed)",
+  "complete": true,
+  "requirements": [
+    {
+      "key": "de_minimis_100k",
+      "kind": "de_minimis",
+      "label": "Techo de minimis de transporte: 100.000 EUR en tres ejercicios",
+      "quote": "no podrá superar los 100.000 euros",
+      "min_value": null,
+      "max_value": 100000,
+      "unit": "EUR",
+      "needs_client_field": "de_minimis_usado_eur"
+    }
+  ],
+  "max_per_beneficiary_eur": 15000,
+  "max_per_beneficiary_quote": "La ayuda máxima por beneficiario será de 15.000 euros por vehículo renovado"
+}

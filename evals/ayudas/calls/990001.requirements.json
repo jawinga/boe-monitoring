@@ -1,0 +1,29 @@
+{
+  "codigo_bdns": "990001",
+  "model": "hand-written (synthetic seed)",
+  "complete": true,
+  "requirements": [
+    {
+      "key": "plantilla_max",
+      "kind": "tamano",
+      "label": "Menos de 50 personas empleadas",
+      "quote": "tengan menos de 50 personas empleadas",
+      "min_value": null,
+      "max_value": 49,
+      "unit": "empleados",
+      "needs_client_field": "num_employees"
+    },
+    {
+      "key": "deudas_aeat_ss",
+      "kind": "deudas_aeat_ss",
+      "label": "Al corriente con AEAT y Seguridad Social",
+      "quote": "se hallen al corriente de sus obligaciones tributarias y con la Seguridad Social",
+      "min_value": null,
+      "max_value": null,
+      "unit": null,
+      "needs_client_field": "al_corriente_aeat_ss"
+    }
+  ],
+  "max_per_beneficiary_eur": 12000,
+  "max_per_beneficiary_quote": "La ayuda máxima por beneficiario será de 12.000 euros"
+}

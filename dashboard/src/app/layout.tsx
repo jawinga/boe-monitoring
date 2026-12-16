@@ -1,4 +1,10 @@
+import { Fraunces, Inter, JetBrains_Mono } from 'next/font/google'
 import './globals.css'
+
+// Loaded once for the whole app. styles/tokens.css maps these to --font-serif/sans/mono.
+const serif = Fraunces({ subsets: ['latin'], variable: '--nf-serif', axes: ['opsz', 'SOFT'], display: 'swap' })
+const sans = Inter({ subsets: ['latin'], variable: '--nf-sans', display: 'swap' })
+const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--nf-mono', display: 'swap' })
 
 export const metadata = {
   title: 'Opeflux — Monitor Normativo',
@@ -7,7 +13,7 @@ export const metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es">
+    <html lang="es" className={`${serif.variable} ${sans.variable} ${mono.variable}`}>
       <body className="min-h-screen antialiased bg-bg-primary text-text-primary selection:bg-black selection:text-white">
         <a
           href="#main-content"

@@ -6,7 +6,9 @@ import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import ClientFormModal from '@/components/ClientFormModal'
 import ClientImportModal from '@/components/ClientImportModal'
+import Link from 'next/link'
 import type { ClientProfile } from '@/lib/queries'
+import { ayudasCompleteness, isAyudasFieldKey } from '@/lib/ayudas'
 
 // ─── Entity type label ────────────────────────────────────────────────────────
 
@@ -149,10 +151,12 @@ function DeleteConfirm({
 function ClientCard({
   client,
   workload,
+  aidCount,
   onEdit,
 }: {
   client: ClientProfile
   workload?: Workload
+  aidCount?: number
   onEdit: () => void
 }) {
   return (
@@ -169,8 +173,16 @@ function ClientCard({
           </div>
         </div>
 
-        <div className="mb-4">
+        <div className="mb-4 flex flex-wrap items-center gap-2">
           <WorkloadBadge workload={workload} />
+          {aidCount ? (
+            <Link
+              href={`/matches?view=ayudas&client=${encodeURIComponent(client.id)}`}
+              className="font-mono text-[10px] font-bold uppercase tracking-widest border border-text-primary bg-text-primary text-bg-elevated px-2 py-0.5 hover:bg-bg-elevated hover:text-text-primary transition-colors"
+            >
+              {aidCount} {aidCount === 1 ? 'ayuda' : 'ayudas'} →
+            </Link>
+          ) : null}
         </div>
 
         {/* Details grid */}
@@ -194,6 +206,13 @@ function ClientCard({
             </div>
           )}
         </div>
+
+        <p
+          className="mt-3 font-mono text-[10px] uppercase tracking-widest text-text-secondary"
+          title="Datos para comprobar requisitos de ayudas: facturación, constitución, tamaño, de minimis, AEAT/SS"
+        >
+          Datos para ayudas: {ayudasCompleteness(client.ayudas)}/5
+        </p>
 
         {/* CNAE codes */}
         <div className="mt-4 pt-4 border-t border-dashed border-border-light">
@@ -272,6 +291,7 @@ export default function ClientsPage() {
   const [entityFilter, setEntityFilter] = useState<string>('all')
   const [overdueOnly, setOverdueOnly] = useState(false)
   const [workloads, setWorkloads] = useState<Record<string, Workload>>({})
+  const [aidCounts, setAidCounts] = useState<Record<string, number>>({})
   const [visible, setVisible] = useState(PAGE_SIZE)
 
 
@@ -279,6 +299,8 @@ export default function ClientsPage() {
   const [showForm, setShowForm] = useState(false)
   const [showImport, setShowImport] = useState(false)
   const [editingClient, setEditingClient] = useState<ClientProfile | null>(null)
+  const [focusField, setFocusField] = useState<string | null>(null)
+  const [deepLinkDone, setDeepLinkDone] = useState(false)
   const [deletingClient, setDeletingClient] = useState<ClientProfile | null>(null)
   const [deleteLoading, setDeleteLoading] = useState(false)
 
@@ -304,11 +326,33 @@ export default function ClientsPage() {
     loadClients()
   }, [loadClients])
 
+  // Deep link from an aid checklist: /clients?edit=<id>&field=<metadata key>
+  useEffect(() => {
+    if (deepLinkDone || loading || clients.length === 0) return
+    setDeepLinkDone(true)
+    const params = new URLSearchParams(window.location.search)
+    const target = clients.find((c) => c.id === params.get('edit'))
+    if (!target) return
+    const field = params.get('field')
+    setFocusField(isAyudasFieldKey(field) ? field : null)
+    setEditingClient(target)
+    setShowForm(true)
+  }, [clients, loading, deepLinkDone])
+
   useEffect(() => {
     fetch('/api/matches/stats')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.byClient) setWorkloads(data.byClient)
+      })
+      .catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    fetch('/api/aid-matches?counts=1')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.byClient) setAidCounts(data.byClient)
       })
       .catch(() => {})
   }, [])
@@ -490,6 +534,7 @@ export default function ClientsPage() {
                 key={client.id}
                 client={client}
                 workload={workloads[client.cif.toUpperCase()]}
+                aidCount={aidCounts[client.id]}
                 onEdit={() => handleEdit(client)}
               />
             ))}
@@ -515,7 +560,8 @@ export default function ClientsPage() {
       {showForm && (
         <ClientFormModal
           client={editingClient}
-          onClose={() => { setShowForm(false); setEditingClient(null) }}
+          focusField={focusField}
+          onClose={() => { setShowForm(false); setEditingClient(null); setFocusField(null) }}
           onSaved={handleSaved}
           onDelete={editingClient ? () => { setShowForm(false); setDeletingClient(editingClient); setEditingClient(null) } : undefined}
         />

@@ -1,0 +1,46 @@
+{
+  "id": 9990014,
+  "sintetico": true,
+  "organo": {
+    "nivel1": "COMUNIDAD AUTÓNOMA",
+    "nivel2": "COMUNIDAD DE MADRID"
+  },
+  "codigoBDNS": "990014",
+  "fechaRecepcion": "2026-12-01",
+  "tipoConvocatoria": "Concurrencia competitiva - canónica",
+  "presupuestoTotal": 20000000,
+  "mrr": false,
+  "descripcion": "Ayudas a la inversión productiva en zonas rurales (RGEC)",
+  "tiposBeneficiarios": [
+    {
+      "descripcion": "PYME Y PERSONAS FÍSICAS QUE DESARROLLAN ACTIVIDAD ECONÓMICA"
+    }
+  ],
+  "sectores": [
+    {
+      "descripcion": "Agricultura",
+      "codigo": "01"
+    }
+  ],
+  "regiones": [
+    {
+      "descripcion": "ES - ESPAÑA "
+    }
+  ],
+  "descripcionFinalidad": "Fomento de la actividad empresarial",
+  "sePublicaDiarioOficial": true,
+  "abierto": false,
+  "fechaInicioSolicitud": "2026-11-15",
+  "fechaFinSolicitud": "2027-02-15",
+  "anuncios": [
+    {
+      "numAnuncio": 2890014,
+      "titulo": "Extracto: Ayudas a la inversión productiva en zonas rurales (RGEC)",
+      "texto": "<p>Primero. Beneficiarios.</p><p>Podrán ser beneficiarias las pymes y los autónomos que se hallen al corriente de sus obligaciones tributarias y con la Seguridad Social.</p><p>Segundo. Régimen.</p><p>Las ayudas se conceden al amparo del Reglamento (UE) n.º 651/2014 de la Comisión, de exención por categorías.</p><p>Tercero. Objeto.</p><p>Inversiones materiales en activos productivos.</p>",
+      "url": "http://www.boe.es/diario_boe/verifica.php?acc=BOE-B-2026-19014",
+      "cve": "BOE-B-2026-19014",
+      "desDiarioOficial": "BOE. BOLETÍN OFICIAL DEL ESTADO",
+      "datPublicacion": "2026-12-01"
+    }
+  ]
+}
