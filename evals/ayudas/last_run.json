@@ -327,14 +327,14 @@
       "call_id": "990001",
       "client_id": "c01",
       "tier": "compatible",
-      "verdict": null,
+      "verdict": "confirma",
       "effective_tier": "compatible"
     },
     {
       "call_id": "990001",
       "client_id": "c02",
       "tier": "compatible",
-      "verdict": null,
+      "verdict": "confirma",
       "effective_tier": "compatible"
     },
     {
@@ -369,21 +369,21 @@
       "call_id": "990001",
       "client_id": "c07",
       "tier": "compatible",
-      "verdict": null,
+      "verdict": "confirma",
       "effective_tier": "compatible"
     },
     {
       "call_id": "990001",
       "client_id": "c08",
       "tier": "compatible",
-      "verdict": null,
+      "verdict": "confirma",
       "effective_tier": "compatible"
     },
     {
       "call_id": "990001",
       "client_id": "c09",
       "tier": "compatible",
-      "verdict": null,
+      "verdict": "confirma",
       "effective_tier": "compatible"
     },
     {
@@ -397,7 +397,7 @@
       "call_id": "990001",
       "client_id": "c11",
       "tier": "compatible",
-      "verdict": null,
+      "verdict": "confirma",
       "effective_tier": "compatible"
     },
     {
@@ -523,7 +523,7 @@
       "call_id": "990003",
       "client_id": "c07",
       "tier": "compatible",
-      "verdict": null,
+      "verdict": "confirma",
       "effective_tier": "compatible"
     },
     {
@@ -635,14 +635,14 @@
       "call_id": "990005",
       "client_id": "c01",
       "tier": "compatible",
-      "verdict": null,
+      "verdict": "confirma",
       "effective_tier": "compatible"
     },
     {
       "call_id": "990005",
       "client_id": "c02",
       "tier": "compatible",
-      "verdict": null,
+      "verdict": "confirma",
       "effective_tier": "compatible"
     },
     {
@@ -670,14 +670,14 @@
       "call_id": "990005",
       "client_id": "c06",
       "tier": "compatible",
-      "verdict": null,
+      "verdict": "confirma",
       "effective_tier": "compatible"
     },
     {
       "call_id": "990005",
       "client_id": "c07",
       "tier": "compatible",
-      "verdict": null,
+      "verdict": "confirma",
       "effective_tier": "compatible"
     },
     {
@@ -691,7 +691,7 @@
       "call_id": "990005",
       "client_id": "c09",
       "tier": "compatible",
-      "verdict": null,
+      "verdict": "confirma",
       "effective_tier": "compatible"
     },
     {
@@ -705,14 +705,14 @@
       "call_id": "990005",
       "client_id": "c11",
       "tier": "compatible",
-      "verdict": null,
+      "verdict": "confirma",
       "effective_tier": "compatible"
     },
     {
       "call_id": "990006",
       "client_id": "c01",
       "tier": "compatible",
-      "verdict": null,
+      "verdict": "confirma",
       "effective_tier": "compatible"
     },
     {
@@ -768,7 +768,7 @@
       "call_id": "990006",
       "client_id": "c09",
       "tier": "compatible",
-      "verdict": null,
+      "verdict": "confirma",
       "effective_tier": "compatible"
     },
     {
@@ -789,14 +789,14 @@
       "call_id": "990007",
       "client_id": "c01",
       "tier": "compatible",
-      "verdict": null,
+      "verdict": "confirma",
       "effective_tier": "compatible"
     },
     {
       "call_id": "990007",
       "client_id": "c02",
       "tier": "compatible",
-      "verdict": null,
+      "verdict": "confirma",
       "effective_tier": "compatible"
     },
     {
@@ -824,21 +824,21 @@
       "call_id": "990007",
       "client_id": "c06",
       "tier": "compatible",
-      "verdict": null,
+      "verdict": "confirma",
       "effective_tier": "compatible"
     },
     {
       "call_id": "990007",
       "client_id": "c07",
       "tier": "compatible",
-      "verdict": null,
+      "verdict": "confirma",
       "effective_tier": "compatible"
     },
     {
       "call_id": "990007",
       "client_id": "c08",
       "tier": "compatible",
-      "verdict": null,
+      "verdict": "confirma",
       "effective_tier": "compatible"
     },
     {
@@ -859,7 +859,7 @@
       "call_id": "990007",
       "client_id": "c11",
       "tier": "compatible",
-      "verdict": null,
+      "verdict": "confirma",
       "effective_tier": "compatible"
     },
     {
@@ -873,14 +873,14 @@
       "call_id": "990008",
       "client_id": "c02",
       "tier": "compatible",
-      "verdict": null,
+      "verdict": "confirma",
       "effective_tier": "compatible"
     },
     {
       "call_id": "990008",
       "client_id": "c03",
       "tier": "compatible",
-      "verdict": null,
+      "verdict": "confirma",
       "effective_tier": "compatible"
     },
     {
@@ -908,21 +908,21 @@
       "call_id": "990008",
       "client_id": "c07",
       "tier": "compatible",
-      "verdict": null,
+      "verdict": "confirma",
       "effective_tier": "compatible"
     },
     {
       "call_id": "990008",
       "client_id": "c08",
       "tier": "compatible",
-      "verdict": null,
+      "verdict": "confirma",
       "effective_tier": "compatible"
     },
     {
       "call_id": "990008",
       "client_id": "c09",
       "tier": "compatible",
-      "verdict": null,
+      "verdict": "confirma",
       "effective_tier": "compatible"
     },
     {
@@ -936,7 +936,7 @@
       "call_id": "990008",
       "client_id": "c11",
       "tier": "compatible",
-      "verdict": null,
+      "verdict": "confirma",
       "effective_tier": "compatible"
     },
     {

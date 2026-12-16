@@ -90,7 +90,7 @@ _QUOTES = str.maketrans({
     "«": '"', "»": '"', "“": '"', "”": '"', "„": '"', "‘": "'", "’": "'", "`": "'",
     "–": "-", "—": "-", "−": "-", "‐": "-", "‑": "-",
 })
-_ZERO_WIDTH = dict.fromkeys(map(ord, "­​‌‍⁠﻿"), None)
+_ZERO_WIDTH = dict.fromkeys(map(ord, "­\u200b‌‍⁠﻿"), None)
 _ELLIPSIS_RE = re.compile(r"\.\.\.|…|\[\s*\.\.\.\s*\]|\[\s*…\s*\]")
 
 
