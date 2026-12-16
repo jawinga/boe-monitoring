@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import Navbar from '@/components/Navbar'
 import StatsRow from '@/components/StatsRow'
@@ -8,6 +7,7 @@ import RegulatoryHighlights from '@/components/RegulatoryHighlights'
 import Onboarding from '@/components/Onboarding'
 import { fetchClients } from '@/lib/queries'
 import Footer from '@/components/Footer'
+import { LinkButton, PageHeader } from '@/components/ui'
 import { fetchStats, fetchRegulatoryItems, fetchMatches } from '@/lib/queries'
 import { getAuthUser } from '@/lib/auth'
 
@@ -30,36 +30,34 @@ export default async function Home() {
     year: 'numeric',
   })
 
+  const firstName = user.fullName ? user.fullName.split(' ')[0] : null
+  const disposiciones = `${stats.boeItemsToday} ${stats.boeItemsToday === 1 ? 'disposición' : 'disposiciones'}`
+  const acciones = `${stats.pendingActions} ${stats.pendingActions === 1 ? 'acción pendiente' : 'acciones pendientes'}`
+
+  const sectionTitle = (text: string) => (
+    <h2
+      className="mb-4 text-2xl text-ink"
+      style={{ fontFamily: 'var(--ds-font-serif)', fontWeight: 400, fontSize: 'var(--ds-text-xl)', lineHeight: 1.2 }}
+    >
+      {text}
+    </h2>
+  )
+
   return (
-    <main id="main-content" className="min-h-screen border-t-[8px] border-border-heavy">
+    <div className="min-h-screen bg-bg text-ink">
       <Navbar user={{ email: user.email, fullName: user.fullName, role: user.role }} />
 
-      <div className="mx-auto max-w-[1200px] px-6 py-12">
-        <header className="mb-12 border-b-2 border-border-heavy pb-6">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div>
-              <p className="font-mono text-xs uppercase tracking-widest text-text-secondary mb-3">
-                Edición Diaria · {dateLabel}
-              </p>
-              <h1 className="font-serif text-5xl md:text-6xl font-bold tracking-tight text-text-primary">
-                Buenos días{user.fullName ? `, ${user.fullName.split(' ')[0]}` : ''}.
-              </h1>
-            </div>
-            
-            <div className="text-right font-mono text-sm uppercase text-text-secondary md:max-w-none">
-              <p className="border-l border-border-light pl-4 py-1">
-                <span className="block">{stats.boeItemsToday} {stats.boeItemsToday === 1 ? 'disposición' : 'disposiciones'}</span>
-                <span className="block font-bold text-text-primary">{stats.pendingActions} {stats.pendingActions === 1 ? 'acción pendiente' : 'acciones pendientes'}</span>
-              </p>
-              <Link
-                href="/matches?status=pendiente"
-                className="mt-4 inline-block border-2 border-border-heavy bg-text-primary px-4 py-2 font-mono text-xs font-bold uppercase tracking-widest text-bg-elevated transition-colors hover:bg-bg-elevated hover:text-text-primary"
-              >
-                Revisar pendientes
-              </Link>
-            </div>
-          </div>
-        </header>
+      <main id="main-content" className="mx-auto max-w-[1180px] px-4 py-8 sm:px-6 sm:py-12">
+        <PageHeader
+          kicker={dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1)}
+          title={`Buenos días${firstName ? `, ${firstName}` : ''}.`}
+          description={`Hoy hay ${disposiciones} en el BOE y tienes ${acciones}.`}
+          actions={
+            <LinkButton variant="primary" href="/matches?status=pendiente">
+              Revisar pendientes
+            </LinkButton>
+          }
+        />
 
         {clients.length === 0 && <Onboarding />}
 
@@ -67,35 +65,27 @@ export default async function Home() {
           <UrgentBanner matches={matches} />
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
-          {/* Main Column */}
-          <div className="lg:col-span-8 flex flex-col gap-12">
-            <section>
-              <h2 className="font-sans text-xs uppercase tracking-widest border-b border-border-heavy pb-2 mb-6 text-text-primary font-bold">
-                Métricas Clave
-              </h2>
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+          <div className="flex flex-col gap-10 lg:col-span-8">
+            <section aria-labelledby="home-stats">
+              <div id="home-stats">{sectionTitle('Resumen del día')}</div>
               <StatsRow stats={stats} />
             </section>
-            
-            <section>
-              <h2 className="font-sans text-xs uppercase tracking-widest border-b border-border-heavy pb-2 mb-6 text-text-primary font-bold">
-                Acciones de Equipo
-              </h2>
+
+            <section aria-labelledby="home-team">
+              <div id="home-team">{sectionTitle('Tareas del equipo')}</div>
               <TeamActions matches={matches} />
             </section>
           </div>
 
-          {/* Sidebar */}
-          <aside className="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-border-heavy pt-8 lg:pt-0 lg:pl-8">
-            <h2 className="font-sans text-xs uppercase tracking-widest border-b border-border-heavy pb-2 mb-6 text-text-primary font-bold">
-              Titulares Regulatorios
-            </h2>
+          <aside className="lg:col-span-4" aria-labelledby="home-reg">
+            <div id="home-reg">{sectionTitle('Titulares regulatorios')}</div>
             <RegulatoryHighlights items={regulatoryItems} />
           </aside>
         </div>
-      </div>
+      </main>
 
       <Footer />
-    </main>
+    </div>
   )
 }

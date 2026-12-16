@@ -40,7 +40,7 @@ export default function StatsRow({ stats }: { stats: DashboardStats }) {
 
   return (
     <div>
-      <dl className="m-0 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {cards.map((card) => (
           <div
             key={card.label}
@@ -54,7 +54,7 @@ export default function StatsRow({ stats }: { stats: DashboardStats }) {
             />
           </div>
         ))}
-      </dl>
+      </div>
       {lastSync && <p className="mt-3 font-mono text-xs text-muted">{lastSync}</p>}
     </div>
   )

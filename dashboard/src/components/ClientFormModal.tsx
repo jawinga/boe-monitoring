@@ -1,8 +1,9 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import type { ClientProfile } from '@/lib/queries'
 import { TAMANOS_PYME, TAMANO_LABELS, type TamanoPyme } from '@/lib/ayudas'
+import { Button, Dialog, Input, Radio, Select } from '@/components/ui'
 
 // ─── Options ─────────────────────────────────────────────────────────────────
 
@@ -38,8 +39,6 @@ interface ClientFormModalProps {
   /** clients.metadata key to scroll to / focus when opened from an aid checklist */
   focusField?: string | null
 }
-
-// ─── CNAE picker ─────────────────────────────────────────────────────────────
 
 interface CnaeEntry {
   code: string // undotted, as stored on the client ("5611")
@@ -114,15 +113,24 @@ function CnaePicker({ value, onChange }: { value: string[]; onChange: (v: string
   // Free-typed codes must exist in the official table
   const typed = query.replace('.', '').trim()
   const invalidTyped = /^\d{4}$/.test(typed) && entries.length > 0 && !labels.has(typed)
+  const listOpen = open && results.length > 0
+  const noResults = open && query.trim() !== '' && results.length === 0 && entries.length > 0
+
+  const error = invalidTyped
+    ? `El código ${typed} no existe en CNAE-2025.`
+    : failed
+      ? 'No se pudo cargar el listado CNAE.'
+      : undefined
+  const hint = noResults
+    ? 'Sin resultados. Prueba con otra palabra.'
+    : listOpen
+      ? undefined
+      : 'Escribe la actividad o el código y selecciona de la lista'
 
   return (
-    <div className="relative">
-      <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="cnae">
-        Actividad (CNAE)
-      </label>
-
+    <div className="flex flex-col gap-2">
       {value.length > 0 && (
-        <ul className="flex flex-wrap gap-2 mb-2">
+        <ul className="m-0 flex list-none flex-wrap gap-2 p-0" aria-label="Actividades seleccionadas">
           {value.map((code) => {
             const label = labels.get(code)
             const unknown = entries.length > 0 && !label
@@ -130,22 +138,22 @@ function CnaePicker({ value, onChange }: { value: string[]; onChange: (v: string
               <li
                 key={code}
                 title={label ?? (unknown ? 'Código no incluido en CNAE-2025' : undefined)}
-                className={`flex items-center gap-2 border px-2 py-1 font-mono text-[11px] ${
+                className={`inline-flex max-w-full items-center gap-2 rounded-md border py-1 pl-2 pr-1 text-sm ${
                   unknown
-                    ? 'border-accent-warning bg-accent-warning-bg text-accent-warning'
-                    : 'border-border-heavy bg-bg-elevated text-text-primary'
+                    ? 'border-warning bg-warning-wash text-warning'
+                    : 'border-rule-strong bg-bg text-ink'
                 }`}
               >
-                <span className="font-bold">{code}</span>
-                {label && <span className="font-sans max-w-[16rem] truncate">{label}</span>}
-                {unknown && <span className="uppercase tracking-widest text-[9px]">Revisar</span>}
+                <span className="font-mono text-xs font-semibold">{code}</span>
+                {label && <span className="max-w-[16rem] truncate">{label}</span>}
+                {unknown && <span className="font-mono text-xs">Revisar</span>}
                 <button
                   type="button"
                   onClick={() => remove(code)}
                   aria-label={`Quitar ${code}`}
-                  className="hover:text-accent-danger transition-colors cursor-pointer"
+                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-sm text-ink-2 hover:bg-bg-sunken hover:text-ink max-sm:h-11 max-sm:w-11"
                 >
-                  ×
+                  <span aria-hidden="true">×</span>
                 </button>
               </li>
             )
@@ -153,11 +161,12 @@ function CnaePicker({ value, onChange }: { value: string[]; onChange: (v: string
         </ul>
       )}
 
-      <input
+      <Input
         id="cnae"
+        label="Actividad (CNAE)"
         type="text"
         role="combobox"
-        aria-expanded={open && results.length > 0}
+        aria-expanded={listOpen}
         aria-controls="cnae-results"
         autoComplete="off"
         value={query}
@@ -178,14 +187,16 @@ function CnaePicker({ value, onChange }: { value: string[]; onChange: (v: string
         }}
         placeholder="Busca por actividad: hostelería, software, comercio…"
         disabled={failed}
-        className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-sans text-sm text-text-primary outline-none transition-colors"
+        error={error}
+        hint={hint}
       />
 
-      {open && results.length > 0 && (
+      {listOpen && (
         <ul
           id="cnae-results"
           role="listbox"
-          className="absolute left-0 right-0 z-10 mt-1 max-h-56 overflow-y-auto border-2 border-border-heavy bg-bg-elevated"
+          aria-label="Actividades encontradas"
+          className="m-0 max-h-56 list-none overflow-y-auto rounded-md border border-control bg-surface p-0 shadow-soft"
         >
           {results.map((e) => (
             <li key={e.code} role="option" aria-selected={false}>
@@ -193,35 +204,14 @@ function CnaePicker({ value, onChange }: { value: string[]; onChange: (v: string
                 type="button"
                 onMouseDown={(ev) => ev.preventDefault()}
                 onClick={() => add(e.code)}
-                className="flex w-full items-baseline gap-3 px-3 py-2 text-left hover:bg-bg-secondary transition-colors cursor-pointer"
+                className="flex min-h-11 w-full cursor-pointer items-baseline gap-3 px-3 py-2 text-left hover:bg-bg-sunken"
               >
-                <span className="font-mono text-xs font-bold text-text-primary">{e.code}</span>
-                <span className="font-sans text-sm text-text-primary">{e.label}</span>
+                <span className="font-mono text-xs font-semibold text-ink">{e.code}</span>
+                <span className="text-sm text-ink">{e.label}</span>
               </button>
             </li>
           ))}
         </ul>
-      )}
-
-      {open && query.trim() && results.length === 0 && entries.length > 0 && (
-        <p className="mt-1 font-mono text-[9px] uppercase tracking-widest text-text-secondary">
-          Sin resultados. Prueba con otra palabra.
-        </p>
-      )}
-      {invalidTyped && (
-        <p className="mt-1 font-mono text-[9px] uppercase tracking-widest text-accent-danger">
-          El código {typed} no existe en CNAE-2025.
-        </p>
-      )}
-      {failed && (
-        <p className="mt-1 font-mono text-[9px] uppercase tracking-widest text-accent-danger">
-          No se pudo cargar el listado CNAE.
-        </p>
-      )}
-      {!failed && !invalidTyped && (
-        <p className="mt-1 font-mono text-[9px] uppercase tracking-widest text-text-secondary">
-          Escribe la actividad o el código y selecciona de la lista
-        </p>
       )}
     </div>
   )
@@ -231,8 +221,6 @@ function CnaePicker({ value, onChange }: { value: string[]; onChange: (v: string
 
 export default function ClientFormModal({ client, onClose, onSaved, onDelete, focusField }: ClientFormModalProps) {
   const isEdit = !!client
-  const dialogRef = useRef<HTMLDialogElement>(null)
-
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -256,18 +244,14 @@ export default function ClientFormModal({ client, onClose, onSaved, onDelete, fo
     client?.ayudas?.alCorrienteAeatSs === true ? 'si' : client?.ayudas?.alCorrienteAeatSs === false ? 'no' : '',
   )
 
+  // Deep link (?edit=<id>&field=<key>): the Dialog has already focused its first
+  // control by the time this runs, so move focus to the requested field.
   useEffect(() => {
-    dialogRef.current?.showModal()
-    if (focusField) {
-      const el = dialogRef.current?.querySelector<HTMLElement>(`#ayuda-${focusField}`)
-      el?.scrollIntoView({ block: 'center' })
-      el?.focus()
-    }
+    if (!focusField) return
+    const el = document.getElementById(`ayuda-${focusField}`)
+    el?.scrollIntoView({ block: 'center' })
+    el?.focus()
   }, [focusField])
-
-  function handleBackdropClick(e: React.MouseEvent<HTMLDialogElement>) {
-    if (e.target === dialogRef.current) onClose()
-  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -319,262 +303,184 @@ export default function ClientFormModal({ client, onClose, onSaved, onDelete, fo
     }
   }
 
+  const fieldGrid = 'grid grid-cols-1 gap-4 sm:gap-5'
+
   return (
-    <dialog
-      ref={dialogRef}
-      onClick={handleBackdropClick}
+    <Dialog
+      open
       onClose={onClose}
-      className="fixed inset-0 z-50 m-0 h-full w-full max-h-full max-w-full bg-transparent p-0"
+      wide
+      title={isEdit ? 'Editar cliente' : 'Nuevo cliente'}
+      description="Con estos datos avisamos de qué cambios del BOE afectan a este cliente."
+      footer={
+        <>
+          {isEdit && onDelete && (
+            <Button variant="danger" onClick={onDelete} className="mr-auto">
+              Eliminar cliente
+            </Button>
+          )}
+          <Button variant="ghost" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button variant="primary" type="submit" form="client-form" loading={saving}>
+            {saving ? 'Guardando…' : isEdit ? 'Actualizar datos' : 'Guardar cliente'}
+          </Button>
+        </>
+      }
     >
-      {/* Backdrop */}
-      <div className="flex h-full w-full items-center justify-center p-4 bg-bg-dark/80 backdrop-blur-sm">
-        {/* Modal */}
-        <div
-          className="w-full max-w-lg overflow-hidden border-[3px] border-border-heavy bg-bg-primary shadow-[12px_12px_0_0_rgba(10,10,10,1)]"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {/* Header */}
-          <div className="flex items-center justify-between px-6 py-4 border-b-2 border-border-heavy bg-bg-elevated">
-            <h2 className="font-serif text-2xl font-bold uppercase tracking-tight text-text-primary">
-              {isEdit ? 'Editar Cliente' : 'Nuevo Cliente'}
-            </h2>
-            <button
-              onClick={onClose}
-              className="font-mono text-sm uppercase tracking-widest text-text-primary border border-border-heavy hover:bg-text-primary hover:text-bg-elevated transition-colors px-2 py-1"
-              aria-label="Cerrar"
-            >
-              [X]
-            </button>
+      <form id="client-form" onSubmit={handleSubmit} className="flex flex-col gap-5">
+        {error && (
+          <div role="alert" className="rounded-md border border-accent bg-accent-wash p-3 text-sm font-semibold text-accent">
+            <span aria-hidden="true">✖ </span>Error: {error}
           </div>
+        )}
 
-          {/* Form */}
-          <form onSubmit={handleSubmit} className="px-6 py-5 space-y-5 max-h-[70vh] overflow-y-auto">
-            {error && (
-              <div className="p-3 font-mono text-xs font-bold text-accent-danger border border-accent-danger bg-accent-danger-bg uppercase">
-                ERROR: {error}
-              </div>
-            )}
-
-            {/* CIF + Name */}
-            <div className="grid grid-cols-3 gap-5">
-              <div>
-                <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="cif">CIF / NIF</label>
-                <input
-                  id="cif"
-                  type="text"
-                  value={cif}
-                  onChange={(e) => setCif(e.target.value)}
-                  placeholder="B12345678"
-                  required
-                  maxLength={9}
-                  className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-mono text-sm text-text-primary outline-none transition-colors"
-                />
-              </div>
-              <div className="col-span-2">
-                <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="name">Nombre</label>
-                <input
-                  id="name"
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Sindicada Co."
-                  required
-                  className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-sans text-sm text-text-primary outline-none transition-colors"
-                />
-              </div>
-            </div>
-
-            {/* Entity type + Tax regime */}
-            <div className="grid grid-cols-2 gap-5">
-              <div>
-                <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="entityType">Tipo de entidad</label>
-                <select
-                  id="entityType"
-                  value={entityType}
-                  onChange={(e) => setEntityType(e.target.value)}
-                  className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-sans text-sm text-text-primary outline-none transition-colors cursor-pointer"
-                >
-                  <option value="">— SELECCIONAR —</option>
-                  {ENTITY_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-                </select>
-              </div>
-              <div>
-                <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="taxRegime">Régimen fiscal</label>
-                <select
-                  id="taxRegime"
-                  value={taxRegime}
-                  onChange={(e) => setTaxRegime(e.target.value)}
-                  className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-sans text-sm text-text-primary outline-none transition-colors cursor-pointer"
-                >
-                  <option value="">— SELECCIONAR —</option>
-                  {TAX_REGIMES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-                </select>
-              </div>
-            </div>
-
-            {/* Provincia + CCAA */}
-            <div className="grid grid-cols-2 gap-5">
-              <div>
-                <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="provincia">Provincia</label>
-                <input
-                  id="provincia"
-                  type="text"
-                  value={provincia}
-                  onChange={(e) => setProvincia(e.target.value)}
-                  placeholder="Madrid"
-                  className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-sans text-sm text-text-primary outline-none transition-colors"
-                />
-              </div>
-              <div>
-                <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="comunidad">CCAA</label>
-                <select
-                  id="comunidad"
-                  value={comunidad}
-                  onChange={(e) => setComunidad(e.target.value)}
-                  className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-sans text-sm text-text-primary outline-none transition-colors cursor-pointer"
-                >
-                  <option value="">— SELECCIONAR —</option>
-                  {COMUNIDADES.map((c) => <option key={c} value={c}>{c}</option>)}
-                </select>
-              </div>
-            </div>
-
-            {/* Convenio + Employees */}
-            <div className="grid grid-cols-3 gap-5">
-              <div className="col-span-2">
-                <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="convenio">Convenio colectivo</label>
-                <input
-                  id="convenio"
-                  type="text"
-                  value={convenioColectivo}
-                  onChange={(e) => setConvenioColectivo(e.target.value)}
-                  placeholder="Comercio del Metal"
-                  className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-sans text-sm text-text-primary outline-none transition-colors"
-                />
-              </div>
-              <div>
-                <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="employees">Empleados</label>
-                <input
-                  id="employees"
-                  type="number"
-                  min={0}
-                  value={numEmployees}
-                  onChange={(e) => setNumEmployees(parseInt(e.target.value) || 0)}
-                  className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-sans text-sm text-text-primary outline-none transition-colors"
-                />
-              </div>
-            </div>
-
-            {/* CNAE codes */}
-            <CnaePicker value={cnaeCodes} onChange={setCnaeCodes} />
-
-            {/* Datos para ayudas */}
-            <fieldset className="border-t-2 border-border-heavy pt-4 space-y-4">
-              <legend className="pr-2 font-mono text-[10px] font-bold uppercase tracking-widest text-text-primary">
-                Datos para ayudas (opcionales)
-              </legend>
-              <p className="font-sans text-xs text-text-secondary">Lo usamos para comprobar requisitos de ayudas</p>
-              <div className="grid grid-cols-2 gap-5">
-                <div>
-                  <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="ayuda-facturacion_anual">Facturación anual (€)</label>
-                  <input
-                    id="ayuda-facturacion_anual"
-                    type="number"
-                    min={0}
-                    step="any"
-                    inputMode="decimal"
-                    value={facturacion}
-                    onChange={(e) => setFacturacion(e.target.value)}
-                    placeholder="1500000"
-                    className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-sans text-sm text-text-primary outline-none transition-colors"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="ayuda-fecha_constitucion">Fecha de constitución</label>
-                  <input
-                    id="ayuda-fecha_constitucion"
-                    type="date"
-                    value={fechaConstitucion}
-                    onChange={(e) => setFechaConstitucion(e.target.value)}
-                    className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-sans text-sm text-text-primary outline-none transition-colors"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="ayuda-tamano_pyme">Tamaño de empresa</label>
-                  <select
-                    id="ayuda-tamano_pyme"
-                    value={tamano}
-                    onChange={(e) => setTamano(e.target.value as TamanoPyme | '')}
-                    className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-sans text-sm text-text-primary outline-none transition-colors cursor-pointer"
-                  >
-                    <option value="">— NO LO SÉ —</option>
-                    {TAMANOS_PYME.map((t) => <option key={t} value={t}>{TAMANO_LABELS[t]}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="ayuda-de_minimis_usado_eur">De minimis usado en 3 años (€)</label>
-                  <input
-                    id="ayuda-de_minimis_usado_eur"
-                    type="number"
-                    min={0}
-                    step="any"
-                    inputMode="decimal"
-                    value={deMinimis}
-                    onChange={(e) => setDeMinimis(e.target.value)}
-                    placeholder="0"
-                    className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-sans text-sm text-text-primary outline-none transition-colors"
-                  />
-                </div>
-                <div className="col-span-2">
-                  <label className="block text-[10px] font-mono font-bold text-text-secondary uppercase tracking-widest mb-1" htmlFor="ayuda-al_corriente_aeat_ss">Al corriente con AEAT y Seguridad Social</label>
-                  <select
-                    id="ayuda-al_corriente_aeat_ss"
-                    value={aeat}
-                    onChange={(e) => setAeat(e.target.value as '' | 'si' | 'no')}
-                    className="w-full bg-bg-elevated border border-border-light focus:border-border-heavy p-2 font-sans text-sm text-text-primary outline-none transition-colors cursor-pointer"
-                  >
-                    <option value="">No lo sé</option>
-                    <option value="si">Sí</option>
-                    <option value="no">No</option>
-                  </select>
-                </div>
-              </div>
-            </fieldset>
-          </form>
-
-          {/* Footer */}
-          <div className="flex items-center justify-end gap-4 px-6 py-4 border-t-2 border-border-heavy bg-bg-elevated">
-            {isEdit && onDelete && (
-              <button
-                type="button"
-                onClick={onDelete}
-                className="mr-auto font-mono text-xs uppercase tracking-widest font-bold text-accent-danger hover:underline transition-colors cursor-pointer"
-              >
-                Eliminar cliente
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={onClose}
-              className="font-mono text-xs uppercase tracking-widest font-bold text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              onClick={(e) => {
-                e.preventDefault()
-                const form = dialogRef.current?.querySelector('form')
-                form?.requestSubmit()
-              }}
-              className="bg-text-primary text-bg-elevated font-mono text-xs font-bold uppercase tracking-widest px-6 py-3 border border-text-primary hover:bg-bg-elevated hover:text-text-primary transition-colors cursor-pointer disabled:opacity-50"
-            >
-              {saving ? 'PROCESANDO...' : isEdit ? 'ACTUALIZAR DATOS' : 'Guardar cliente'}
-            </button>
-          </div>
+        {/* CIF + Name */}
+        <div className={`${fieldGrid} sm:grid-cols-3`}>
+          <Input
+            id="cif"
+            label="CIF / NIF"
+            type="text"
+            value={cif}
+            onChange={(e) => setCif(e.target.value)}
+            placeholder="B12345678"
+            required
+            maxLength={9}
+            hint="9 caracteres"
+            autoComplete="off"
+            data-autofocus
+            className="font-mono"
+          />
+          <Input
+            id="name"
+            label="Nombre"
+            wrapperClassName="sm:col-span-2"
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Sindicada Co."
+            required
+          />
         </div>
-      </div>
-    </dialog>
+
+        {/* Entity type + Tax regime */}
+        <div className={`${fieldGrid} sm:grid-cols-2`}>
+          <Select id="entityType" label="Tipo de entidad" value={entityType} onChange={(e) => setEntityType(e.target.value)}>
+            <option value="">Seleccionar</option>
+            {ENTITY_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+          </Select>
+          <Select id="taxRegime" label="Régimen fiscal" value={taxRegime} onChange={(e) => setTaxRegime(e.target.value)}>
+            <option value="">Seleccionar</option>
+            {TAX_REGIMES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+          </Select>
+        </div>
+
+        {/* Provincia + CCAA */}
+        <div className={`${fieldGrid} sm:grid-cols-2`}>
+          <Input id="provincia" label="Provincia" type="text" value={provincia} onChange={(e) => setProvincia(e.target.value)} placeholder="Madrid" />
+          <Select id="comunidad" label="CCAA" value={comunidad} onChange={(e) => setComunidad(e.target.value)}>
+            <option value="">Seleccionar</option>
+            {COMUNIDADES.map((c) => <option key={c} value={c}>{c}</option>)}
+          </Select>
+        </div>
+
+        {/* Convenio + Employees */}
+        <div className={`${fieldGrid} sm:grid-cols-3`}>
+          <Input
+            id="convenio"
+            label="Convenio colectivo"
+            wrapperClassName="sm:col-span-2"
+            type="text"
+            value={convenioColectivo}
+            onChange={(e) => setConvenioColectivo(e.target.value)}
+            placeholder="Comercio del Metal"
+          />
+          <Input
+            id="employees"
+            label="Empleados"
+            type="number"
+            min={0}
+            inputMode="numeric"
+            value={numEmployees}
+            onChange={(e) => setNumEmployees(parseInt(e.target.value) || 0)}
+          />
+        </div>
+
+        {/* CNAE codes */}
+        <CnaePicker value={cnaeCodes} onChange={setCnaeCodes} />
+
+        {/* Datos para ayudas */}
+        <fieldset className="m-0 flex min-w-0 flex-col gap-4 rounded-lg border border-rule bg-bg p-4 sm:p-5">
+          <legend className="px-1">
+            <span className="text-base font-semibold text-ink">Datos para ayudas</span>{' '}
+            <span className="font-normal text-muted">(opcionales)</span>
+          </legend>
+          <p className="m-0 -mt-1 text-sm text-ink-2">
+            Lo usamos para comprobar requisitos de ayudas. Si algún dato no lo tienes a mano, déjalo en blanco: se puede completar más tarde.
+          </p>
+          <div className={`${fieldGrid} sm:grid-cols-2`}>
+            <Input
+              id="ayuda-facturacion_anual"
+              label="Facturación anual (€)"
+              type="number"
+              min={0}
+              step="any"
+              inputMode="decimal"
+              value={facturacion}
+              onChange={(e) => setFacturacion(e.target.value)}
+              placeholder="1500000"
+            />
+            <Input
+              id="ayuda-fecha_constitucion"
+              label="Fecha de constitución"
+              type="date"
+              value={fechaConstitucion}
+              onChange={(e) => setFechaConstitucion(e.target.value)}
+            />
+            <Select
+              id="ayuda-tamano_pyme"
+              label="Tamaño de empresa"
+              value={tamano}
+              onChange={(e) => setTamano(e.target.value as TamanoPyme | '')}
+            >
+              <option value="">No lo sé</option>
+              {TAMANOS_PYME.map((t) => <option key={t} value={t}>{TAMANO_LABELS[t]}</option>)}
+            </Select>
+            <Input
+              id="ayuda-de_minimis_usado_eur"
+              label="De minimis usado en 3 años (€)"
+              type="number"
+              min={0}
+              step="any"
+              inputMode="decimal"
+              value={deMinimis}
+              onChange={(e) => setDeMinimis(e.target.value)}
+              placeholder="0"
+            />
+          </div>
+          <fieldset className="m-0 min-w-0 border-0 p-0">
+            <legend className="mb-1 p-0 text-sm font-semibold text-ink">Al corriente con AEAT y Seguridad Social</legend>
+            <div className="flex flex-wrap gap-x-6 gap-y-1">
+              {([
+                ['si', 'Sí'],
+                ['no', 'No'],
+                ['', 'No lo sé'],
+              ] as const).map(([value, label]) => (
+                <Radio
+                  key={value || 'ns'}
+                  // The checked radio carries the deep-link id so focus lands on the group's tab stop.
+                  id={aeat === value ? 'ayuda-al_corriente_aeat_ss' : `ayuda-al_corriente_aeat_ss-${value || 'ns'}`}
+                  name="al_corriente_aeat_ss"
+                  value={value}
+                  checked={aeat === value}
+                  onChange={() => setAeat(value)}
+                  label={label}
+                />
+              ))}
+            </div>
+          </fieldset>
+        </fieldset>
+      </form>
+    </Dialog>
   )
 }

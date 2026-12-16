@@ -1,6 +1,11 @@
 'use client'
 
+import { Tabs } from '@/components/ui'
+
 export type MatchesView = 'normativa' | 'ayudas'
+
+/** id of the tabpanel the page renders under these tabs. */
+export const MATCHES_PANEL_ID = 'matches-panel'
 
 export default function MatchesViewTabs({
   view,
@@ -9,27 +14,16 @@ export default function MatchesViewTabs({
   view: MatchesView
   onChange: (view: MatchesView) => void
 }) {
-  const tabs: { value: MatchesView; label: string }[] = [
-    { value: 'normativa', label: 'Normativa' },
-    { value: 'ayudas', label: 'Ayudas' },
-  ]
   return (
-    <div role="tablist" aria-label="Tipo de expediente" className="mb-6 flex gap-2">
-      {tabs.map((t) => (
-        <button
-          key={t.value}
-          role="tab"
-          aria-selected={view === t.value}
-          onClick={() => onChange(t.value)}
-          className={`font-mono text-[10px] uppercase font-bold tracking-widest px-3 py-1.5 border cursor-pointer transition-colors ${
-            view === t.value
-              ? 'bg-text-primary text-bg-elevated border-text-primary'
-              : 'border-border-light text-text-secondary hover:border-text-primary'
-          }`}
-        >
-          {t.label}
-        </button>
-      ))}
-    </div>
+    <Tabs<MatchesView>
+      className="mb-6"
+      label="Tipo de expediente"
+      value={view}
+      onChange={onChange}
+      items={[
+        { value: 'normativa', label: 'Normativa', panelId: MATCHES_PANEL_ID },
+        { value: 'ayudas', label: 'Ayudas', panelId: MATCHES_PANEL_ID },
+      ]}
+    />
   )
 }
