@@ -1,0 +1,6 @@
+FAMILIA tamano (kind "tamano", key sugerida "tamano_pyme")
+Qué buscar: exigencia de que el solicitante sea microempresa, pequeña, mediana empresa (PYME) o, al contrario, gran empresa, con referencia a la Recomendación 2003/361/CE de la Comisión o al Anexo I del Reglamento (UE) 651/2014 (RGEC).
+Referencia (solo para que entiendas el texto; NO la cites ni la apliques si el texto no la menciona): micro < 10 empleados y volumen de negocios o balance <= 2 M€; pequeña < 50 empleados y <= 10 M€; mediana < 250 empleados y volumen <= 50 M€ o balance <= 43 M€.
+Cómo extraerlo: la cita debe contener la frase donde el texto limita el tamaño ("podrán ser beneficiarias las pequeñas y medianas empresas...", "empresas de cualquier tamaño", "gran empresa en colaboración con PYME"). Usa unit null y min_value/max_value null salvo que el texto fije un número propio de empleados (unit "empleados").
+No extraigas: el tamaño que "deduces" del importe o del sector. Si el texto solo dice "empresas" sin más, no hay requisito de tamaño.
+needs_client_field: "tamano_pyme" (o "num_employees" si el requisito es un número de empleados).

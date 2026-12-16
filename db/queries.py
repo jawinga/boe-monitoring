@@ -1,6 +1,6 @@
 """Reusable query functions."""
 from ingestion.models import BOEExtracto, Convocatoria, RegulatoryItem
-from matching.models import AidMatch, Match
+from matching.models import AidMatch, CallRequirements, Match
 from psycopg import Connection
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
@@ -257,14 +257,39 @@ def get_open_convocatorias(conn: Connection, today) -> list[Convocatoria]:
     return [Convocatoria(**{k: v for k, v in row.items() if k in _fields}) for row in rows]
 
 
+def get_convocatoria_requirements(conn: Connection, codes: list[str]) -> dict[str, CallRequirements]:
+    """Quote-verified requirements (convocatorias.requirements JSONB) by BDNS code.
+    Calls without extracted requirements, or with an invalid payload, are omitted."""
+    if not codes:
+        return {}
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(
+            "SELECT codigo_bdns, requirements FROM convocatorias "
+            "WHERE codigo_bdns = ANY(%(c)s) AND requirements IS NOT NULL",
+            {"c": codes},
+        )
+        rows = cur.fetchall()
+    out: dict[str, CallRequirements] = {}
+    for row in rows:
+        try:
+            out[row["codigo_bdns"]] = CallRequirements.model_validate(row["requirements"])
+        except ValueError:
+            continue  # unreadable payload: treat as not extracted (never compatible)
+    return out
+
+
 def upsert_aid_match(conn: Connection, match: AidMatch) -> None:
     sql = """
         INSERT INTO aid_matches (
             convocatoria_id, client_id, gestoria_id, fit_score, fit_reasons,
-            failed_requirements, amount_display, deadline, deadline_verify
+            failed_requirements, amount_display, deadline, deadline_verify,
+            tier, checks, presupuesto_total_display, max_per_beneficiary_display,
+            max_per_beneficiary_quote, verifier_verdict
         ) VALUES (
             %(convocatoria_id)s, %(client_id)s, %(gestoria_id)s, %(fit_score)s, %(fit_reasons)s,
-            %(failed_requirements)s, %(amount_display)s, %(deadline)s, %(deadline_verify)s
+            %(failed_requirements)s, %(amount_display)s, %(deadline)s, %(deadline_verify)s,
+            %(tier)s, %(checks)s, %(presupuesto_total_display)s, %(max_per_beneficiary_display)s,
+            %(max_per_beneficiary_quote)s, %(verifier_verdict)s
         )
         ON CONFLICT (convocatoria_id, client_id) DO UPDATE SET
             fit_score = EXCLUDED.fit_score,
@@ -273,12 +298,24 @@ def upsert_aid_match(conn: Connection, match: AidMatch) -> None:
             amount_display = EXCLUDED.amount_display,
             deadline = EXCLUDED.deadline,
             deadline_verify = EXCLUDED.deadline_verify,
+            tier = EXCLUDED.tier,
+            checks = EXCLUDED.checks,
+            presupuesto_total_display = EXCLUDED.presupuesto_total_display,
+            max_per_beneficiary_display = EXCLUDED.max_per_beneficiary_display,
+            max_per_beneficiary_quote = EXCLUDED.max_per_beneficiary_quote,
+            verifier_verdict = EXCLUDED.verifier_verdict,
             updated_at = now()
-        -- status, assignee, snoozed_until and gestoria_feedback belong to the
-        -- gestoría team: a re-run must never reset or undo them.
+        -- status, assignee, snoozed_until, gestoria_feedback and discard_reason belong
+        -- to the gestoría team: a re-run must never reset or undo them.
     """
+    params = match.model_dump(mode="json")
+    params["deadline"] = match.deadline
+    params["checks"] = Jsonb(params["checks"])
+    params["verifier_verdict"] = (
+        Jsonb(params["verifier_verdict"]) if params["verifier_verdict"] is not None else None
+    )
     with conn.cursor() as cur:
-        cur.execute(sql, match.model_dump())
+        cur.execute(sql, params)
 
 
 def delete_stale_aid_matches(conn: Connection, keep: set[tuple[str, object]]) -> int:

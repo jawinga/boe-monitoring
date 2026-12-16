@@ -1,0 +1,4 @@
+FAMILIA exclusiones (campo exclusions: lista de citas literales)
+Qué buscar: supuestos expresamente excluidos: sectores o actividades excluidas ("no podrán ser beneficiarias las empresas del sector de la pesca y la acuicultura"), empresas en crisis o en dificultades, empresas sujetas a orden de recuperación pendiente por ayuda ilegal, deudores por reintegro, entidades sin ánimo de lucro, administraciones públicas, etc.
+Cómo extraerlo: cada exclusión es UNA cita literal (frase completa o cláusula) en exclusions. No las resumas ni las agrupes.
+No extraigas: prohibiciones generales del art. 13.2 LGS (condena penal, concurso, etc.) salvo que el texto las enumere de forma expresa; en ese caso una sola cita.

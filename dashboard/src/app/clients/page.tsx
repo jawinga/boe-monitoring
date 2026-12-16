@@ -8,6 +8,7 @@ import ClientFormModal from '@/components/ClientFormModal'
 import ClientImportModal from '@/components/ClientImportModal'
 import Link from 'next/link'
 import type { ClientProfile } from '@/lib/queries'
+import { ayudasCompleteness, isAyudasFieldKey } from '@/lib/ayudas'
 
 // ─── Entity type label ────────────────────────────────────────────────────────
 
@@ -206,6 +207,13 @@ function ClientCard({
           )}
         </div>
 
+        <p
+          className="mt-3 font-mono text-[10px] uppercase tracking-widest text-text-secondary"
+          title="Datos para comprobar requisitos de ayudas: facturación, constitución, tamaño, de minimis, AEAT/SS"
+        >
+          Datos para ayudas: {ayudasCompleteness(client.ayudas)}/5
+        </p>
+
         {/* CNAE codes */}
         <div className="mt-4 pt-4 border-t border-dashed border-border-light">
           <p className="font-mono text-[9px] uppercase tracking-widest text-text-secondary mb-2">Clasificación CNAE</p>
@@ -291,6 +299,8 @@ export default function ClientsPage() {
   const [showForm, setShowForm] = useState(false)
   const [showImport, setShowImport] = useState(false)
   const [editingClient, setEditingClient] = useState<ClientProfile | null>(null)
+  const [focusField, setFocusField] = useState<string | null>(null)
+  const [deepLinkDone, setDeepLinkDone] = useState(false)
   const [deletingClient, setDeletingClient] = useState<ClientProfile | null>(null)
   const [deleteLoading, setDeleteLoading] = useState(false)
 
@@ -315,6 +325,19 @@ export default function ClientsPage() {
   useEffect(() => {
     loadClients()
   }, [loadClients])
+
+  // Deep link from an aid checklist: /clients?edit=<id>&field=<metadata key>
+  useEffect(() => {
+    if (deepLinkDone || loading || clients.length === 0) return
+    setDeepLinkDone(true)
+    const params = new URLSearchParams(window.location.search)
+    const target = clients.find((c) => c.id === params.get('edit'))
+    if (!target) return
+    const field = params.get('field')
+    setFocusField(isAyudasFieldKey(field) ? field : null)
+    setEditingClient(target)
+    setShowForm(true)
+  }, [clients, loading, deepLinkDone])
 
   useEffect(() => {
     fetch('/api/matches/stats')
@@ -537,7 +560,8 @@ export default function ClientsPage() {
       {showForm && (
         <ClientFormModal
           client={editingClient}
-          onClose={() => { setShowForm(false); setEditingClient(null) }}
+          focusField={focusField}
+          onClose={() => { setShowForm(false); setEditingClient(null); setFocusField(null) }}
           onSaved={handleSaved}
           onDelete={editingClient ? () => { setShowForm(false); setDeletingClient(editingClient); setEditingClient(null) } : undefined}
         />

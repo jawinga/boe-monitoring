@@ -1,0 +1,5 @@
+FAMILIA inversion_minima (kind "inversion_minima", key sugerida "inversion_min" o "presupuesto_proyecto_min")
+Qué buscar: importe mínimo del proyecto, de la inversión o del gasto subvencionable para poder pedir la ayuda ("presupuesto financiable mínimo de 175.000 euros", "inversión mínima de 25.000 euros").
+Cómo extraerlo: unit "EUR", min_value con la cifra de la cita. Si el texto fija un máximo de proyecto, usa max_value.
+No extraigas: el importe máximo de ayuda por beneficiario (eso va en max_per_beneficiary_eur) ni el presupuesto total de la convocatoria.
+needs_client_field: null (depende del proyecto, no del perfil).

@@ -7,6 +7,21 @@ import {
   type ClientMatch,
   type DashboardStats,
 } from './mock-data'
+import { MOCK_AIDS } from './mock-aids'
+import {
+  ayudasFactsFromMetadata,
+  ayudasFactsToMetadata,
+  AYUDAS_FIELD_KEYS,
+  EMPTY_AYUDAS_FACTS,
+  normalizeChecks,
+  normalizeTier,
+  normalizeVerdict,
+  type AidCheck,
+  type AidTier,
+  type AidVerifierVerdict,
+  type ClientAyudasFacts,
+  type DiscardReason,
+} from './ayudas'
 
 // SECURITY NOTE: All queries use postgres.js tagged template literals which
 // are inherently parameterised (safe from SQL injection). Never use string
@@ -458,15 +473,34 @@ export interface ClientProfile {
   comunidad: string | null
   convenioColectivo: string | null
   numEmployees: number
+  /** Facts used to check aid requirements (stored in clients.metadata) */
+  ayudas: ClientAyudasFacts
 }
 
 const MOCK_CLIENTS: ClientProfile[] = [
-  { id: 'c1', gestoriaId: 'mock', cif: 'B12345678', name: 'Talleres García S.L.', cnaeCodes: ['4520'], taxRegime: 'general', entityType: 'SL', provincia: 'Madrid', comunidad: 'Comunidad de Madrid', convenioColectivo: 'Metal', numEmployees: 12 },
-  { id: 'c2', gestoriaId: 'mock', cif: 'B87654321', name: 'Restaurante El Patio S.L.', cnaeCodes: ['5610'], taxRegime: 'general', entityType: 'SL', provincia: 'Sevilla', comunidad: 'Andalucía', convenioColectivo: 'Hostelería', numEmployees: 8 },
-  { id: 'c3', gestoriaId: 'mock', cif: 'A11223344', name: 'Consultoría Técnica S.A.', cnaeCodes: ['7022'], taxRegime: 'general', entityType: 'SA', provincia: 'Barcelona', comunidad: 'Cataluña', convenioColectivo: 'Oficinas y despachos', numEmployees: 35 },
-  { id: 'c4', gestoriaId: 'mock', cif: 'B55667788', name: 'Clínica Dental Pérez', cnaeCodes: ['8623'], taxRegime: 'general', entityType: 'SL', provincia: 'Valencia', comunidad: 'Comunitat Valenciana', convenioColectivo: 'Sanidad privada', numEmployees: 6 },
-  { id: 'c5', gestoriaId: 'mock', cif: 'B99001122', name: 'Transportes Norte S.L.', cnaeCodes: ['4941'], taxRegime: 'general', entityType: 'SL', provincia: 'Bizkaia', comunidad: 'País Vasco', convenioColectivo: 'Transporte de mercancías', numEmployees: 22 },
+  { id: 'c1', gestoriaId: 'mock', cif: 'B12345678', name: 'Talleres García S.L.', cnaeCodes: ['4520'], taxRegime: 'general', entityType: 'SL', provincia: 'Madrid', comunidad: 'Comunidad de Madrid', convenioColectivo: 'Metal', numEmployees: 12, ayudas: { ...EMPTY_AYUDAS_FACTS, facturacionAnual: 1_800_000, tamanoPyme: 'pequena' } },
+  { id: 'c2', gestoriaId: 'mock', cif: 'B87654321', name: 'Restaurante El Patio S.L.', cnaeCodes: ['5610'], taxRegime: 'general', entityType: 'SL', provincia: 'Sevilla', comunidad: 'Andalucía', convenioColectivo: 'Hostelería', numEmployees: 8, ayudas: { ...EMPTY_AYUDAS_FACTS } },
+  { id: 'c3', gestoriaId: 'mock', cif: 'A11223344', name: 'Consultoría Técnica S.A.', cnaeCodes: ['7022'], taxRegime: 'general', entityType: 'SA', provincia: 'Barcelona', comunidad: 'Cataluña', convenioColectivo: 'Oficinas y despachos', numEmployees: 35, ayudas: { facturacionAnual: 4_200_000, fechaConstitucion: '2008-05-14', tamanoPyme: 'mediana', deMinimisUsadoEur: 0, alCorrienteAeatSs: true } },
+  { id: 'c4', gestoriaId: 'mock', cif: 'B55667788', name: 'Clínica Dental Pérez', cnaeCodes: ['8623'], taxRegime: 'general', entityType: 'SL', provincia: 'Valencia', comunidad: 'Comunitat Valenciana', convenioColectivo: 'Sanidad privada', numEmployees: 6, ayudas: { ...EMPTY_AYUDAS_FACTS, fechaConstitucion: '2015-02-01' } },
+  { id: 'c5', gestoriaId: 'mock', cif: 'B99001122', name: 'Transportes Norte S.L.', cnaeCodes: ['4941'], taxRegime: 'general', entityType: 'SL', provincia: 'Bizkaia', comunidad: 'País Vasco', convenioColectivo: 'Transporte de mercancías', numEmployees: 22, ayudas: { ...EMPTY_AYUDAS_FACTS, fechaConstitucion: '2009-09-30', alCorrienteAeatSs: true } },
 ]
+
+function rowToClient(row: Record<string, any>): ClientProfile { // eslint-disable-line @typescript-eslint/no-explicit-any
+  return {
+    id: row.id,
+    gestoriaId: row.gestoria_id,
+    cif: row.cif,
+    name: row.name,
+    cnaeCodes: row.cnae_codes ?? [],
+    taxRegime: row.tax_regime,
+    entityType: row.entity_type,
+    provincia: row.provincia,
+    comunidad: row.comunidad,
+    convenioColectivo: row.convenio_colectivo,
+    numEmployees: row.num_employees ?? 0,
+    ayudas: ayudasFactsFromMetadata(row.metadata),
+  }
+}
 
 export async function fetchClients(gestoriaId: string): Promise<ClientProfile[]> {
   if (!sql) return MOCK_CLIENTS
@@ -484,25 +518,14 @@ export async function fetchClients(gestoriaId: string): Promise<ClientProfile[]>
         provincia,
         comunidad,
         convenio_colectivo,
-        num_employees
+        num_employees,
+        metadata
       FROM clients
       WHERE gestoria_id = ${gestoriaId}
       ORDER BY name ASC
     `
 
-    return rows.map((row) => ({
-      id: row.id,
-      gestoriaId: row.gestoria_id,
-      cif: row.cif,
-      name: row.name,
-      cnaeCodes: row.cnae_codes ?? [],
-      taxRegime: row.tax_regime,
-      entityType: row.entity_type,
-      provincia: row.provincia,
-      comunidad: row.comunidad,
-      convenioColectivo: row.convenio_colectivo,
-      numEmployees: row.num_employees ?? 0,
-    }))
+    return rows.map(rowToClient)
   } catch (error) {
     console.error('[queries] fetchClients failed, falling back to mock data:', error)
     return MOCK_CLIENTS
@@ -523,7 +546,11 @@ export interface ClientInput {
   comunidad: string | null
   convenioColectivo: string | null
   numEmployees: number
+  /** Omitted = leave stored ayudas facts untouched */
+  ayudas?: ClientAyudasFacts
 }
+
+const AYUDAS_KEYS_ARRAY: string[] = [...AYUDAS_FIELD_KEYS]
 
 export async function createClient(
   gestoriaId: string,
@@ -534,31 +561,19 @@ export async function createClient(
   const rows = await sql`
     INSERT INTO clients (
       gestoria_id, cif, name, cnae_codes, tax_regime, entity_type,
-      provincia, comunidad, convenio_colectivo, num_employees
+      provincia, comunidad, convenio_colectivo, num_employees, metadata
     ) VALUES (
       ${gestoriaId}, ${input.cif}, ${input.name}, ${input.cnaeCodes},
       ${input.taxRegime}, ${input.entityType}, ${input.provincia},
-      ${input.comunidad}, ${input.convenioColectivo}, ${input.numEmployees}
+      ${input.comunidad}, ${input.convenioColectivo}, ${input.numEmployees},
+      ${JSON.stringify(ayudasFactsToMetadata(input.ayudas ?? EMPTY_AYUDAS_FACTS))}::jsonb
     )
     RETURNING id, gestoria_id, cif, name, cnae_codes, tax_regime, entity_type,
-              provincia, comunidad, convenio_colectivo, num_employees
+              provincia, comunidad, convenio_colectivo, num_employees, metadata
   `
 
   if (rows.length === 0) return null
-  const row = rows[0]
-  return {
-    id: row.id,
-    gestoriaId: row.gestoria_id,
-    cif: row.cif,
-    name: row.name,
-    cnaeCodes: row.cnae_codes ?? [],
-    taxRegime: row.tax_regime,
-    entityType: row.entity_type,
-    provincia: row.provincia,
-    comunidad: row.comunidad,
-    convenioColectivo: row.convenio_colectivo,
-    numEmployees: row.num_employees ?? 0,
-  }
+  return rowToClient(rows[0])
 }
 
 export async function updateClient(
@@ -579,27 +594,18 @@ export async function updateClient(
       comunidad = ${input.comunidad},
       convenio_colectivo = ${input.convenioColectivo},
       num_employees = ${input.numEmployees},
+      metadata = CASE WHEN ${input.ayudas !== undefined}
+        THEN (COALESCE(metadata, '{}'::jsonb) - ${AYUDAS_KEYS_ARRAY}::text[])
+             || ${JSON.stringify(ayudasFactsToMetadata(input.ayudas ?? EMPTY_AYUDAS_FACTS))}::jsonb
+        ELSE metadata END,
       updated_at = now()
     WHERE id = ${clientId} AND gestoria_id = ${gestoriaId}
     RETURNING id, gestoria_id, cif, name, cnae_codes, tax_regime, entity_type,
-              provincia, comunidad, convenio_colectivo, num_employees
+              provincia, comunidad, convenio_colectivo, num_employees, metadata
   `
 
   if (rows.length === 0) return null
-  const row = rows[0]
-  return {
-    id: row.id,
-    gestoriaId: row.gestoria_id,
-    cif: row.cif,
-    name: row.name,
-    cnaeCodes: row.cnae_codes ?? [],
-    taxRegime: row.tax_regime,
-    entityType: row.entity_type,
-    provincia: row.provincia,
-    comunidad: row.comunidad,
-    convenioColectivo: row.convenio_colectivo,
-    numEmployees: row.num_employees ?? 0,
-  }
+  return rowToClient(rows[0])
 }
 
 export async function deleteClient(
@@ -716,6 +722,8 @@ export async function importClients(
 // pipeline). `deadlineVerify` is true when the date was parsed from the BOE
 // extract text instead; the UI must always show it as "verificar".
 
+export type { AidCheck, AidTier, AidVerifierVerdict, ClientAyudasFacts }
+
 export type AidStatus = 'pendiente' | 'en_curso' | 'completada' | 'descartada'
 
 export interface AidMatchRow {
@@ -726,9 +734,11 @@ export interface AidMatchRow {
   convocatoriaId: string
   title: string
   organo: string
+  /** BDNS amount: the call's total budget, never what the client gets */
   amountDisplay: string
   deadline: string | null
   deadlineVerify: boolean
+  /** For sorting only. Never render as a percentage or score. */
   fitScore: number
   fitReasons: string[]
   failedRequirements: string[]
@@ -738,6 +748,14 @@ export interface AidMatchRow {
   status: AidStatus
   assignee: string | null
   snoozedUntil: string | null
+  // --- Confidence model (docs/ayudas-contract.md) ---
+  tier: AidTier
+  checks: AidCheck[]
+  presupuestoTotalDisplay: string | null
+  maxPerBeneficiaryDisplay: string | null
+  maxPerBeneficiaryQuote: string | null
+  verifierVerdict: AidVerifierVerdict | null
+  discardReason: string | null
 }
 
 export interface AidMatchOptions {
@@ -750,70 +768,154 @@ export interface AidMatchOptions {
 const isoDate = (v: unknown): string | null =>
   v instanceof Date ? v.toISOString().slice(0, 10) : typeof v === 'string' ? v.slice(0, 10) : null
 
+const TIER_RANK: Record<AidTier, number> = { compatible: 0, por_verificar: 1, descartada: 2 }
+
+function sortAids(rows: AidMatchRow[]): AidMatchRow[] {
+  return [...rows].sort(
+    (a, b) =>
+      TIER_RANK[a.tier] - TIER_RANK[b.tier] ||
+      (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999') ||
+      b.fitScore - a.fitScore,
+  )
+}
+
 export async function fetchAidMatches(
   gestoriaId: string,
   opts: AidMatchOptions = {},
 ): Promise<AidMatchRow[]> {
-  if (!sql) return []
+  if (!sql) {
+    const today = new Date().toISOString().slice(0, 10)
+    return sortAids(
+      MOCK_AIDS.filter(
+        (a) =>
+          (!opts.clientId || a.clientId === opts.clientId) &&
+          (!opts.status || a.status === opts.status) &&
+          (!opts.openOnly || a.status === 'pendiente' || a.status === 'en_curso') &&
+          (a.deadline ?? '9999') >= today,
+      ),
+    )
+  }
 
+  const clientId = opts.clientId ?? null
+  const status = opts.status ?? null
+  const openOnly = opts.openOnly ?? false
+
+  // Columns from migration 007 may be absent on an older DB: degrade to
+  // tier 'por_verificar' with no checks rather than failing.
+  let rows: Record<string, unknown>[]
   try {
-    const rows = await sql`
+    rows = await sql`
       SELECT
         a.id, a.client_id, cl.name AS client_name, cl.cif AS client_cif,
         a.convocatoria_id, c.titulo, c.organo_nivel2, c.organo_nivel3,
         a.amount_display, a.deadline, a.deadline_verify, a.fit_score,
         a.fit_reasons, a.failed_requirements, c.url_bdns, c.boe_cve, c.boe_url,
-        a.status, a.assignee, a.snoozed_until
+        a.status, a.assignee, a.snoozed_until,
+        a.tier, a.checks, a.presupuesto_total_display, a.max_per_beneficiary_display,
+        a.max_per_beneficiary_quote, a.verifier_verdict, a.discard_reason
       FROM aid_matches a
       JOIN convocatorias c ON c.codigo_bdns = a.convocatoria_id
       JOIN clients cl ON cl.id = a.client_id
       WHERE a.gestoria_id = ${gestoriaId}
-        AND (${opts.clientId ?? null}::uuid IS NULL OR a.client_id = ${opts.clientId ?? null}::uuid)
-        AND (${opts.status ?? null}::text IS NULL OR a.status = ${opts.status ?? null})
-        AND (${opts.openOnly ?? false} = false OR a.status IN ('pendiente', 'en_curso'))
+        AND (${clientId}::uuid IS NULL OR a.client_id = ${clientId}::uuid)
+        AND (${status}::text IS NULL OR a.status = ${status})
+        AND (${openOnly} = false OR a.status IN ('pendiente', 'en_curso'))
         AND a.deadline >= CURRENT_DATE
       ORDER BY a.deadline ASC, a.fit_score DESC
       LIMIT 500
     `
-    return rows.map((r) => ({
-      id: r.id,
-      clientId: r.client_id,
-      clientName: r.client_name,
-      clientCIF: r.client_cif,
-      convocatoriaId: r.convocatoria_id,
-      title: r.titulo,
-      organo: [r.organo_nivel3, r.organo_nivel2].filter(Boolean)[0] ?? '',
-      amountDisplay: r.amount_display ?? 'Importe no indicado',
+  } catch (error) {
+    console.error('[queries] fetchAidMatches (confidence columns) failed, retrying legacy query:', error)
+    try {
+      rows = await sql`
+        SELECT
+          a.id, a.client_id, cl.name AS client_name, cl.cif AS client_cif,
+          a.convocatoria_id, c.titulo, c.organo_nivel2, c.organo_nivel3,
+          a.amount_display, a.deadline, a.deadline_verify, a.fit_score,
+          a.fit_reasons, a.failed_requirements, c.url_bdns, c.boe_cve, c.boe_url,
+          a.status, a.assignee, a.snoozed_until
+        FROM aid_matches a
+        JOIN convocatorias c ON c.codigo_bdns = a.convocatoria_id
+        JOIN clients cl ON cl.id = a.client_id
+        WHERE a.gestoria_id = ${gestoriaId}
+          AND (${clientId}::uuid IS NULL OR a.client_id = ${clientId}::uuid)
+          AND (${status}::text IS NULL OR a.status = ${status})
+          AND (${openOnly} = false OR a.status IN ('pendiente', 'en_curso'))
+          AND a.deadline >= CURRENT_DATE
+        ORDER BY a.deadline ASC, a.fit_score DESC
+        LIMIT 500
+      `
+    } catch (error2) {
+      console.error('[queries] fetchAidMatches failed:', error2)
+      return []
+    }
+  }
+
+  return sortAids(
+    rows.map((r) => ({
+      id: r.id as string,
+      clientId: r.client_id as string,
+      clientName: r.client_name as string,
+      clientCIF: r.client_cif as string,
+      convocatoriaId: r.convocatoria_id as string,
+      title: r.titulo as string,
+      organo: ([r.organo_nivel3, r.organo_nivel2].filter(Boolean)[0] as string | undefined) ?? '',
+      amountDisplay: (r.amount_display as string | null) ?? 'Importe no indicado',
       deadline: isoDate(r.deadline),
       deadlineVerify: Boolean(r.deadline_verify),
       fitScore: Number(r.fit_score ?? 0),
-      fitReasons: r.fit_reasons ?? [],
-      failedRequirements: r.failed_requirements ?? [],
-      urlBdns: r.url_bdns,
-      boeCve: r.boe_cve,
-      boeUrl: r.boe_url,
-      status: r.status ?? 'pendiente',
-      assignee: r.assignee,
+      fitReasons: (r.fit_reasons as string[] | null) ?? [],
+      failedRequirements: (r.failed_requirements as string[] | null) ?? [],
+      urlBdns: (r.url_bdns as string | null) ?? null,
+      boeCve: (r.boe_cve as string | null) ?? null,
+      boeUrl: (r.boe_url as string | null) ?? null,
+      status: ((r.status as AidStatus | null) ?? 'pendiente'),
+      assignee: (r.assignee as string | null) ?? null,
       snoozedUntil: isoDate(r.snoozed_until),
-    }))
-  } catch (error) {
-    console.error('[queries] fetchAidMatches failed:', error)
-    return []
-  }
+      tier: normalizeTier(r.tier),
+      checks: normalizeChecks(r.checks),
+      presupuestoTotalDisplay: (r.presupuesto_total_display as string | null) ?? null,
+      maxPerBeneficiaryDisplay: (r.max_per_beneficiary_display as string | null) ?? null,
+      maxPerBeneficiaryQuote: (r.max_per_beneficiary_quote as string | null) ?? null,
+      verifierVerdict: normalizeVerdict(r.verifier_verdict),
+      discardReason: (r.discard_reason as string | null) ?? null,
+    })),
+  )
 }
 
-/** Open aid count per client id, for the badge on client cards. */
+/** Open aid count per client id (not discarded by the pipeline), for the badge on client cards. */
 export async function fetchAidCountsByClient(gestoriaId: string): Promise<Record<string, number>> {
-  if (!sql) return {}
+  if (!sql) {
+    const out: Record<string, number> = {}
+    for (const a of MOCK_AIDS) {
+      if ((a.status === 'pendiente' || a.status === 'en_curso') && a.tier !== 'descartada') {
+        out[a.clientId] = (out[a.clientId] ?? 0) + 1
+      }
+    }
+    return out
+  }
   try {
-    const rows = await sql`
-      SELECT client_id, COUNT(*)::int AS n
-      FROM aid_matches
-      WHERE gestoria_id = ${gestoriaId}
-        AND status IN ('pendiente', 'en_curso')
-        AND deadline >= CURRENT_DATE
-      GROUP BY client_id
-    `
+    let rows: Record<string, unknown>[]
+    try {
+      rows = await sql`
+        SELECT client_id, COUNT(*)::int AS n
+        FROM aid_matches
+        WHERE gestoria_id = ${gestoriaId}
+          AND status IN ('pendiente', 'en_curso')
+          AND tier <> 'descartada'
+          AND deadline >= CURRENT_DATE
+        GROUP BY client_id
+      `
+    } catch {
+      rows = await sql`
+        SELECT client_id, COUNT(*)::int AS n
+        FROM aid_matches
+        WHERE gestoria_id = ${gestoriaId}
+          AND status IN ('pendiente', 'en_curso')
+          AND deadline >= CURRENT_DATE
+        GROUP BY client_id
+      `
+    }
     return Object.fromEntries(rows.map((r) => [r.client_id as string, r.n as number]))
   } catch (error) {
     console.error('[queries] fetchAidCountsByClient failed:', error)
@@ -825,6 +927,8 @@ export interface AidMatchChange {
   status?: AidStatus
   assignee?: string | null
   snoozedUntil?: string | null
+  /** Required by the route when status becomes 'descartada'; cleared for any other status. */
+  discardReason?: DiscardReason | null
 }
 
 /** Updates team-owned fields of one aid match. Returns false if not found. */
@@ -833,15 +937,44 @@ export async function updateAidMatch(
   gestoriaId: string,
   change: AidMatchChange,
 ): Promise<boolean> {
-  if (!sql) return false
-  const rows = await sql`
-    UPDATE aid_matches SET
-      status = COALESCE(${change.status ?? null}::text, status),
-      assignee = CASE WHEN ${change.assignee !== undefined} THEN ${change.assignee ?? null}::text ELSE assignee END,
-      snoozed_until = CASE WHEN ${change.snoozedUntil !== undefined} THEN ${change.snoozedUntil ?? null}::date ELSE snoozed_until END,
-      updated_at = now()
-    WHERE id = ${id} AND gestoria_id = ${gestoriaId}
-    RETURNING id
-  `
-  return rows.length > 0
+  // Leaving 'descartada' clears the reason.
+  const reasonTouched = change.discardReason !== undefined || (change.status !== undefined && change.status !== 'descartada')
+  const reason = change.status !== undefined && change.status !== 'descartada' ? null : (change.discardReason ?? null)
+
+  if (!sql) {
+    const a = MOCK_AIDS.find((x) => x.id === id)
+    if (!a) return false
+    if (change.status !== undefined) a.status = change.status
+    if (change.assignee !== undefined) a.assignee = change.assignee
+    if (change.snoozedUntil !== undefined) a.snoozedUntil = change.snoozedUntil
+    if (reasonTouched) a.discardReason = reason
+    return true
+  }
+
+  try {
+    const rows = await sql`
+      UPDATE aid_matches SET
+        status = COALESCE(${change.status ?? null}::text, status),
+        assignee = CASE WHEN ${change.assignee !== undefined} THEN ${change.assignee ?? null}::text ELSE assignee END,
+        snoozed_until = CASE WHEN ${change.snoozedUntil !== undefined} THEN ${change.snoozedUntil ?? null}::date ELSE snoozed_until END,
+        discard_reason = CASE WHEN ${reasonTouched} THEN ${reason}::text ELSE discard_reason END,
+        updated_at = now()
+      WHERE id = ${id} AND gestoria_id = ${gestoriaId}
+      RETURNING id
+    `
+    return rows.length > 0
+  } catch (error) {
+    // discard_reason column missing (migration 007 not applied): save everything else.
+    console.error('[queries] updateAidMatch with discard_reason failed, retrying without it:', error)
+    const rows = await sql`
+      UPDATE aid_matches SET
+        status = COALESCE(${change.status ?? null}::text, status),
+        assignee = CASE WHEN ${change.assignee !== undefined} THEN ${change.assignee ?? null}::text ELSE assignee END,
+        snoozed_until = CASE WHEN ${change.snoozedUntil !== undefined} THEN ${change.snoozedUntil ?? null}::date ELSE snoozed_until END,
+        updated_at = now()
+      WHERE id = ${id} AND gestoria_id = ${gestoriaId}
+      RETURNING id
+    `
+    return rows.length > 0
+  }
 }

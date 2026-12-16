@@ -8,6 +8,7 @@ import {
   type ClientInput,
 } from '@/lib/queries'
 import { isValidUUID, badRequest } from '@/lib/validate'
+import { parseAyudasFacts } from '@/lib/ayudas'
 
 export async function GET() {
   const user = await getAuthUser()
@@ -24,6 +25,14 @@ const CIF_RE = /^[A-Z]\d{7}[A-Z0-9]$/i
 function validateClientInput(body: unknown): ClientInput | null {
   if (!body || typeof body !== 'object') return null
   const b = body as Record<string, unknown>
+
+  // Optional ayudas facts: absent = leave untouched, present but malformed = reject
+  let ayudas: ClientInput['ayudas']
+  if (b.ayudas !== undefined) {
+    const parsed = parseAyudasFacts(b.ayudas)
+    if (!parsed) return null
+    ayudas = parsed
+  }
 
   const cif = typeof b.cif === 'string' ? b.cif.trim().toUpperCase() : ''
   const name = typeof b.name === 'string' ? b.name.trim() : ''
@@ -43,6 +52,7 @@ function validateClientInput(body: unknown): ClientInput | null {
     comunidad: typeof b.comunidad === 'string' && b.comunidad.trim() ? b.comunidad.trim() : null,
     convenioColectivo: typeof b.convenioColectivo === 'string' && b.convenioColectivo.trim() ? b.convenioColectivo.trim() : null,
     numEmployees: typeof b.numEmployees === 'number' && b.numEmployees >= 0 ? Math.floor(b.numEmployees) : 0,
+    ...(ayudas ? { ayudas } : {}),
   }
 }
 

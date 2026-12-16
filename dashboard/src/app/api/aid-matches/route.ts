@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getAuthUser } from '@/lib/auth'
 import { fetchAidMatches, fetchAidCountsByClient, updateAidMatch, type AidMatchChange } from '@/lib/queries'
+import { DISCARD_REASON_VALUES } from '@/lib/ayudas'
 import { isValidUUID, parseUUID, parseEnum, parseDate, sanitizeSearchTerm, badRequest, MATCH_STATUSES } from '@/lib/validate'
 
 export async function GET(request: NextRequest) {
@@ -32,7 +33,7 @@ export async function PATCH(request: NextRequest) {
   if (!body || typeof body !== 'object') {
     return badRequest('Cuerpo de la petición inválido')
   }
-  const { id, status, assignee, snoozedUntil } = body as Record<string, unknown>
+  const { id, status, assignee, snoozedUntil, discardReason } = body as Record<string, unknown>
   if (!isValidUUID(id)) return badRequest('ID inválido')
 
   const change: AidMatchChange = {}
@@ -40,6 +41,14 @@ export async function PATCH(request: NextRequest) {
     const st = parseEnum(status, MATCH_STATUSES)
     if (!st) return badRequest('Estado inválido')
     change.status = st
+  }
+  if (change.status === 'descartada') {
+    // Discarding always needs a one-click reason (feeds back into the exclusion rules)
+    const reason = parseEnum(discardReason, DISCARD_REASON_VALUES)
+    if (!reason) return badRequest('Indica el motivo del descarte')
+    change.discardReason = reason
+  } else if (discardReason !== undefined && discardReason !== null) {
+    return badRequest('El motivo solo aplica al descartar')
   }
   if (assignee !== undefined) {
     if (assignee === null || assignee === '') change.assignee = null

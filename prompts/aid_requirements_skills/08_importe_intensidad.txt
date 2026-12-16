@@ -1,0 +1,9 @@
+FAMILIA importe maximo e intensidad (campos max_per_beneficiary_eur, max_per_beneficiary_quote, intensity_pct, intensity_quote)
+Qué buscar: la cuantía MÁXIMA de ayuda que puede recibir CADA beneficiario ("la ayuda máxima por beneficiario será de 200.000 euros", "con un límite de 12.000 euros por solicitante") y la intensidad (porcentaje máximo del coste subvencionable: "hasta el 50 % del presupuesto financiable").
+Cómo extraerlo: max_per_beneficiary_eur es un número en euros (200000) y max_per_beneficiary_quote la frase literal que contiene la cifra. intensity_pct es el porcentaje (50) e intensity_quote la frase literal.
+REGLAS ESTRICTAS:
+- NUNCA calcules ni deduzcas un importe (no dividas el presupuesto total entre beneficiarios, no multipliques porcentajes por inversiones).
+- El presupuesto total de la convocatoria NO es el máximo por beneficiario.
+- Si hay varias cifras según el tipo de beneficiario o de proyecto y no hay una única máxima clara, deja max_per_beneficiary_eur y su cita en null.
+- Si el texto da el máximo en otra unidad (por empleado, por proyecto), solo úsalo si dice "por beneficiario"/"por solicitante"/"por entidad"; en otro caso null.
+- Si hay una intensidad que varía por tamaño de empresa y no hay una única, intensity_pct null.
