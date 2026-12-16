@@ -1,0 +1,362 @@
+/* ==========================================================================
+   Version G — La Mesa ("outbox, not inbox")
+   Warm paper desk, letters in a serif, one sello red used only for deadlines
+   and the approval stamp. Scoped to .mesa so other versions are untouched.
+   ========================================================================== */
+
+.mesa {
+  --g-paper: #ece7dc;
+  --g-paper-2: #e3dccd;
+  --g-sheet: #fffdf8;
+  --g-ink: #1b1915;
+  --g-ink-2: #4a453d;
+  --g-muted: #6a6358; /* 4.9:1 on paper, 5.6:1 on sheet */
+  --g-rule: #d6cebf;
+  --g-rule-strong: #b9b0a0;
+  --g-sello: #b3261e; /* 5.9:1 on sheet */
+  --g-sello-wash: #f7e4df;
+  --g-done: #1f5137;
+
+  min-height: 100vh;
+  background:
+    radial-gradient(1200px 500px at 15% -10%, #f4f0e7 0%, transparent 60%),
+    var(--g-paper);
+  color: var(--g-ink);
+  font-family: var(--g-sans), system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
+  padding-bottom: 96px;
+}
+
+.mesa a { border-bottom: 0; color: inherit; }
+.mesa h1, .mesa h2 { font-family: var(--g-serif), Georgia, serif; letter-spacing: -0.01em; color: var(--g-ink); }
+.mesa :focus-visible { outline: 2px solid var(--g-ink); outline-offset: 3px; border-radius: 6px; }
+
+.mesa kbd {
+  font-family: var(--g-mono), ui-monospace, monospace;
+  font-size: 11px;
+  line-height: 1;
+  padding: 3px 5px;
+  border: 1px solid var(--g-rule-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--g-sheet);
+  color: var(--g-ink-2);
+}
+
+.mesa-mono { font-family: var(--g-mono), ui-monospace, monospace; font-size: 0.86em; letter-spacing: 0; }
+.mesa-muted { color: var(--g-muted); }
+
+.mesa-wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+
+/* ---- Top bar ----------------------------------------------------------- */
+
+.mesa-bar { border-bottom: 1px solid var(--g-rule); }
+.mesa-bar-inner { display: flex; align-items: center; justify-content: space-between; height: 56px; gap: 16px; }
+.mesa-brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; }
+.mesa-brand-mark {
+  display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--g-ink); color: var(--g-sheet); font-family: var(--g-serif), serif; font-size: 14px;
+}
+.mesa-brand-sep { color: var(--g-rule-strong); }
+.mesa-brand-desk { font-family: var(--g-serif), serif; font-style: italic; font-weight: 500; font-size: 16px; }
+.mesa-nav { display: flex; gap: 20px; font-size: 13px; color: var(--g-ink-2); }
+.mesa-nav a[aria-current='page'] { color: var(--g-ink); font-weight: 600; }
+.mesa-nav a:hover { color: var(--g-ink); text-decoration: underline; text-underline-offset: 4px; }
+
+.mesa-user { display: flex; align-items: center; gap: 10px; font-size: 12px; }
+.mesa-user-avatar {
+  display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+  border: 1px solid var(--g-rule-strong); font-size: 10px; font-weight: 600; color: var(--g-ink-2);
+}
+.mesa-user-text { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.mesa-user-name { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mesa-user-role { color: var(--g-muted); font-size: 11px; }
+.mesa-loading { padding-top: 64px; }
+.mesa-skel { height: 14px; border-radius: 4px; background: var(--g-paper-2); margin: 0 0 14px; animation: mesa-pulse 1.4s ease-in-out infinite; }
+@keyframes mesa-pulse { 50% { opacity: 0.5; } }
+@media (max-width: 900px) { .mesa-user-text { display: none; } }
+
+/* ---- Hero sentence ----------------------------------------------------- */
+
+.mesa-hero { padding-top: 56px; padding-bottom: 40px; }
+.mesa-kicker {
+  display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px;
+  font-size: 13px; color: var(--g-muted);
+}
+.mesa-kicker span:first-child { color: var(--g-ink-2); font-weight: 500; }
+.mesa-kicker span:first-child::first-letter { text-transform: uppercase; }
+.mesa-headline {
+  margin: 0; max-width: 17ch;
+  font-size: clamp(40px, 6.2vw, 76px); line-height: 1.02; font-weight: 400;
+  font-variation-settings: 'opsz' 144, 'SOFT' 50;
+}
+.mesa-headline em {
+  font-style: italic; font-weight: 500;
+  background: linear-gradient(transparent 62%, var(--g-paper-2) 62%);
+  padding: 0 0.06em;
+}
+.mesa-sub { margin: 20px 0 0; font-size: 19px; color: var(--g-ink-2); max-width: 46ch; }
+.mesa-sello-text { color: var(--g-sello); font-weight: 600; }
+.mesa-demo {
+  display: inline-block; margin: 20px 0 0; padding: 6px 12px; border-radius: 999px;
+  border: 1px dashed var(--g-rule-strong); font-size: 12.5px; color: var(--g-ink-2);
+}
+
+/* ---- Layout ------------------------------------------------------------ */
+
+.mesa-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 48px; align-items: start; }
+.mesa-side { display: flex; flex-direction: column; gap: 20px; position: sticky; top: 24px; }
+
+@media (max-width: 960px) {
+  .mesa-grid { grid-template-columns: 1fr; gap: 32px; }
+  .mesa-side { position: static; }
+  .mesa-nav { display: none; }
+}
+
+/* ---- Progress ---------------------------------------------------------- */
+
+.mesa-progress { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; font-size: 12.5px; color: var(--g-muted); font-variant-numeric: tabular-nums; }
+.mesa-progress-bar { flex: 1; height: 2px; background: var(--g-rule); border-radius: 2px; overflow: hidden; }
+.mesa-progress-bar span { display: block; height: 100%; background: var(--g-ink); transition: width 0.4s ease; }
+
+/* ---- The stack of letters ---------------------------------------------- */
+
+.mesa-stack { position: relative; padding-bottom: 14px; }
+.mesa-sheet-under {
+  position: absolute; left: 0; right: 0; top: 0; bottom: 14px;
+  background: var(--g-sheet); border: 1px solid var(--g-rule); border-radius: 14px;
+}
+.mesa-sheet-under-1 { transform: translateY(7px) scale(0.985); opacity: 0.9; }
+.mesa-sheet-under-2 { transform: translateY(14px) scale(0.97); opacity: 0.7; }
+
+.mesa-sheet {
+  position: relative; z-index: 1;
+  background: var(--g-sheet);
+  border: 1px solid var(--g-rule);
+  border-radius: 14px;
+  box-shadow: 0 1px 0 rgba(27, 25, 21, 0.04), 0 18px 40px -22px rgba(27, 25, 21, 0.35);
+  padding: 32px 36px 22px;
+  animation: mesa-sheet-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+  overflow: hidden;
+}
+@keyframes mesa-sheet-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.99); }
+  to   { opacity: 1; transform: none; }
+}
+.mesa-sheet.is-leaving { animation: mesa-sheet-out 0.32s 0.3s ease-in forwards; }
+.mesa-sheet.is-no_aplica.is-leaving { animation-name: mesa-sheet-out-down; }
+@keyframes mesa-sheet-out {
+  to { opacity: 0; transform: translateX(60px) rotate(2.5deg); }
+}
+@keyframes mesa-sheet-out-down {
+  to { opacity: 0; transform: translateY(30px); }
+}
+
+.mesa-big-stamp {
+  position: absolute; z-index: 3; top: 38%; left: 50%;
+  transform: translate(-50%, -50%) rotate(-9deg);
+  padding: 10px 26px;
+  border: 4px solid var(--g-sello); border-radius: 10px;
+  color: var(--g-sello);
+  font-family: var(--g-serif), serif; font-weight: 700; font-size: 46px;
+  text-transform: uppercase; letter-spacing: 0.06em;
+  background: rgba(255, 253, 248, 0.75);
+  animation: mesa-stamp-in 0.26s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  pointer-events: none;
+}
+.mesa-big-stamp.is-quiet { color: var(--g-ink-2); border-color: var(--g-ink-2); }
+@keyframes mesa-stamp-in {
+  from { opacity: 0; transform: translate(-50%, -50%) rotate(-9deg) scale(1.8); }
+  to   { opacity: 1; transform: translate(-50%, -50%) rotate(-9deg) scale(1); }
+}
+
+.mesa-sheet-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
+.mesa-eyebrow { margin: 0 0 4px; font-size: 12.5px; color: var(--g-muted); }
+.mesa-client { margin: 0; font-size: 34px; line-height: 1.1; font-weight: 500; font-variation-settings: 'opsz' 72; }
+
+/* Deadline stamp: the only place the sello red appears outside approval */
+.mesa-stamp {
+  flex: none; display: inline-flex; flex-direction: column; align-items: center;
+  padding: 6px 12px 7px; border: 2px solid var(--g-sello); border-radius: 8px;
+  color: var(--g-sello); transform: rotate(3deg);
+  font-family: var(--g-mono), monospace; text-transform: uppercase; line-height: 1.1;
+}
+.mesa-stamp-top { font-size: 10px; letter-spacing: 0.14em; }
+.mesa-stamp-date { font-size: 17px; font-weight: 700; }
+.mesa-stamp-calm { border-color: var(--g-ink-2); color: var(--g-ink-2); }
+.mesa-stamp-quiet {
+  border: 1px dashed var(--g-rule-strong); color: var(--g-muted); font-size: 11px; letter-spacing: 0.1em;
+  padding: 8px 12px;
+}
+
+.mesa-label {
+  display: inline-block; margin: 0 0 6px;
+  font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--g-muted);
+}
+
+.mesa-why { margin-top: 22px; padding: 16px 18px; background: #f6f2ea; border-radius: 10px; }
+.mesa-reasons { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.mesa-reasons li { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.mesa-chip {
+  display: inline-block; padding: 2px 9px; border-radius: 999px;
+  border: 1px solid var(--g-rule-strong); background: var(--g-sheet);
+  font-size: 13px; font-weight: 500; color: var(--g-ink);
+}
+.mesa-chip-btn { cursor: pointer; }
+.mesa-chip-btn:hover { border-color: var(--g-ink); }
+.mesa-arrow { color: var(--g-muted); }
+.mesa-reason-norma { color: var(--g-ink-2); }
+.mesa-reason-none { margin: 0; font-size: 14px; color: var(--g-ink-2); }
+.mesa-source { margin: 12px 0 0; font-size: 13px; color: var(--g-muted); }
+.mesa-source a { text-decoration: underline; text-underline-offset: 3px; }
+.mesa-source a:hover { color: var(--g-ink); }
+
+.mesa-letter { margin-top: 24px; }
+.mesa-subject { margin: 0 0 12px; font-weight: 600; font-size: 15px; }
+.mesa-subject .mesa-label { margin: 0 8px 0 0; }
+.mesa-letter-body,
+.mesa-letter-edit {
+  font-family: var(--g-serif), Georgia, serif;
+  font-size: 17px; line-height: 1.6; white-space: pre-wrap; color: var(--g-ink);
+  font-variation-settings: 'opsz' 14;
+}
+.mesa-letter-body { border-left: 2px solid var(--g-rule); padding-left: 18px; }
+.mesa-letter-edit {
+  display: block; width: 100%; resize: vertical; padding: 12px 16px;
+  border: 1px solid var(--g-ink); border-radius: 8px; background: #fff;
+}
+
+.mesa-task {
+  display: flex; flex-direction: column; gap: 0; margin: 22px 0 0; padding-top: 16px;
+  border-top: 1px dashed var(--g-rule-strong); font-size: 14px; color: var(--g-ink-2);
+}
+.mesa-task strong { color: var(--g-ink); font-weight: 600; }
+
+.mesa-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 22px; }
+.mesa-actions-spacer { flex: 1; }
+.mesa-btn {
+  display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px;
+  border: 1px solid var(--g-rule-strong); border-radius: 999px; background: var(--g-sheet);
+  font: inherit; font-size: 14px; font-weight: 500; color: var(--g-ink); cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+}
+.mesa-btn:hover { border-color: var(--g-ink); }
+.mesa-btn:active { transform: translateY(1px); }
+.mesa-btn:disabled { opacity: 0.45; cursor: default; }
+.mesa-btn-primary { background: var(--g-ink); border-color: var(--g-ink); color: var(--g-sheet); padding: 0 22px; }
+.mesa-btn-primary:hover { background: #000; }
+.mesa-btn-primary kbd { background: transparent; color: var(--g-sheet); border-color: rgba(255, 255, 255, 0.4); }
+.mesa-btn-ghost { background: transparent; border-color: transparent; color: var(--g-ink-2); }
+.mesa-btn-ghost:hover { border-color: var(--g-rule-strong); }
+.mesa-btn[aria-pressed='true'] { background: var(--g-paper-2); }
+
+.mesa-fineprint { margin: 12px 0 0; font-size: 12px; color: var(--g-muted); }
+
+.mesa-under-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 18px; font-size: 13.5px; color: var(--g-muted); }
+.mesa-next { margin: 0; }
+.mesa-link {
+  background: none; border: 0; padding: 0; font: inherit; color: var(--g-ink-2); cursor: pointer;
+  text-decoration: underline; text-decoration-color: var(--g-rule-strong); text-underline-offset: 3px;
+}
+.mesa-link:hover { color: var(--g-ink); text-decoration-color: var(--g-ink); }
+
+/* ---- Finished ---------------------------------------------------------- */
+
+.mesa-finished {
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding: 72px 24px; border: 1px dashed var(--g-rule-strong); border-radius: 14px;
+}
+.mesa-finished-stamp {
+  padding: 8px 26px; border: 4px solid var(--g-done); border-radius: 10px; color: var(--g-done);
+  font-family: var(--g-serif), serif; font-weight: 700; font-size: 40px; text-transform: uppercase;
+  letter-spacing: 0.06em; transform: rotate(-7deg);
+  animation: mesa-stamp-done 0.3s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+@keyframes mesa-stamp-done { from { opacity: 0; transform: rotate(-7deg) scale(1.7); } }
+.mesa-finished-title { margin: 28px 0 4px; font-family: var(--g-serif), serif; font-size: 28px; }
+.mesa-finished-sub { margin: 0 0 16px; color: var(--g-ink-2); max-width: 40ch; }
+
+/* ---- Side panels ------------------------------------------------------- */
+
+.mesa-panel { background: rgba(255, 253, 248, 0.6); border: 1px solid var(--g-rule); border-radius: 14px; padding: 18px 18px 16px; }
+.mesa-panel-title { margin: 0 0 12px; font-size: 20px; font-weight: 500; }
+
+.mesa-ask {
+  display: flex; align-items: center; gap: 6px; padding: 0 10px 0 12px; height: 44px;
+  border: 1px solid var(--g-rule-strong); border-radius: 10px; background: var(--g-sheet);
+}
+.mesa-ask:focus-within { border-color: var(--g-ink); box-shadow: 0 0 0 3px rgba(27, 25, 21, 0.08); }
+.mesa-ask-prefix { flex: none; font-family: var(--g-serif), serif; font-style: italic; color: var(--g-ink-2); font-size: 15px; }
+.mesa-ask input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 15px; color: var(--g-ink); }
+.mesa-ask input::placeholder { color: var(--g-muted); opacity: 0.8; }
+.mesa .mesa-ask :focus-visible { outline: none; }
+.mesa-suggest { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.mesa-ask-empty { margin: 12px 0 0; font-size: 14px; color: var(--g-ink-2); }
+.mesa-ask-results { margin-top: 12px; }
+.mesa-ask-count { margin: 0 0 6px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--g-muted); }
+.mesa-ask-results ul { list-style: none; margin: 0; padding: 0; }
+.mesa-ask-results li { padding: 8px 0; border-top: 1px solid var(--g-rule); }
+.mesa-ask-row { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+.mesa-ask-name { font-weight: 600; }
+.mesa-ask-why { margin: 2px 0 0; font-size: 12.5px; color: var(--g-muted); }
+
+.mesa-horizon { list-style: none; margin: 0; padding: 0; }
+.mesa-bucket + .mesa-bucket { margin-top: 12px; }
+.mesa-bucket ul { list-style: none; margin: 0; padding: 0 0 0 12px; border-left: 2px solid var(--g-rule); }
+.mesa-bucket.is-vencido ul, .mesa-bucket.is-semana ul { border-left-color: var(--g-sello); }
+.mesa-bucket-label {
+  margin: 0 0 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--g-muted);
+}
+.mesa-bucket-label span { margin-left: 4px; font-family: var(--g-mono), monospace; }
+.mesa-bucket.is-vencido .mesa-bucket-label, .mesa-bucket.is-semana .mesa-bucket-label { color: var(--g-sello); }
+.mesa-horizon-row {
+  display: flex; gap: 12px; width: 100%; padding: 6px 8px; margin-left: -8px;
+  background: none; border: 0; border-radius: 8px; text-align: left; font: inherit; color: inherit; cursor: pointer;
+}
+.mesa-horizon-row:hover { background: var(--g-paper-2); }
+.mesa-horizon-row.is-current { background: var(--g-sheet); box-shadow: inset 0 0 0 1px var(--g-rule-strong); }
+.mesa-horizon-date { flex: none; width: 50px; font-family: var(--g-mono), monospace; font-size: 12px; padding-top: 2px; color: var(--g-ink-2); }
+.mesa-bucket.is-vencido .mesa-horizon-date, .mesa-bucket.is-semana .mesa-horizon-date { color: var(--g-sello); font-weight: 600; }
+.mesa-horizon-what { display: flex; flex-direction: column; min-width: 0; }
+.mesa-horizon-client { font-size: 14px; font-weight: 500; }
+.mesa-horizon-reg { font-size: 12.5px; color: var(--g-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.mesa-shortcuts { margin: 0; font-size: 12px; color: var(--g-muted); line-height: 2; }
+
+/* ---- Toast & error ----------------------------------------------------- */
+
+.mesa-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 50; pointer-events: none; }
+.mesa-toast p {
+  margin: 0; padding: 10px 18px; border-radius: 999px; background: var(--g-ink); color: var(--g-sheet);
+  font-size: 14px; box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.4);
+  animation: mesa-sheet-in 0.25s ease;
+}
+.mesa-toast p.is-error { background: var(--g-sello); }
+
+.mesa-main { padding-top: 64px; }
+.mesa-error { max-width: 560px; }
+.mesa-error h1 { font-size: 40px; margin: 0 0 12px; font-weight: 400; }
+.mesa-error p { color: var(--g-ink-2); margin: 0 0 20px; }
+
+/* ---- Small screens ----------------------------------------------------- */
+
+@media (max-width: 640px) {
+  .mesa-wrap { padding: 0 16px; }
+  .mesa-hero { padding-top: 32px; padding-bottom: 28px; }
+  .mesa-sub { font-size: 17px; }
+  .mesa-kicker { flex-direction: column; gap: 2px; }
+  .mesa-kicker span[aria-hidden] { display: none; }
+  .mesa-sheet { padding: 22px 20px 18px; }
+  .mesa-client { font-size: 26px; }
+  .mesa-letter-body, .mesa-letter-edit { font-size: 16px; }
+  .mesa-letter-body { padding-left: 12px; }
+  .mesa-actions .mesa-btn-primary { flex: 1 1 100%; justify-content: center; height: 48px; }
+  .mesa-actions-spacer { display: none; }
+  .mesa kbd { display: none; }
+  .mesa-shortcuts { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mesa-sheet, .mesa-sheet.is-leaving, .mesa-big-stamp, .mesa-finished-stamp, .mesa-toast p { animation: none !important; }
+}
