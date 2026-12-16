@@ -193,6 +193,10 @@ class CallRequirements(BaseModel):
     intensity_pct: float | None = None
     intensity_quote: str | None = None
     exclusions: list[str] = Field(default_factory=list)    # verbatim quotes
+    # Legal regime (rgec | minimis_general | minimis_agricola | minimis_pesca | minimis_sieg | arbe |
+    # ayuda_nacional). None = the text does not say; the verifier then answers "duda".
+    legal_basis: str | None = None
+    legal_basis_quote: str | None = None
     source_hash: str | None = None            # sha256 of the source text; re-extract when it changes
     model: str | None = None
     complete: bool = False                    # False = text was truncated/missing; treat every check as unknown

@@ -3,8 +3,8 @@
 Mide con que frecuencia un par (convocatoria, cliente) marcado `compatible` es realmente elegible.
 **Precision primero**: un falso positivo (prometer una ayuda que no corresponde) cuesta mas que una ayuda no sugerida.
 
-> **AVISO: EL CONJUNTO SEMILLA ES SINTETICO.** Las 12 convocatorias (codigos BDNS 990001-990012),
-> los 11 clientes y las 64 etiquetas de este directorio las ha escrito un asistente, no un gestor.
+> **AVISO: EL CONJUNTO SEMILLA ES SINTETICO.** Las 17 convocatorias (codigos BDNS 990001-990017; 990013-990017 y los clientes h01-h09 son los 10 casos dificiles de la revision),
+> los 20 clientes y las 74 etiquetas de este directorio las ha escrito un asistente, no un gestor.
 > No son la verdad de campo. Sirven para probar el arnes y detectar regresiones gruesas.
 > Todas las filas llevan `labelled_by = "SEED-SYNTHETIC (no es un gestor)"`.
 > Antes de usar el gate para decidir publicar, sustituye/amplia con etiquetas de gestores reales

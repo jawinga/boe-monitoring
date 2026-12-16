@@ -315,9 +315,9 @@ def test_examples_are_valid_json_outputs():
 
     p = build_system_prompt()
     outs = re.findall(r"^Salida:\n(\{.*\})$", p, flags=re.M)
-    assert len(outs) == 4
+    assert len(outs) == 6
     verdicts = [av.VerifierOutput.model_validate(json.loads(o)).verdict for o in outs]
-    assert verdicts == ["confirma", "rechaza", "duda", "duda"]
+    assert verdicts == ["confirma", "duda", "rechaza", "duda", "duda", "duda"]
 
 
 # --- Input builder ------------------------------------------------------------
@@ -389,3 +389,11 @@ def test_render_spanish_summary():
     for label in ("confirma", "duda", "rechaza"):
         out = render_spanish_summary(_vv(label, ["x"]))
         assert "%" not in out and "tienes derecho" not in out
+
+
+def test_skills_state_current_de_minimis_rules():
+    p = build_system_prompt()
+    assert "cualquier período de 3 AÑOS" in p
+    assert "50.000 €" in p and "30.000 €" in p
+    assert "NO existe ya techo de 100.000" in p
+    assert "Régimen jurídico" in p

@@ -1,0 +1,32 @@
+{
+  "codigo_bdns": "990015",
+  "model": "hand-written (synthetic hard case)",
+  "complete": true,
+  "requirements": [
+    {
+      "key": "deudas_aeat_ss",
+      "kind": "deudas_aeat_ss",
+      "label": "Al corriente con AEAT y SS",
+      "quote": "se hallen al corriente de sus obligaciones tributarias y con la Seguridad Social",
+      "min_value": null,
+      "max_value": null,
+      "unit": null,
+      "needs_client_field": "al_corriente_aeat_ss"
+    },
+    {
+      "key": "de_minimis",
+      "kind": "de_minimis",
+      "label": "Techo de minimis",
+      "quote": "Las ayudas se conceden al amparo del Reglamento (UE) 2023/2831 de la Comisión",
+      "min_value": null,
+      "max_value": null,
+      "unit": "EUR",
+      "needs_client_field": "de_minimis_usado_eur"
+    }
+  ],
+  "legal_basis": "minimis_general",
+  "legal_basis_quote": "Las ayudas se conceden al amparo del Reglamento (UE) 2023/2831 de la Comisión, relativo a las ayudas de minimis.",
+  "exclusions": [],
+  "max_per_beneficiary_eur": 25000,
+  "max_per_beneficiary_quote": "La ayuda máxima será de 25.000 euros por beneficiario."
+}

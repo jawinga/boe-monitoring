@@ -209,5 +209,209 @@
       "de_minimis_usado_eur": 5000,
       "al_corriente_aeat_ss": true
     }
+  },
+  {
+    "id": "h01",
+    "name": "Grupo Tecno Norte SL (participa 30% en socia)",
+    "cif": "B99000001",
+    "cnae_codes": [
+      "6201"
+    ],
+    "tax_regime": "general",
+    "entity_type": "SL",
+    "provincia": "Madrid",
+    "comunidad": "Comunidad de Madrid",
+    "num_employees": 200,
+    "metadata": {
+      "al_corriente_aeat_ss": true,
+      "fecha_constitucion": "2015-03-01",
+      "facturacion_anual": 45000000,
+      "de_minimis_usado_eur": 0,
+      "grupo": "Participa en el 30% de Socia Datos SL (200 empleados, 30 M€ de volumen de negocio)",
+      "_hard_case": true
+    }
+  },
+  {
+    "id": "h02",
+    "name": "Talleres Albacete SL (minimis casi agotado)",
+    "cif": "B99000002",
+    "cnae_codes": [
+      "2562"
+    ],
+    "tax_regime": "general",
+    "entity_type": "SL",
+    "provincia": "Albacete",
+    "comunidad": "Castilla-La Mancha",
+    "num_employees": 30,
+    "metadata": {
+      "al_corriente_aeat_ss": true,
+      "fecha_constitucion": "2015-03-01",
+      "facturacion_anual": 4000000,
+      "tamano_pyme": "pequena",
+      "de_minimis_usado_eur": 290000,
+      "grupo": "Sin grupo ni participaciones",
+      "_hard_case": true
+    }
+  },
+  {
+    "id": "h03",
+    "name": "Mecanizados Levante SL (pérdidas > 50% capital)",
+    "cif": "B99000003",
+    "cnae_codes": [
+      "2562"
+    ],
+    "tax_regime": "general",
+    "entity_type": "SL",
+    "provincia": "Valencia",
+    "comunidad": "Comunidad Valenciana",
+    "num_employees": 20,
+    "metadata": {
+      "al_corriente_aeat_ss": true,
+      "fecha_constitucion": "2021-06-01",
+      "facturacion_anual": 2500000,
+      "tamano_pyme": "pequena",
+      "de_minimis_usado_eur": 10000,
+      "perdidas_capital_pct": 60,
+      "grupo": "Sin grupo ni participaciones",
+      "_hard_case": true
+    }
+  },
+  {
+    "id": "h04",
+    "name": "Cerealista Toledo (autónomo)",
+    "cif": "B99000004",
+    "cnae_codes": [
+      "0111"
+    ],
+    "tax_regime": "general",
+    "entity_type": "autonomo",
+    "provincia": "Toledo",
+    "comunidad": "Castilla-La Mancha",
+    "num_employees": 0,
+    "metadata": {
+      "al_corriente_aeat_ss": true,
+      "fecha_constitucion": "2015-03-01",
+      "facturacion_anual": 60000,
+      "tamano_pyme": "micro",
+      "de_minimis_usado_eur": 0,
+      "_hard_case": true
+    }
+  },
+  {
+    "id": "h05",
+    "name": "Transportes Hnos. Gil SL (mercancías por carretera)",
+    "cif": "B99000005",
+    "cnae_codes": [
+      "4941"
+    ],
+    "tax_regime": "general",
+    "entity_type": "SL",
+    "provincia": "Zaragoza",
+    "comunidad": "Aragón",
+    "num_employees": 8,
+    "metadata": {
+      "al_corriente_aeat_ss": true,
+      "fecha_constitucion": "2015-03-01",
+      "facturacion_anual": 900000,
+      "tamano_pyme": "micro",
+      "de_minimis_usado_eur": 0,
+      "grupo": "Sin grupo ni participaciones",
+      "_hard_case": true
+    }
+  },
+  {
+    "id": "h06",
+    "name": "Distribuciones Ebro SL (deuda aplazada)",
+    "cif": "B99000006",
+    "cnae_codes": [
+      "4690"
+    ],
+    "tax_regime": "general",
+    "entity_type": "SL",
+    "provincia": "Zaragoza",
+    "comunidad": "Aragón",
+    "num_employees": 15,
+    "metadata": {
+      "al_corriente_aeat_ss": true,
+      "fecha_constitucion": "2015-03-01",
+      "facturacion_anual": 3000000,
+      "tamano_pyme": "pequena",
+      "de_minimis_usado_eur": 0,
+      "grupo": "Sin grupo ni participaciones",
+      "deuda_aeat_eur": 60000,
+      "deuda_aeat_situacion": "aplazamiento aprobado y al día",
+      "_hard_case": true
+    }
+  },
+  {
+    "id": "h07",
+    "name": "Asesoría Gredos SL (modelo 303 sin presentar)",
+    "cif": "B99000007",
+    "cnae_codes": [
+      "6920"
+    ],
+    "tax_regime": "general",
+    "entity_type": "SL",
+    "provincia": "Madrid",
+    "comunidad": "Comunidad de Madrid",
+    "num_employees": 5,
+    "metadata": {
+      "al_corriente_aeat_ss": true,
+      "fecha_constitucion": "2015-03-01",
+      "facturacion_anual": 500000,
+      "tamano_pyme": "micro",
+      "de_minimis_usado_eur": 0,
+      "grupo": "Sin grupo ni participaciones",
+      "deuda_aeat_eur": 0,
+      "declaraciones_presentadas": false,
+      "_hard_case": true
+    }
+  },
+  {
+    "id": "h08",
+    "name": "Hotel Rural Sierra SL (con tienda agrícola)",
+    "cif": "B99000008",
+    "cnae_codes": [
+      "5510"
+    ],
+    "tax_regime": "general",
+    "entity_type": "SL",
+    "provincia": "Ávila",
+    "comunidad": "Castilla y León",
+    "num_employees": 12,
+    "metadata": {
+      "al_corriente_aeat_ss": true,
+      "fecha_constitucion": "2015-03-01",
+      "facturacion_anual": 1200000,
+      "tamano_pyme": "pequena",
+      "de_minimis_usado_eur": 55000,
+      "de_minimis_agricola_usado_eur": 45000,
+      "separacion_cuentas_actividades": null,
+      "grupo": "Sin grupo ni participaciones",
+      "_hard_case": true
+    }
+  },
+  {
+    "id": "h09",
+    "name": "Nuevas Rutas Digitales SL (18 meses, 70% capital perdido)",
+    "cif": "B99000009",
+    "cnae_codes": [
+      "6201"
+    ],
+    "tax_regime": "general",
+    "entity_type": "SL",
+    "provincia": "Madrid",
+    "comunidad": "Comunidad de Madrid",
+    "num_employees": 6,
+    "metadata": {
+      "al_corriente_aeat_ss": true,
+      "fecha_constitucion": "2025-06-01",
+      "facturacion_anual": 150000,
+      "tamano_pyme": "micro",
+      "de_minimis_usado_eur": 0,
+      "perdidas_capital_pct": 70,
+      "grupo": "Sin grupo ni participaciones",
+      "_hard_case": true
+    }
   }
 ]

@@ -1,5 +1,10 @@
-HABILIDAD: tamaño PYME y empresas vinculadas/asociadas.
-- Definición UE (Recomendación 2003/361/CE): micro (<10 empleados y volumen de negocio o balance <= 2 M€), pequeña (<50 y <= 10 M€), mediana (<250 y volumen <= 50 M€ o balance <= 43 M€). Se exige cumplir el criterio de plantilla Y uno de los dos financieros.
-- Los datos deben consolidarse con empresas ASOCIADAS (participación 25-50 %) y VINCULADAS (>50 % o control). Un cliente con pocos empleados puede ser gran empresa si pertenece a un grupo. Si el perfil no indica grupo o participaciones, ese dato es DESCONOCIDO: no asumas que es autónoma.
-- Si tamano_pyme figura en el perfil, úsalo, pero contrástalo con empleados y facturación: si se contradicen, señálalo.
-- Si la convocatoria exige "pyme" y el perfil solo tiene número de empleados, la facturación y el grupo siguen siendo desconocidos.
+HABILIDAD: tamaño PYME y empresas vinculadas/asociadas (Recomendación 2003/361/CE, Anexo; RGEC, anexo I).
+- Umbrales: micro (<10 empleados y volumen de negocio o balance <= 2 M€), pequeña (<50 y <= 10 M€), mediana (<250 y volumen <= 50 M€ o balance <= 43 M€). Se exige la plantilla Y UNO de los dos criterios financieros (arts. 2 y 3 del Anexo). El perfil solo guarda facturación: sin balance no puede descartarse una mediana por superar 50 M€ de volumen si el balance fuese <= 43 M€; es DESCONOCIDO, no rechazo.
+- Consolidación (art. 6): las empresas ASOCIADAS (25-50 %) suman proporcionalmente y las VINCULADAS (>50 % o control) suman al 100 %. Un cliente pequeño puede ser gran empresa por su grupo.
+- Vinculación a través de personas físicas: empresas controladas por la misma persona o grupo de personas que actúan de común acuerdo, en el mismo mercado o en mercados contiguos, también son vinculadas (art. 3.3). Es la estructura típica de un grupo familiar.
+- Excepciones: business angels (inversión total < 1.250.000 €), universidades y centros de investigación sin ánimo de lucro, inversores institucionales y entidades locales autónomas pequeñas NO crean vínculo de asociación aunque superen el 25 % (art. 3.2).
+- Participación pública: si organismos públicos controlan el 25 % o más del capital o de los derechos de voto, la empresa NO es PYME (art. 3.4).
+- Dos ejercicios consecutivos: se gana o se pierde la condición de PYME solo si se superan (o dejan de superarse) los umbrales durante dos ejercicios consecutivos (art. 4.2). Un cliente que superó los 250 empleados solo este año puede seguir siendo PYME: es duda, no rechazo.
+- Si el perfil no indica grupo o participaciones, ese dato es DESCONOCIDO: no asumas que es autónoma. Sin datos de grupo el resultado nunca puede ser "confirma" cuando se exige ser PYME.
+- Una etiqueta tamano_pyme guardada nunca basta por sí sola para dar por cumplido el tamaño: contrástala con empleados y facturación (puede estar desfasada) y recuerda que no incluye el grupo.
+- Si la convocatoria dice "pymes y small mid-caps" (Recomendación (UE) 2025/1099: <750 empleados y volumen <= 150 M€ o balance <= 129 M€), no cambia los umbrales de PYME; si no hay datos para esa categoría, es duda.

@@ -1,0 +1,20 @@
+{
+  "codigo_bdns": "990014",
+  "model": "hand-written (synthetic hard case)",
+  "complete": true,
+  "requirements": [
+    {
+      "key": "deudas_aeat_ss",
+      "kind": "deudas_aeat_ss",
+      "label": "Al corriente con AEAT y SS",
+      "quote": "se hallen al corriente de sus obligaciones tributarias y con la Seguridad Social",
+      "min_value": null,
+      "max_value": null,
+      "unit": null,
+      "needs_client_field": "al_corriente_aeat_ss"
+    }
+  ],
+  "legal_basis": "rgec",
+  "legal_basis_quote": "Las ayudas se conceden al amparo del Reglamento (UE) n.º 651/2014 de la Comisión, de exención por categorías.",
+  "exclusions": []
+}

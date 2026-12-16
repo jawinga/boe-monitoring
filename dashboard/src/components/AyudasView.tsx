@@ -73,7 +73,7 @@ function reminderDate(deadline: string | null): string {
 }
 
 const TIER_LABELS: Record<AidTier, string> = {
-  compatible: 'Compatible',
+  compatible: 'Encaje posible',
   por_verificar: 'Por verificar',
   descartada: 'Descartada',
 }
@@ -137,7 +137,7 @@ export function buildAidEmail(aid: AidMatchRow): string {
     `Plazo de solicitud: hasta el ${formatDate(aid.deadline)}${aid.deadlineVerify ? ' (fecha por confirmar)' : ''}`,
   ]
   if (aid.organo) lines.push(`Órgano convocante: ${aid.organo}`)
-  if (matched.length) lines.push('', 'Requisitos que parece cumplir:', ...matched.map((c) => `- ${c.label}`))
+  if (matched.length) lines.push('', 'Aspectos que, en una revisión preliminar, parecen encajar (sin confirmar):', ...matched.map((c) => `- ${c.label}`))
   if (pending.length) lines.push('', 'Pendiente de confirmar:', ...pending.map((c) => `- ${c.label}`))
   if (aid.urlBdns) lines.push('', `Ficha en BDNS: ${aid.urlBdns}`)
   if (aid.boeUrl) lines.push(`Extracto en el BOE: ${aid.boeUrl}`)
@@ -249,11 +249,12 @@ function AidCard({ aid, onChange }: { aid: AidMatchRow; onChange: (id: string, p
   const [assignee, setAssignee] = useState(aid.assignee ?? '')
   const [askingReason, setAskingReason] = useState(false)
   const days = daysLeft(aid.deadline)
-  const urgent = days !== null && days < 7
+  // Urgency styling only for verified deadlines: a computed date must not push a rushed call.
+  const urgent = days !== null && days < 7 && !aid.deadlineVerify
   const snoozed = aid.snoozedUntil && aid.snoozedUntil >= addDays(0)
   const canEmail = aid.tier === 'compatible'
   const emailDisabledReason =
-    aid.tier === 'por_verificar' ? 'Completa los datos pendientes' : 'Ayuda descartada: no encaja'
+    aid.tier === 'por_verificar' ? 'Faltan comprobaciones: revisa los datos pendientes antes de escribir al cliente' : 'Ayuda descartada: no encaja'
   const hasMax = Boolean(aid.maxPerBeneficiaryDisplay && aid.maxPerBeneficiaryQuote)
   const presupuesto = aid.presupuestoTotalDisplay ?? aid.amountDisplay
 
@@ -343,7 +344,7 @@ function AidCard({ aid, onChange }: { aid: AidMatchRow; onChange: (id: string, p
       <div className={`mb-4 rounded-md border-l-4 px-3 py-2 ${TIER_PANEL[aid.tier]}`}>
         <p className="font-mono text-xs uppercase tracking-wider">
           <span aria-hidden="true">{TIER_ICON[aid.tier]} </span>
-          Estado de encaje: {TIER_LABELS[aid.tier]}
+          Encaje: {TIER_LABELS[aid.tier]}
         </p>
         <p className="text-sm font-semibold leading-snug">{TIER_HEADLINES[aid.tier]}</p>
       </div>
@@ -352,10 +353,6 @@ function AidCard({ aid, onChange }: { aid: AidMatchRow; onChange: (id: string, p
       {aid.organo && <p className="mt-1 font-mono text-xs text-muted">{aid.organo}</p>}
 
       <dl className="my-4 space-y-2 text-sm">
-        <div>
-          <dt className="inline text-ink-2">Presupuesto total de la convocatoria: </dt>
-          <dd className="inline font-mono font-medium text-ink">{presupuesto}</dd>
-        </div>
         {hasMax ? (
           <div>
             <dt className="inline text-ink-2">Importe máximo por beneficiario: </dt>
@@ -382,6 +379,10 @@ function AidCard({ aid, onChange }: { aid: AidMatchRow; onChange: (id: string, p
             </span>
           </dd>
         </div>
+        <div className="text-xs text-muted">
+          <dt className="inline">Presupuesto total de la convocatoria (no es lo que recibiría el cliente): </dt>
+          <dd className="inline font-mono">{presupuesto}</dd>
+        </div>
       </dl>
 
       <Checklist aid={aid} />
@@ -393,6 +394,8 @@ function AidCard({ aid, onChange }: { aid: AidMatchRow; onChange: (id: string, p
           {aid.boeUrl && <LinkButton size="sm" variant="ghost" external href={aid.boeUrl}>BOE {aid.boeCve ?? ''}</LinkButton>}
         </div>
       )}
+
+      <p className="mt-3 text-xs text-muted">{DISCLAIMER}.</p>
 
       {askingReason && (
         <div role="group" aria-label="Motivo del descarte" className="mt-4 rounded-md border border-rule-strong bg-bg p-3">
@@ -483,13 +486,13 @@ export default function AyudasView({ initialClientId }: { initialClientId?: stri
     [items, showDiscarded],
   )
   const countOf = (t: AidTier) => items.filter((a) => a.tier === t).length
-  const urgentCount = shown.filter((a) => (daysLeft(a.deadline) ?? 99) < 7).length
+  const urgentCount = shown.filter((a) => (daysLeft(a.deadline) ?? 99) < 7 && !a.deadlineVerify).length
 
   return (
     <section aria-label="Ayudas y subvenciones">
       <div className="mb-5 flex flex-wrap items-center gap-3 rounded-lg border border-rule bg-surface p-3">
         <p className="text-sm text-ink-2">
-          <span className="font-semibold text-ink">{countOf('compatible')} compatibles</span> · {countOf('por_verificar')} por verificar
+          <span className="font-semibold text-ink">{countOf('compatible')} con encaje posible</span> · {countOf('por_verificar')} por verificar
         </p>
         {urgentCount > 0 && (
           <Badge tone="accent" mono>{urgentCount} con menos de 7 días</Badge>
@@ -534,8 +537,8 @@ export default function AyudasView({ initialClientId }: { initialClientId?: stri
           No se pudieron cargar las ayudas.
         </p>
       ) : shown.length === 0 ? (
-        <EmptyState title="Sin posibles ayudas abiertas" icon="€">
-          No hay posibles ayudas abiertas para tus clientes. Se actualizan cada día tras consultar la BDNS.
+        <EmptyState title="Sin posibles ayudas detectadas" icon="€">
+          No se han detectado posibles ayudas abiertas para tus clientes. Es una búsqueda automática sobre la BDNS y puede no incluir todas las convocatorias.
         </EmptyState>
       ) : (
         <div className="grid items-start gap-5 md:grid-cols-2">

@@ -22,7 +22,7 @@ def _conv(**kw) -> Convocatoria:
         presupuesto_total=Decimal("150000000"),
         fecha_fin_solicitud=date(2026, 12, 23),
         tipos_beneficiarios=["PYME Y PERSONAS FÍSICAS QUE DESARROLLAN ACTIVIDAD ECONÓMICA"],
-        sectores=[],
+        sectores=[{"codigo": "62", "descripcion": "Informática"}],
         regiones=["ES - ESPAÑA "],
     )
     base.update(kw)
@@ -444,3 +444,36 @@ def test_zero_employees_without_declared_size_is_unknown_not_zero():
     r = ExtractedRequirement(key="t", kind="tamano", label="l", quote="q" * 10, max_value=50, unit="empleados")
     chk = _requirement_check(r, client, date(2026, 12, 1), _creq())
     assert chk.status == "desconocido" and chk.needs_client_field == "num_employees"
+
+
+def test_empty_sector_list_is_desconocido_and_never_compatible():
+    [(_, m)] = _run(_conv(sectores=[]), _client())
+    sector = next(c for c in m.checks if c.key == "sector")
+    assert sector.status == "desconocido"
+    assert m.tier == "por_verificar"
+
+
+def test_percentage_cap_is_never_shown_as_amount():
+    from matching.models import CallRequirements
+
+    reqs = CallRequirements(
+        codigo_bdns="941239", complete=True, max_per_beneficiary_eur=50.0,
+        max_per_beneficiary_quote="hasta el 50% de los gastos subvencionables por beneficiario",
+    )
+    [(_, m)] = ayudas_filter(_conv(), [_client()], TODAY, requirements=reqs)
+    assert m.max_per_beneficiary_display is None
+    assert m.max_per_beneficiary_quote is None
+
+
+def test_empty_region_list_is_desconocido_and_never_compatible():
+    [(_, m)] = _run(_conv(regiones=[]), _client())
+    territorio = next(c for c in m.checks if c.key == "territorio")
+    assert territorio.status == "desconocido"
+    assert m.tier == "por_verificar"
+
+
+def test_empty_beneficiary_list_is_desconocido_and_never_compatible():
+    [(_, m)] = _run(_conv(tipos_beneficiarios=[]), _client())
+    beneficiario = next(c for c in m.checks if c.key == "beneficiario")
+    assert beneficiario.status == "desconocido"
+    assert m.tier == "por_verificar"

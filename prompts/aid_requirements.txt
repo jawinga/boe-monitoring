@@ -38,8 +38,11 @@ ESQUEMA DE SALIDA
   "intensity_pct": número (0-100) o null,
   "intensity_quote": "cita literal o null",
   "exclusions": ["cita literal de cada exclusión expresa"],
+  "legal_basis": "rgec | minimis_general | minimis_agricola | minimis_pesca | minimis_sieg | arbe | ayuda_nacional | null",
+  "legal_basis_quote": "cita literal donde el texto cita el reglamento o el régimen de ayudas, o null",
   "text_is_partial": true o false
 }
+Régimen jurídico ("legal_basis"): solo si el texto cita expresamente el reglamento. rgec = Reglamento (UE) 651/2014 (exención por categorías, artículos como 14, 17, 18, 25...); minimis_general = Reglamento (UE) 2023/2831; minimis_agricola = Reglamento (UE) 1408/2013; minimis_pesca = Reglamento (UE) 717/2014; minimis_sieg = Reglamento (UE) 2023/2832; arbe = Reglamento (UE) 2022/2472 (agrícola exento); ayuda_nacional = solo normativa nacional sin reglamento europeo citado. Si el texto no lo dice, null: no lo deduzcas del título ni del órgano.
 Usa kind "otro" solo para requisitos claros de elegibilidad que no encajan en ninguna familia (por ejemplo, tener sede o establecimiento en un lugar concreto sí es territorio y NO se extrae; exigir un certificado o una acreditación concreta sí es "otro").
 
 EJEMPLOS
