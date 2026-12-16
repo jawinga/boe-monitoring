@@ -209,14 +209,16 @@ function MatchCard({
       aria-current={focused ? 'true' : undefined}
       className={`h-full cursor-pointer transition-shadow hover:shadow-soft ${focused ? 'outline-2 outline-offset-2 outline-ink' : ''}`}
       kicker={
-        <span className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
-          <Checkbox
-            label={<span className="sr-only">{`Seleccionar ${match.clientName}`}</span>}
+        <label className="inline-flex cursor-pointer items-center gap-2 max-sm:min-h-11" onClick={(e) => e.stopPropagation()}>
+          <input
+            type="checkbox"
             checked={selected}
             onChange={onToggleSelected}
+            aria-label={`Seleccionar ${match.clientName}`}
+            className="h-4 w-4 cursor-pointer accent-[var(--ds-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
           />
           <span>{match.clientCIF}</span>
-        </span>
+        </label>
       }
       title={<span className="line-clamp-2" title={match.clientName}>{match.clientName}</span>}
       headerAside={<PriorityBadge priority={match.priority} />}

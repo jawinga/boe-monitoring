@@ -85,7 +85,7 @@ function AyudasProgress({ done }: { done: number }) {
   const complete = done >= 5
   return (
     <div
-      className="flex items-center gap-2"
+      className="flex flex-wrap items-center gap-2"
       title="Datos para comprobar requisitos de ayudas: facturación, constitución, tamaño, de minimis, AEAT/SS"
     >
       <span className="flex gap-0.5" aria-hidden="true">
@@ -163,14 +163,10 @@ function ClientCard({
       kicker={client.cif}
       title={<span className="line-clamp-2" title={client.name}>{client.name}</span>}
       headerAside={client.entityType ? <Badge mono>{entityLabel(client.entityType)}</Badge> : undefined}
-      className="h-full"
-      footer={
-        <Button variant="secondary" block onClick={onEdit} aria-label={`Modificar ${client.name}`}>
-          Modificar
-        </Button>
-      }
+      flush
+      className="flex h-full flex-col"
     >
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-1 flex-col gap-4 px-5 pb-5 pt-4 max-[480px]:px-4 max-[480px]:pb-4">
         <div className="flex flex-wrap items-center gap-2">
           <WorkloadBadge workload={workload} />
           {aidCount ? (
@@ -222,6 +218,10 @@ function ClientCard({
             <span className="text-sm text-muted">Sin CNAE</span>
           )}
         </div>
+
+        <Button variant="secondary" block onClick={onEdit} aria-label={`Modificar ${client.name}`} className="mt-auto">
+          Modificar
+        </Button>
       </div>
     </Card>
   )
