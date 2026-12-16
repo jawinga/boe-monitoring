@@ -5,11 +5,11 @@ import { useRouter } from 'next/navigation'
 import { createSupabaseBrowserClient } from '@/lib/supabase/client'
 
 const LINKS = [
-  { label: 'Resumen', href: '/d' },
+  { label: 'Resumen', href: '/' },
   { label: 'La Mesa', href: '/g' },
-  { label: 'Acciones', href: '/d/matches' },
-  { label: 'Normativa', href: '/d/regulatory' },
-  { label: 'Clientes', href: '/d/clients' },
+  { label: 'Acciones', href: '/matches' },
+  { label: 'Normativa', href: '/regulatory' },
+  { label: 'Clientes', href: '/clients' },
 ]
 
 function initials(fullName: string | null, email: string) {
@@ -17,7 +17,7 @@ function initials(fullName: string | null, email: string) {
   return ((parts[0]?.[0] ?? '?') + (parts[1]?.[0] ?? '')).toUpperCase()
 }
 
-/** Shared navigation + user chip for La Mesa; mirrors the Midnight Ops sidebar entries. */
+/** Shared navigation + user chip for La Mesa. */
 export default function MesaNav({ user }: { user: { email: string; fullName: string | null; role: 'admin' | 'member' } }) {
   const router = useRouter()
   async function signOut() {

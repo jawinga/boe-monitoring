@@ -1191,6 +1191,15 @@ function RegulatoryMatchesPage({
 function MatchesPageInner() {
   const [view, setView] = useState<MatchesView>('normativa')
   const [clientId, setClientId] = useState<string | null>(null)
+  // The Ayudas view renders its own Navbar, so it needs the real user (name, role, initials)
+  const [navUser, setNavUser] = useState<CurrentUser | null>(null)
+
+  useEffect(() => {
+    fetch('/api/me')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => setNavUser(data as CurrentUser | null))
+      .catch(() => setNavUser(null))
+  }, [])
 
   // ?view=ayudas&client=<uuid> deep-links from the clients page badge.
   useEffect(() => {
@@ -1207,7 +1216,7 @@ function MatchesPageInner() {
   if (view === 'ayudas') {
     return (
       <main id="main-content" className="min-h-screen bg-bg text-ink">
-        <Navbar user={{ email: '', fullName: null, role: 'member' as const }} />
+        <Navbar user={navUser ?? { email: '', fullName: null, role: 'member' as const }} />
         <div className="mx-auto max-w-[1180px] px-4 py-8 sm:px-6 sm:py-12">
           <PageHeader kicker="BDNS · Subvenciones por cliente" title="Ayudas" />
           <MatchesViewTabs view={view} onChange={changeView} />

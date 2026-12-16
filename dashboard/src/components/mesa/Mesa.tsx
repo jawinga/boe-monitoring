@@ -546,7 +546,7 @@ function Finished(p: { total: number; approved: number; dismissed: number; canUn
           : `${[p.approved > 0 && plural(p.approved, 'aprobado', 'aprobados'), p.dismissed > 0 && plural(p.dismissed, 'descartado', 'descartados')].filter(Boolean).join(', ')}. Próximo BOE ${nextBoeLabel()}.`}
       </p>
       <p className="mesa-finished-sub">
-        <Link href="/d/matches" className="mesa-link">Ver la cola completa de acciones →</Link>
+        <Link href="/matches" className="mesa-link">Ver la cola completa de acciones →</Link>
       </p>
       {p.canUndo && (
         <button type="button" className="mesa-link" onClick={p.onUndo}>

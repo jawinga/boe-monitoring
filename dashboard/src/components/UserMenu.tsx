@@ -20,7 +20,7 @@ function getInitials(fullName: string | null, email: string): string {
     }
     return fullName.slice(0, 2).toUpperCase()
   }
-  return email.slice(0, 2).toUpperCase()
+  return email ? email.slice(0, 2).toUpperCase() : '··'
 }
 
 export default function UserMenu({ email, fullName, role, compact = false }: UserMenuProps) {
@@ -34,7 +34,7 @@ export default function UserMenu({ email, fullName, role, compact = false }: Use
   }
 
   const initials = getInitials(fullName, email)
-  const displayName = fullName ?? email.split('@')[0]
+  const displayName = fullName ?? (email ? email.split('@')[0] : 'Cuenta')
   const roleLabel = role === 'admin' ? 'Admin' : 'Miembro'
 
   if (compact) {

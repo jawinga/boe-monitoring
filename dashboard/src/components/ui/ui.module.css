@@ -232,8 +232,8 @@ select.control { appearance: none; padding-right: var(--ds-space-6); cursor: poi
 .statValue { font-family: var(--ds-font-serif); font-size: var(--ds-text-3xl); font-weight: 400; line-height: 1; font-variant-numeric: tabular-nums; color: var(--ds-ink); }
 .stat.t-accent .statValue { color: var(--ds-accent); }
 .stat.t-success .statValue { color: var(--ds-success); }
-.statLabel { font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
-.statHint { font-family: var(--ds-font-mono); font-size: var(--ds-text-xs); color: var(--ds-muted); }
+.statLabel { white-space: nowrap; font-size: var(--ds-text-sm); color: var(--ds-ink-2); }
+.statHint { white-space: nowrap; font-family: var(--ds-font-mono); font-size: var(--ds-text-xs); color: var(--ds-muted); }
 
 /* ---- ChecklistRow ------------------------------------------------------- */
 .row { display: flex; align-items: flex-start; gap: var(--ds-space-3); padding: var(--ds-space-3) 0; border-bottom: 1px solid var(--ds-rule); }
