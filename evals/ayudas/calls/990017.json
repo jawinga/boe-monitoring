@@ -1,0 +1,54 @@
+{
+  "id": 9990017,
+  "sintetico": true,
+  "organo": {
+    "nivel1": "COMUNIDAD AUTÓNOMA",
+    "nivel2": "COMUNIDAD DE MADRID"
+  },
+  "codigoBDNS": "990017",
+  "fechaRecepcion": "2026-12-01",
+  "tipoConvocatoria": "Concurrencia competitiva - canónica",
+  "presupuestoTotal": 1000000,
+  "mrr": false,
+  "descripcion": "Ayudas de minimis para pymes comerciales y de servicios",
+  "tiposBeneficiarios": [
+    {
+      "descripcion": "PYME Y PERSONAS FÍSICAS QUE DESARROLLAN ACTIVIDAD ECONÓMICA"
+    }
+  ],
+  "sectores": [
+    {
+      "descripcion": "Comercio al por mayor",
+      "codigo": "46"
+    },
+    {
+      "descripcion": "Informática",
+      "codigo": "62"
+    },
+    {
+      "descripcion": "Asesoría",
+      "codigo": "69"
+    }
+  ],
+  "regiones": [
+    {
+      "descripcion": "ES - ESPAÑA "
+    }
+  ],
+  "descripcionFinalidad": "Fomento de la actividad empresarial",
+  "sePublicaDiarioOficial": true,
+  "abierto": false,
+  "fechaInicioSolicitud": "2026-11-15",
+  "fechaFinSolicitud": "2027-02-15",
+  "anuncios": [
+    {
+      "numAnuncio": 2890017,
+      "titulo": "Extracto: Ayudas de minimis para pymes comerciales y de servicios",
+      "texto": "<p>Primero. Beneficiarios.</p><p>Podrán ser beneficiarias las pymes que se hallen al corriente de sus obligaciones tributarias y con la Seguridad Social.</p><p>Segundo. Régimen.</p><p>Las ayudas se conceden al amparo del Reglamento (UE) 2023/2831 de la Comisión, relativo a las ayudas de minimis.</p>",
+      "url": "http://www.boe.es/diario_boe/verifica.php?acc=BOE-B-2026-19017",
+      "cve": "BOE-B-2026-19017",
+      "desDiarioOficial": "BOE. BOLETÍN OFICIAL DEL ESTADO",
+      "datPublicacion": "2026-12-01"
+    }
+  ]
+}

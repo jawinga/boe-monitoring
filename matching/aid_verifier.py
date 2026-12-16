@@ -102,7 +102,7 @@ def _serialize_call(conv: Convocatoria, match: AidMatch, max_text_chars: int) ->
         f"Órgano: {_na(organo)}",
         f"Tipo de convocatoria: {_na(conv.tipo_convocatoria)}",
         f"Tipos de beneficiarios (BDNS): {_na('; '.join(conv.tipos_beneficiarios))}",
-        f"Sectores (BDNS): {sectors or 'sin restricción sectorial'}",
+        f"Sectores (BDNS): {sectors or 'la convocatoria no lista sectores (no implica que no haya restricciones: revisa el texto)'}",
         f"Regiones (BDNS): {_na('; '.join(conv.regiones))}",
         f"Fondos: {_na('; '.join(conv.fondos))}",
         f"Inicio de solicitudes: {conv.fecha_inicio_solicitud.isoformat() if conv.fecha_inicio_solicitud else 'no consta'}",
@@ -140,6 +140,13 @@ def _serialize_requirements(requirements: CallRequirements | None, max_text_char
         lines.extend(f"- «{truncate_head_tail(q, 500)}»" for q in requirements.exclusions)
     else:
         lines.append("Exclusiones citadas en el texto: ninguna extraída")
+    if requirements.legal_basis:
+        lines.append(
+            f"Régimen jurídico declarado: {requirements.legal_basis} "
+            f"(cita: «{requirements.legal_basis_quote or 'sin cita'}»)"
+        )
+    else:
+        lines.append("Régimen jurídico: NO CONSTA en el texto (RGEC, minimis u otro)")
     if requirements.max_per_beneficiary_eur is not None:
         lines.append(
             f"Máximo por beneficiario extraído: {requirements.max_per_beneficiary_eur:g} € "

@@ -69,6 +69,13 @@ _KNOWN_CLIENT_FIELDS = {
 }
 
 
+# Legal regime of the aid. The crisis test, sector exclusions and de minimis ceilings depend on it.
+LEGAL_BASES = {
+    "rgec", "minimis_general", "minimis_agricola", "minimis_pesca", "minimis_sieg",
+    "arbe", "ayuda_nacional", "desconocido",
+}
+
+
 # ── LLM output schema ───────────────────────────────────────────
 
 class _LLMOutput(BaseModel):
@@ -81,6 +88,8 @@ class _LLMOutput(BaseModel):
     intensity_pct: float | None = None
     intensity_quote: str | None = None
     exclusions: list[str] = Field(default_factory=list)
+    legal_basis: str | None = None
+    legal_basis_quote: str | None = None
     text_is_partial: bool = False
 
 
@@ -116,6 +125,17 @@ def _is_budget_or_project_cap(quote: str) -> bool:
     if "por beneficiario" in q or "por entidad" in q or "por empresa" in q or "por solicitante" in q:
         return False
     return any(w in q for w in _BUDGET_WORDS)
+
+
+def is_percentage_cap(quote: str | None) -> bool:
+    """True when a 'cap' quote is a percentage of eligible costs (intensity), not an amount in euros.
+    Such a quote must never be rendered as an amount per beneficiary."""
+    if not quote:
+        return False
+    q = normalize_text(quote)
+    has_pct = "%" in quote or "por ciento" in q or "porcentaje" in q
+    has_eur = "€" in quote or "euro" in q or "eur " in q + " "
+    return has_pct and not has_eur
 
 
 def verify_quote(quote: str | None, source_text: str, min_chars: int = MIN_QUOTE_CHARS) -> bool:
@@ -278,6 +298,8 @@ class _Run:
     pct: float | None = None
     pct_quote: str | None = None
     exclusions: list[str] = field(default_factory=list)
+    legal_basis: str | None = None
+    legal_basis_quote: str | None = None
     partial: bool = False
     model: str | None = None
     drops: dict[str, int] = field(default_factory=dict)
@@ -332,6 +354,7 @@ def _check_run(raw: dict, source: str, model: str | None) -> _Run:
         if (
             v is not None and v > 0 and verify_quote(q, source) and value_in_quote(v, q)
             and not _is_budget_or_project_cap(q)  # type: ignore[arg-type]
+            and not is_percentage_cap(q)
         ):
             run.max_eur, run.max_quote = v, q.strip()  # type: ignore[union-attr]
         else:
@@ -342,6 +365,12 @@ def _check_run(raw: dict, source: str, model: str | None) -> _Run:
             run.pct, run.pct_quote = v, q.strip()  # type: ignore[union-attr]
         else:
             run.drop("intensity")
+    if out.legal_basis or out.legal_basis_quote:
+        basis = normalize_text(out.legal_basis or "").replace(" ", "_")
+        if basis in LEGAL_BASES and basis != "desconocido" and verify_quote(out.legal_basis_quote, source):
+            run.legal_basis, run.legal_basis_quote = basis, out.legal_basis_quote.strip()  # type: ignore[union-attr]
+        else:
+            run.drop("legal_basis")
     for quote in out.exclusions:
         if verify_quote(quote, source):
             run.exclusions.append(quote.strip())
@@ -406,6 +435,10 @@ def merge_consensus(a: _Run, b: _Run) -> _Run:
         out.pct, out.pct_quote = a.pct, a.pct_quote
     elif a.pct is not None or b.pct is not None:
         out.drop("consensus_intensity")
+    if a.legal_basis and a.legal_basis == b.legal_basis:
+        out.legal_basis, out.legal_basis_quote = a.legal_basis, a.legal_basis_quote
+    elif a.legal_basis or b.legal_basis:
+        out.drop("consensus_legal_basis")
     for ex in a.exclusions:
         if any(quotes_overlap(ex, other) for other in b.exclusions):
             out.exclusions.append(ex)
@@ -477,6 +510,8 @@ def extract_requirements(
         intensity_pct=final.pct,
         intensity_quote=final.pct_quote,
         exclusions=final.exclusions,
+        legal_basis=final.legal_basis,
+        legal_basis_quote=final.legal_basis_quote,
         source_hash=source_hash,
         model=final.model,
         complete=complete,

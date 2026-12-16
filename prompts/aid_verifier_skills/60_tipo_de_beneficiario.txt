@@ -1,5 +1,5 @@
 HABILIDAD: autónomo, sociedad y entidades sin ánimo de lucro.
-- "Personas físicas que desarrollan actividad económica" incluye autónomos; no incluye a una sociedad. "Pyme" incluye a autónomos solo si la convocatoria lo dice o la definición lo permite.
+- "Personas físicas que desarrollan actividad económica" incluye autónomos; no incluye a una sociedad. La definición europea de PYME incluye a cualquier entidad que ejerza una actividad económica, sea cual sea su forma jurídica: un autónomo puede ser PYME. Que una convocatoria concreta lo incluya depende de sus bases: ante la duda, es duda, no rechazo.
 - Las entidades sin ánimo de lucro (asociaciones, fundaciones) solo encajan si la convocatoria las nombra; una convocatoria dirigida a empresas no es para ellas, y a la inversa las ayudas al tercer sector no son para una SL.
 - Comunidades de bienes, sociedades civiles y cooperativas tienen reglas propias (p. ej. exigir NIF y reparto de compromisos entre los comuneros). Si el perfil indica una de ellas y el texto no las menciona, es una duda.
 - No confundas tipo de entidad con tamaño: un autónomo puede tener empleados y una SL puede ser micro.

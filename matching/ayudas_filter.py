@@ -32,6 +32,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from db.models import Client
+from ingestion.aid_requirements import is_percentage_cap
 from ingestion.models import Convocatoria
 from matching.coarse_filter import (
     _NACIONAL,
@@ -148,7 +149,9 @@ def _beneficiary(conv: Convocatoria, client: Client) -> RequirementCheck:
 def _sector(conv: Convocatoria, client: Client) -> RequirementCheck:
     codes = [str(s.get("codigo", "")).strip() for s in conv.sectores if s.get("codigo")]
     if not codes:
-        return _chk("sector", "sector", "Sector: sin restricción sectorial", "cumple")
+        # An empty BDNS sector list is missing data, not "no restriction": exclusions often hide in the text.
+        return _chk("sector", "sector", "Sector: la convocatoria no lista sectores; verificar en las bases",
+                    "desconocido")
     if not client.cnae_codes:
         return _chk("sector", "sector", "Cliente sin CNAE: verificar sector", "desconocido",
                     needs="cnae_codes")
@@ -381,6 +384,7 @@ def ayudas_filter(
         requirements is not None
         and requirements.max_per_beneficiary_eur is not None
         and requirements.max_per_beneficiary_quote
+        and not is_percentage_cap(requirements.max_per_beneficiary_quote)
     ):
         max_display = _fmt_eur(requirements.max_per_beneficiary_eur)
         max_quote = requirements.max_per_beneficiary_quote
@@ -409,7 +413,9 @@ def ayudas_filter(
         score = 0.0
         sector, territory, benef = base
         if sector.status == "cumple":
-            score += 0.4 if conv.sectores else 0.1
+            score += 0.4
+        elif not conv.sectores:
+            score += 0.1  # ranking only: the sector check itself stays "desconocido"
         if territory.status == "cumple":
             score += 0.1 if "nacional" in territory.label else 0.3
         if benef.status == "cumple" and conv.tipos_beneficiarios:
