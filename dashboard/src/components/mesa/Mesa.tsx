@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { createPortal } from 'react-dom'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { RegulatoryItem } from '@/lib/mock-data'
 import type { ClientProfile } from '@/lib/queries'
@@ -70,7 +71,7 @@ export default function Mesa(props: Props) {
   const [editing, setEditing] = useState(false)
   const [stamp, setStamp] = useState<Outcome | null>(null)
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
-  const askRef = useRef<HTMLTextAreaElement>(null)
+  const [askOpen, setAskOpen] = useState(false)
 
   const remaining = order.filter((id) => !outcomes[id])
   const current = remaining[0] ? byId.get(remaining[0]) ?? null : null
@@ -183,6 +184,8 @@ export default function Mesa(props: Props) {
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.metaKey || e.ctrlKey || e.altKey) return
+      // The Ask panel owns the keyboard while it is open.
+      if (askOpen) return
       if (isTyping(e.target)) {
         if (e.key === 'Escape') {
           setEditing(false)
@@ -198,11 +201,11 @@ export default function Mesa(props: Props) {
       else if (k === 'e') { e.preventDefault(); setEditing((v) => !v) }
       else if (k === 'l' || k === 'arrowright') { e.preventDefault(); later() }
       else if (k === 'z' || k === 'u') { e.preventDefault(); void undo() }
-      else if (k === '/') { e.preventDefault(); askRef.current?.focus() }
+      else if (k === '/') { e.preventDefault(); setAskOpen(true) }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [decide, later, undo])
+  }, [decide, later, undo, askOpen])
 
   return (
     <>
@@ -303,7 +306,8 @@ export default function Mesa(props: Props) {
 
         <aside className="mesa-side">
           <Ask
-            inputRef={askRef}
+            open={askOpen}
+            onOpenChange={setAskOpen}
             clients={props.clients}
             regulations={props.regulations}
             deliverables={deliverables}
@@ -556,9 +560,11 @@ function Finished(p: { total: number; approved: number; dismissed: number; canUn
 // ---------------------------------------------------------------------------
 
 const SUGGESTIONS = ['facturación electrónica', 'hostelería', 'nóminas', 'Cataluña', 'transporte']
+const MAX_HITS = 12
 
 function Ask(p: {
-  inputRef: React.RefObject<HTMLTextAreaElement>
+  open: boolean
+  onOpenChange: (open: boolean) => void
   clients: ClientProfile[]
   regulations: RegulatoryItem[]
   deliverables: Deliverable[]
@@ -566,6 +572,15 @@ function Ask(p: {
   onOpen: (cif: string) => void
 }) {
   const [q, setQ] = useState('')
+  const launcherRef = useRef<HTMLButtonElement>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const wasOpen = useRef(false)
+  // Portal target: the themed .mesa root, so the panel escapes the sidebar's stacking context but keeps the CSS variables.
+  const [host, setHost] = useState<HTMLElement | null>(null)
+  useEffect(() => { setHost(launcherRef.current?.closest<HTMLElement>('.mesa') ?? document.body) }, [])
+  const { open, onOpenChange } = p
+
   const openKey = [...p.openIds].join(',')
   const answer = useMemo(
     () => askPortfolio(q, p.clients, p.regulations, p.deliverables, p.openIds),
@@ -574,66 +589,185 @@ function Ask(p: {
   )
   const asked = answer.terms.length > 0
 
+  // Focus the input on open, give focus back to the launcher on close, and
+  // stop the page behind from scrolling while the panel is up.
+  useEffect(() => {
+    if (open) {
+      wasOpen.current = true
+      const prev = document.body.style.overflow
+      document.body.style.overflow = 'hidden'
+      const el = inputRef.current
+      if (el) {
+        el.focus()
+        el.setSelectionRange(el.value.length, el.value.length)
+      }
+      return () => { document.body.style.overflow = prev }
+    }
+    if (wasOpen.current) {
+      wasOpen.current = false
+      launcherRef.current?.focus()
+    }
+  }, [open])
+
+  function onDialogKey(e: React.KeyboardEvent) {
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      e.stopPropagation()
+      onOpenChange(false)
+      return
+    }
+    if (e.key !== 'Tab') return
+    // Keep Tab inside the panel.
+    const nodes = dialogRef.current?.querySelectorAll<HTMLElement>('button, [href], textarea, [tabindex]:not([tabindex="-1"])')
+    if (!nodes || nodes.length === 0) return
+    const first = nodes[0]
+    const last = nodes[nodes.length - 1]
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
+  }
+
+  const shown = answer.hits.slice(0, MAX_HITS)
+
   return (
-    <section className="mesa-panel" aria-labelledby="ask-title">
-      <h2 id="ask-title" className="mesa-panel-title">Pregunta a tu cartera</h2>
-      <form role="search" onSubmit={(e) => e.preventDefault()}>
-        <label htmlFor="mesa-ask" className="sr-only">
-          ¿A quién afecta…?
-        </label>
-        <div className="mesa-ask">
-          <span aria-hidden className="mesa-ask-prefix">¿A quién afecta</span>
-          <textarea
-            id="mesa-ask"
-            ref={p.inputRef}
-            rows={1}
-            value={q}
-            onChange={(e) => {
-              setQ(e.target.value)
-              e.currentTarget.style.height = 'auto'
-              e.currentTarget.style.height = `${e.currentTarget.scrollHeight}px`
-            }}
-            onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault() }}
-            placeholder="la facturación electrónica?"
-            autoComplete="off"
-          />
+    <>
+      {/* Compact launcher: looks like an input, behaves like a door to the big one. */}
+      <section className="mesa-panel" aria-labelledby="ask-title">
+        <h2 id="ask-title" className="mesa-panel-title">Pregunta a tu cartera</h2>
+        <button
+          ref={launcherRef}
+          type="button"
+          className="mesa-ask-launch"
+          onClick={() => onOpenChange(true)}
+          aria-haspopup="dialog"
+        >
+          <span className="mesa-ask-prefix" aria-hidden>¿A quién afecta</span>
+          <span className={q.trim() ? 'mesa-ask-launch-q' : 'mesa-ask-launch-ph'}>
+            {q.trim() || 'la facturación electrónica?'}
+          </span>
           <kbd aria-hidden>/</kbd>
-        </div>
-      </form>
-      {!asked ? (
+        </button>
         <div className="mesa-suggest">
-          {SUGGESTIONS.map((s) => (
-            <button key={s} type="button" className="mesa-chip mesa-chip-btn" onClick={() => setQ(s)}>
+          {SUGGESTIONS.slice(0, 4).map((s) => (
+            <button
+              key={s}
+              type="button"
+              className="mesa-chip mesa-chip-btn"
+              onClick={() => { setQ(s); onOpenChange(true) }}
+            >
               {s}
             </button>
           ))}
         </div>
-      ) : answer.hits.length === 0 ? (
-        <p className="mesa-ask-empty">Ningún cliente coincide con «{q.trim()}».</p>
-      ) : (
-        <div className="mesa-ask-results" aria-live="polite">
-          <p className="mesa-ask-count">{plural(answer.hits.length, 'cliente', 'clientes')}</p>
-          <ul>
-            {answer.hits.slice(0, 8).map((h) => (
-              <li key={h.clientCIF}>
-                <div className="mesa-ask-row">
-                  <span className="mesa-ask-name">{h.clientName}</span>
-                  {h.open > 0 ? (
-                    <button type="button" className="mesa-link" onClick={() => p.onOpen(h.clientCIF)}>
-                      {plural(h.open, 'correo', 'correos')} →
-                    </button>
-                  ) : (
-                    <span className="mesa-muted">sin pendientes</span>
+      </section>
+
+      {open && host && createPortal(
+        <div
+          className="mesa-ask-overlay"
+          onMouseDown={(e) => { if (e.target === e.currentTarget) onOpenChange(false) }}
+        >
+          <div
+            ref={dialogRef}
+            className="mesa-ask-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="ask-dialog-title"
+            onKeyDown={onDialogKey}
+          >
+            <div className="mesa-ask-head">
+              <h2 id="ask-dialog-title" className="mesa-ask-dialog-title">Pregunta a tu cartera</h2>
+              <button type="button" className="mesa-ask-close" onClick={() => onOpenChange(false)} aria-label="Cerrar">
+                <kbd aria-hidden className="mesa-ask-esc">Esc</kbd>
+                <span aria-hidden className="mesa-ask-close-txt">Cerrar</span>
+              </button>
+            </div>
+
+            <form role="search" onSubmit={(e) => e.preventDefault()}>
+              <label htmlFor="mesa-ask" className="sr-only">¿A quién afecta…?</label>
+              <div className="mesa-ask mesa-ask-big">
+                <span aria-hidden className="mesa-ask-prefix">¿A quién afecta</span>
+                <textarea
+                  id="mesa-ask"
+                  ref={inputRef}
+                  rows={1}
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault() }}
+                  placeholder="la facturación electrónica?"
+                  autoComplete="off"
+                />
+                {q && (
+                  <button
+                    type="button"
+                    className="mesa-ask-clear"
+                    aria-label="Borrar pregunta"
+                    onClick={() => { setQ(''); inputRef.current?.focus() }}
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+            </form>
+
+            <div className="mesa-ask-body" aria-live="polite">
+              {!asked ? (
+                <>
+                  <p className="mesa-ask-hint">
+                    Escribe una norma, un sector, un convenio, una provincia o el nombre de un cliente. El resultado aparece mientras escribes.
+                  </p>
+                  <p className="mesa-ask-count">Prueba con</p>
+                  <div className="mesa-suggest">
+                    {SUGGESTIONS.map((s) => (
+                      <button key={s} type="button" className="mesa-chip mesa-chip-btn" onClick={() => { setQ(s); inputRef.current?.focus() }}>
+                        {s}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              ) : shown.length === 0 ? (
+                <p className="mesa-ask-empty">Ningún cliente coincide con «{q.trim()}». Prueba con una palabra más corta o un sector.</p>
+              ) : (
+                <>
+                  <p className="mesa-ask-count">
+                    {plural(answer.hits.length, 'cliente', 'clientes')}
+                    {answer.hits.length > shown.length && ` · mostrando los ${shown.length} primeros`}
+                  </p>
+                  {answer.regulations.length > 0 && (
+                    <p className="mesa-ask-regs">
+                      Normas relacionadas: {answer.regulations.slice(0, 3).map((r) => r.title).join(' · ')}
+                      {answer.regulations.length > 3 && ` y ${answer.regulations.length - 3} más`}
+                    </p>
                   )}
-                </div>
-                <p className="mesa-ask-why">{h.why.join(' · ')}</p>
-              </li>
-            ))}
-          </ul>
-        </div>
+                  <ul className="mesa-ask-list">
+                    {shown.map((h) => (
+                      <li key={h.clientCIF}>
+                        <div className="mesa-ask-row">
+                          <span className="mesa-ask-name">{h.clientName}</span>
+                          {h.open > 0 ? (
+                            <button
+                              type="button"
+                              className="mesa-link"
+                              onClick={() => { p.onOpen(h.clientCIF); onOpenChange(false) }}
+                            >
+                              {plural(h.open, 'correo', 'correos')} →
+                            </button>
+                          ) : (
+                            <span className="mesa-muted">sin pendientes</span>
+                          )}
+                        </div>
+                        <p className="mesa-ask-why">{h.why.join(' · ')}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </div>
+
+            <p className="mesa-ask-foot">Busca palabras en los perfiles y en las normas asignadas. No usa IA.</p>
+          </div>
+        </div>,
+        host,
       )}
-      <p className="mesa-fineprint">Busca palabras en los perfiles y en las normas asignadas. No usa IA.</p>
-    </section>
+    </>
   )
 }
 
