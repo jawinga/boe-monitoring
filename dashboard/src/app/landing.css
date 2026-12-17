@@ -91,11 +91,47 @@
 .lp-problem { padding-top: 96px; }
 .lp-problem .lp-h2 { max-width: 26ch; }
 
-.lp-steps { list-style: none; margin: 40px 0 0; padding: 0; max-width: 62ch; border-top: 1px solid var(--ds-rule); }
+.lp-steps { list-style: none; margin: 40px 0 0; padding: 0; max-width: 62ch; border-top: 1px solid var(--ds-rule); position: relative; color: var(--ds-ink-2); }
 .lp-step { border-bottom: 1px solid var(--ds-rule); }
-.lp-step-card { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 16px; padding: 28px 0; align-items: baseline; }
-.lp-step-n { margin: 0; font: 400 var(--ds-text-lg)/1 var(--ds-font-mono); color: var(--ds-muted); }
+.lp-step-card { display: grid; grid-template-columns: 40px minmax(0, 1fr) 56px; gap: 16px; padding: 28px 0; align-items: center; position: relative; }
+.lp-step-n { margin: 0; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--ds-surface); border: 1px solid var(--ds-ink-2); color: var(--ds-ink); font: 400 var(--ds-text-sm)/1 var(--ds-font-mono); position: relative; z-index: 1; }
 .lp-step-lead { margin: 8px 0 0; color: var(--ds-ink-2); }
+.lp-step-shape { width: 56px; height: 56px; color: var(--ds-ink-2); }
+.lp-shape { display: block; overflow: hidden; }
+/* thread: a thin line through the number circles */
+.lp-steps::before, .lp-steps::after { content: ''; position: absolute; left: 15.5px; top: 44px; bottom: 44px; width: 1px; }
+.lp-steps::before { background: var(--ds-rule); }
+.lp-steps::after { background: var(--ds-ink-2); transform-origin: top; transform: scaleY(1); }
+@media (max-width: 480px) {
+  .lp-step-card { grid-template-columns: 36px minmax(0, 1fr) 44px; gap: 12px; }
+  .lp-step-shape, .lp-shape { width: 44px; height: 44px; }
+  .lp-steps::before, .lp-steps::after { left: 15.5px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lp-steps[data-flow='hidden']::after { transform: scaleY(0); }
+  .lp-steps[data-flow='shown']::after { transform: scaleY(1); transition: transform 1800ms ease-in-out 300ms; }
+  .lp-steps[data-flow] .lp-step-n, .lp-steps[data-flow] .lp-step-shape, .lp-steps[data-flow] .lp-step-card > div:nth-child(2) { opacity: 0; transform: translateY(6px); }
+  .lp-steps[data-flow='shown'] .lp-step-n { opacity: 1; transform: none; transition: opacity 600ms ease-out calc(var(--i) * 600ms), transform 600ms ease-out calc(var(--i) * 600ms); }
+  .lp-steps[data-flow='shown'] .lp-step-card > div:nth-child(2) { opacity: 1; transform: none; transition: opacity 600ms ease-out calc(var(--i) * 600ms + 150ms), transform 600ms ease-out calc(var(--i) * 600ms + 150ms); }
+  .lp-steps[data-flow='shown'] .lp-step-shape { opacity: 1; transform: none; transition: opacity 600ms ease-out calc(var(--i) * 600ms + 300ms), transform 600ms ease-out calc(var(--i) * 600ms + 300ms); }
+
+  /* one slow loop per shape, started once the section is in view */
+  .lp-steps[data-flow='shown'] .lp-sun-rise { animation: lp-sun 9s ease-in-out 1.2s infinite alternate; }
+  .lp-steps[data-flow='shown'] .lp-circle-a { animation: lp-circ-a 8s ease-in-out 1.8s infinite alternate; }
+  .lp-steps[data-flow='shown'] .lp-circle-b { animation: lp-circ-b 8s ease-in-out 1.8s infinite alternate; }
+  .lp-steps[data-flow='shown'] .lp-stamp-drop { animation: lp-stamp 10s ease-in-out 2.4s infinite; }
+  .lp-steps[data-flow='shown'] .lp-stamp-check { stroke-dasharray: 24; animation: lp-check 10s ease-in-out 2.4s infinite; }
+}
+@keyframes lp-sun { from { transform: translateY(7px); } to { transform: translateY(0); } }
+@keyframes lp-circ-a { from { transform: translateX(-5px); } to { transform: translateX(1px); } }
+@keyframes lp-circ-b { from { transform: translateX(5px); } to { transform: translateX(-1px); } }
+@keyframes lp-stamp {
+  0% { transform: translateY(-9px); opacity: 0; }
+  14% { transform: translateY(0); opacity: 1; }
+  88% { transform: translateY(0); opacity: 1; }
+  100% { transform: translateY(0); opacity: 0; }
+}
+@keyframes lp-check { 0%, 12% { stroke-dashoffset: 24; } 26%, 100% { stroke-dashoffset: 0; } }
 [data-reveal='hidden'] { opacity: 0; transform: translateY(6px); }
 [data-reveal='shown'] { opacity: 1; transform: none; transition: opacity 600ms ease-out var(--lp-reveal-delay, 0ms), transform 600ms ease-out var(--lp-reveal-delay, 0ms); }
 
