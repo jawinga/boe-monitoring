@@ -1,4 +1,4 @@
-import Reveal from './Reveal'
+import StepsFlow from './StepsFlow'
 
 const STEPS = [
   { n: '1', title: 'Llega el BOE', lead: 'A las 7:45, La Mesa ya ha leído el boletín de hoy.' },
@@ -14,19 +14,7 @@ export default function HowItWorks() {
         <h2 id="lp-how-title" className="lp-h2">La mañana, en orden.</h2>
         <p className="lp-lede">Tres pasos, y el trabajo ya está hecho cuando te sientas con el café.</p>
 
-        <ol className="lp-steps">
-          {STEPS.map((s, i) => (
-            <li key={s.n} className="lp-step">
-              <Reveal delayMs={i * 150} className="lp-step-card">
-                <p className="lp-step-n" aria-hidden="true">{s.n}</p>
-                <div>
-                  <h3 className="lp-h3">{s.title}</h3>
-                  <p className="lp-step-lead">{s.lead}</p>
-                </div>
-              </Reveal>
-            </li>
-          ))}
-        </ol>
+        <StepsFlow steps={STEPS} />
       </div>
     </section>
   )
