@@ -17,8 +17,7 @@ export default async function MesaLayout({ children }: { children: React.ReactNo
       <header className="mesa-bar">
         <div className="mesa-wrap mesa-bar-inner">
           <Link href="/g" className="mesa-brand" aria-label="La Mesa, inicio">
-            <span className="mesa-brand-mark" aria-hidden>M</span>
-            <span>La Mesa</span>
+            <img src="/brand/la-mesa-light.svg" alt="" width={58} height={28} style={{ display: 'block', height: 28, width: 'auto' }} />
           </Link>
           <MesaNav user={{ email: user.email, fullName: user.fullName, role: user.role }} />
         </div>

@@ -17,6 +17,7 @@
 .lp-nav { position: sticky; top: 0; z-index: 50; background: var(--ds-bg); border-bottom: 1px solid var(--ds-rule); }
 .lp-nav-inner { display: flex; align-items: center; justify-content: space-between; gap: 24px; height: 56px; }
 .lp-wordmark { font: 600 1.25rem/1 var(--ds-font-serif); color: var(--ds-ink); text-decoration: none; letter-spacing: -0.01em; }
+.lp-logo { display: block; height: 28px; width: auto; }
 .lp-nav-links { display: none; gap: 24px; }
 .lp-nav-links a { color: var(--ds-ink-2); text-decoration: none; font-size: var(--ds-text-sm); }
 .lp-nav-links a:hover { color: var(--ds-ink); text-decoration: underline; }
