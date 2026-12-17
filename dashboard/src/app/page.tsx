@@ -2,6 +2,11 @@ import type { Metadata } from 'next'
 import LandingNav from '@/components/landing/LandingNav'
 import Hero from '@/components/landing/Hero'
 import TodayStrip from '@/components/landing/TodayStrip'
+import Problem from '@/components/landing/Problem'
+import HowItWorks from '@/components/landing/HowItWorks'
+import NotThis from '@/components/landing/NotThis'
+import Faq from '@/components/landing/Faq'
+import Pricing from '@/components/landing/Pricing'
 import LandingFooter from '@/components/landing/LandingFooter'
 import { fetchTodayFigures } from '@/lib/landing-stats'
 import './landing.css'
@@ -23,7 +28,12 @@ export default async function LandingPage() {
       <main id="main-content">
         <Hero />
         <TodayStrip figures={figures} />
-        {/* Phase 2+: #como-funciona, #pruebalo, #ayudas, #precio, #preguntas */}
+        <Problem />
+        <HowItWorks />
+        <NotThis />
+        <Faq />
+        <Pricing />
+        {/* Phase 3/4: #pruebalo, #ayudas */}
       </main>
       <LandingFooter />
     </div>
