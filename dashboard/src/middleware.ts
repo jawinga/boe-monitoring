@@ -6,7 +6,7 @@ const PUBLIC_ROUTES = ['/login', '/register', '/auth/callback', '/api/gestorias'
 
 // Marketing site: public for everyone, never redirects anonymous visitors to /login.
 const MARKETING_ROUTES = ['/aviso-legal', '/privacidad']
-const MARKETING_PREFIXES = ['/landing/']
+const MARKETING_PREFIXES = ['/landing/', '/brand/']
 
 function isMarketingRoute(pathname: string): boolean {
   return (

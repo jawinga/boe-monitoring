@@ -19,9 +19,7 @@ function MesaLogo() {
       className="inline-flex min-h-11 items-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
       aria-label="La Mesa, inicio"
     >
-      <span className="text-xl font-semibold tracking-tight text-ink" style={{ fontFamily: 'var(--ds-font-serif)' }}>
-        La Mesa
-      </span>
+      <img src="/brand/la-mesa-light.svg" alt="" width={58} height={28} className="block h-7 w-auto" />
     </Link>
   )
 }
