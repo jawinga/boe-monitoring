@@ -30,42 +30,12 @@ export default function SectorDemo() {
 
         <div key={sector.id} className="lp-demo-sheet" aria-live="polite">
           <p className="lp-demo-stamp">{DEMO_STAMP} · Datos de ejemplo</p>
-
-          <ul className="lp-demo-matches">
-            {sector.matches.map((m) => (
-              <li key={m.norma + m.client} className="lp-demo-match">
-                <div>
-                  <p className="lp-demo-client">{m.client}</p>
-                  <p className="lp-demo-norma">{m.norma}</p>
-                  <p className="lp-demo-why">{m.why}</p>
-                </div>
-                <p className={m.urgent ? 'lp-demo-plazo lp-demo-urgent' : 'lp-demo-plazo'}>{m.plazo}</p>
-              </li>
-            ))}
-          </ul>
-
-          <div className="lp-demo-letter">
-            <p className="lp-demo-label">Borrador de aviso · pendiente de tu aprobación</p>
-            <p className="lp-demo-subject">{sector.letter.subject}</p>
-            <p className="lp-demo-to">Para: {sector.letter.to}</p>
-            {sector.letter.body.map((p) => (
-              <p key={p} className="lp-demo-p">{p}</p>
-            ))}
+          <p className="lp-demo-summary">{sector.summary}</p>
+          <div className="lp-demo-seal" role="img" aria-label={sector.stamp}>
+            <span>{sector.stamp}</span>
           </div>
-
-          {sector.aid && (
-            <div className="lp-demo-aid">
-              <p className="lp-demo-label">Ayuda encontrada · {sector.aid.client}</p>
-              <p className="lp-demo-subject">{sector.aid.title}</p>
-              <p className="lp-demo-why">{sector.aid.organo}</p>
-              <p className="lp-demo-why">{sector.aid.budget} · {sector.aid.plazo}</p>
-              <p className="lp-demo-p">{sector.aid.note}</p>
-            </div>
-          )}
-
-          <p className="lp-demo-foot">
-            Clientes y normas de ejemplo, basados en el panel de demostración. No son disposiciones reales.
-          </p>
+          <p className="lp-demo-client">{sector.client}</p>
+          <p className="lp-demo-norma">{sector.norma}</p>
         </div>
       </div>
     </section>
