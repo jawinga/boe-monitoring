@@ -29,8 +29,12 @@ services:
     ports:
       - "${DASHBOARD_PORT:-3000}:3000"
     environment:
-      # sslmode=disable: the local container has no TLS
-      DATABASE_URL: postgresql://${POSTGRES_USER:-boe}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:-boe_monitor}?sslmode=disable
+      # The apps build the connection from these parts (SSL off: local container has no TLS)
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: ${POSTGRES_USER:-boe}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:-boe_monitor}
       NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-}
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:-}
       DEMO_GESTORIA_ID: ${DEMO_GESTORIA_ID:-}
@@ -54,7 +58,11 @@ services:
     # Default: fully offline smoke run on fixtures (no BOE / Claude calls)
     command: python scripts/run_daily_pipeline.py --mock
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-boe}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:-boe_monitor}?sslmode=disable
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: ${POSTGRES_USER:-boe}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:-boe_monitor}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       CLAUDE_MODEL: ${CLAUDE_MODEL:-}
       BOE_BASE_URL: ${BOE_BASE_URL:-https://boe.es/datosabiertos/api}

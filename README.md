@@ -184,7 +184,7 @@ docker compose run --rm pipeline python scripts/seed_test_clients.py
 docker compose down -v
 ```
 
-Migrations in `db/migrations/` only run on a fresh volume. Postgres is also exposed on `localhost:5432`. The compose `DATABASE_URL` uses `sslmode=disable`; URLs without `sslmode` still default to SSL, so hosted setups are unchanged.
+Migrations in `db/migrations/` only run on a fresh volume. Postgres is also exposed on `localhost:5432`. Compose passes `POSTGRES_USER/PASSWORD/DB/HOST/PORT` to the dashboard and pipeline, which build the connection from those parts at runtime with SSL off (the local container has no TLS). `DATABASE_URL` is only the hosted / outside-Docker form: when set it takes precedence and behaves as before (SSL enforced unless the URL has `sslmode`), so hosted setups are unchanged.
 
 ## Setup
 
