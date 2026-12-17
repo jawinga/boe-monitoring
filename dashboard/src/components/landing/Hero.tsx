@@ -22,8 +22,18 @@ export default function Hero() {
       </div>
 
       <div className="lp-wrap lp-stage">
-        {/* Phase 4 replaces this still with the muted background video + a warm-graded poster. */}
-        <div className="lp-video-window" aria-hidden="true" />
+        {/* Phase 4 swaps this still for the muted background video; this image stays as its poster. */}
+        <div className="lp-video-window" aria-hidden="true">
+          <Image
+            src="/landing/hero-poster.webp"
+            alt=""
+            width={1600}
+            height={700}
+            priority
+            unoptimized
+            sizes="(min-width: 1180px) 1100px, 100vw"
+          />
+        </div>
         <figure className="lp-product">
           <div className="lp-arch">
             <Image
