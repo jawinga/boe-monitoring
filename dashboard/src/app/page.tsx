@@ -4,6 +4,7 @@ import Hero from '@/components/landing/Hero'
 import TodayStrip from '@/components/landing/TodayStrip'
 import Problem from '@/components/landing/Problem'
 import HowItWorks from '@/components/landing/HowItWorks'
+import SectorDemo from '@/components/landing/SectorDemo'
 import NotThis from '@/components/landing/NotThis'
 import Faq from '@/components/landing/Faq'
 import Pricing from '@/components/landing/Pricing'
@@ -30,10 +31,11 @@ export default async function LandingPage() {
         <TodayStrip figures={figures} />
         <Problem />
         <HowItWorks />
+        <SectorDemo />
         <NotThis />
         <Faq />
         <Pricing />
-        {/* Phase 3/4: #pruebalo, #ayudas */}
+        {/* Phase 4: #ayudas */}
       </main>
       <LandingFooter />
     </div>
