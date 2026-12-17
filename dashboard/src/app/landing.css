@@ -99,6 +99,8 @@
 .lp-step-body { margin: 8px 0 0; color: var(--ds-ink-2); max-width: 48ch; }
 .lp-step-fig { margin: 0; }
 .lp-arch-step { border-radius: 80px 80px var(--ds-radius-lg) var(--ds-radius-lg); }
+/* Mobile: a tighter arch so the rounded corners do not clip the leading glyph of the step screenshots (e.g. the "5" in step 1). Desktop unchanged. */
+@media (max-width: 899px) { .lp-arch-step { border-radius: 28px 28px var(--ds-radius-lg) var(--ds-radius-lg); } }
 .lp-caption-step { white-space: normal !important; text-align: left; font-size: 10px; letter-spacing: 0.04em; }
 [data-reveal='hidden'] { opacity: 0; transform: translateY(6px); }
 [data-reveal='shown'] { opacity: 1; transform: none; transition: opacity 600ms ease-out var(--lp-reveal-delay, 0ms), transform 600ms ease-out var(--lp-reveal-delay, 0ms); }

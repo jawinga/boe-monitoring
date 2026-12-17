@@ -17,8 +17,8 @@ const STEPS = [
     lead: 'Cada norma se compara con cada cliente.',
     body: 'Sector (CNAE), convenio colectivo, provincia y tipo de empresa. Solo lo que encaja llega a tu mesa; el resto no te molesta.',
     img: '/landing/step-2-cola.webp', w: 1160, h: 360,
-    alt: 'La cola de acciones: lista de coincidencias entre normas y clientes, con prioridad, cliente y plazo, ordenadas por fecha límite.',
-    caption: 'La cola — 5 coincidencias, ordenadas por plazo. Datos de ejemplo.',
+    alt: 'La cola de acciones: lista de coincidencias entre normas y clientes, con prioridad, cliente y plazo, ordenadas por prioridad.',
+    caption: 'La cola — 5 coincidencias, ordenadas por prioridad. Datos de ejemplo.',
   },
   {
     n: '3',
