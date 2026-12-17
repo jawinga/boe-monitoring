@@ -4,6 +4,18 @@ import { createSupabaseMiddlewareClient } from '@/lib/supabase/middleware'
 
 const PUBLIC_ROUTES = ['/login', '/register', '/auth/callback', '/api/gestorias']
 
+// Marketing site: public for everyone, never redirects anonymous visitors to /login.
+const MARKETING_ROUTES = ['/aviso-legal', '/privacidad']
+const MARKETING_PREFIXES = ['/landing/']
+
+function isMarketingRoute(pathname: string): boolean {
+  return (
+    pathname === '/' ||
+    MARKETING_ROUTES.includes(pathname) ||
+    MARKETING_PREFIXES.some((prefix) => pathname.startsWith(prefix))
+  )
+}
+
 function isPublicRoute(pathname: string): boolean {
   return PUBLIC_ROUTES.some((route) => pathname.startsWith(route))
 }
@@ -43,6 +55,18 @@ export async function middleware(request: NextRequest) {
 
   const { pathname } = request.nextUrl
 
+  // Signed-in users skip the marketing home and land on their dashboard.
+  if (user && pathname === '/') {
+    const redirectResponse = NextResponse.redirect(new URL('/resumen', request.url))
+    applySecurityHeaders(redirectResponse, request)
+    return redirectResponse
+  }
+
+  if (isMarketingRoute(pathname)) {
+    applySecurityHeaders(response, request)
+    return response
+  }
+
   // Redirect unauthenticated users to /login (unless on a public route)
   if (!user && !isPublicRoute(pathname)) {
     const loginUrl = new URL('/login', request.url)
@@ -53,7 +77,7 @@ export async function middleware(request: NextRequest) {
 
   // Redirect authenticated users away from auth pages
   if (user && isPublicRoute(pathname)) {
-    const homeUrl = new URL('/', request.url)
+    const homeUrl = new URL('/resumen', request.url)
     const redirectResponse = NextResponse.redirect(homeUrl)
     applySecurityHeaders(redirectResponse, request)
     return redirectResponse
