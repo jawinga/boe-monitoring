@@ -62,7 +62,7 @@ function Demo() {
           kicker="La Mesa · Sistema de diseño"
           title="La Mesa"
           description="Papel cálido, serif en los títulos, un único rojo (el sello) para plazos y urgencia. Esta página solo existe fuera de producción."
-          actions={<LinkButton href="/" variant="secondary">Volver a la app</LinkButton>}
+          actions={<LinkButton href="/resumen" variant="secondary">Volver a la app</LinkButton>}
         />
 
         <Section id="color" title="Color">

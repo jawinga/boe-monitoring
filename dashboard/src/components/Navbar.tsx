@@ -6,7 +6,7 @@ import Link from 'next/link'
 import UserMenu from './UserMenu'
 
 const NAV_LINKS = [
-  { label: 'Resumen',       href: '/' },
+  { label: 'Resumen',       href: '/resumen' },
   { label: 'Normativa',     href: '/regulatory' },
   { label: 'Coincidencias', href: '/matches' },
   { label: 'Clientes',      href: '/clients' },
@@ -15,7 +15,7 @@ const NAV_LINKS = [
 function MesaLogo() {
   return (
     <Link
-      href="/"
+      href="/resumen"
       className="inline-flex min-h-11 items-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
       aria-label="La Mesa, inicio"
     >
@@ -38,7 +38,7 @@ export default function Navbar({ user }: NavbarProps) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const buttonRef = useRef<HTMLButtonElement>(null)
-  const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href))
+  const isActive = (href: string) => (pathname.startsWith(href))
 
   // Close the mobile menu on navigation and on Escape.
   useEffect(() => setOpen(false), [pathname])

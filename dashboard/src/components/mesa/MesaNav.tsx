@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { createSupabaseBrowserClient } from '@/lib/supabase/client'
 
 const LINKS = [
-  { label: 'Resumen', href: '/' },
+  { label: 'Resumen', href: '/resumen' },
   { label: 'La Mesa', href: '/g' },
   { label: 'Acciones', href: '/matches' },
   { label: 'Normativa', href: '/regulatory' },

@@ -93,7 +93,7 @@ export default function RegisterPage() {
       return
     }
 
-    router.push('/')
+    router.push('/resumen')
     router.refresh()
   }
 
