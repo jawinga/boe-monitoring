@@ -9,6 +9,7 @@ const NAV_LINKS = [
   { label: 'Resumen',       href: '/resumen' },
   { label: 'Normativa',     href: '/regulatory' },
   { label: 'Coincidencias', href: '/matches' },
+  { label: 'Tablero',       href: '/matches/tablero' },
   { label: 'Clientes',      href: '/clients' },
 ]
 
@@ -36,7 +37,8 @@ export default function Navbar({ user }: NavbarProps) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const buttonRef = useRef<HTMLButtonElement>(null)
-  const isActive = (href: string) => (pathname.startsWith(href))
+  const isActive = (href: string) =>
+    href === '/matches' ? pathname.startsWith(href) && !pathname.startsWith('/matches/tablero') : pathname.startsWith(href)
 
   // Close the mobile menu on navigation and on Escape.
   useEffect(() => setOpen(false), [pathname])

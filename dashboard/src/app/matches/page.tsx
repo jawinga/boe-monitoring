@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
@@ -815,6 +816,12 @@ function RegulatoryMatchesPage({
           }
           actions={
             <>
+              <Link
+                href="/matches/tablero"
+                className="inline-flex min-h-8 items-center rounded-md border border-control bg-surface px-3 text-sm text-ink hover:bg-bg-sunken focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+              >
+                Tablero
+              </Link>
               <Button size="sm" variant="secondary" onClick={() => { setHelpOpen(false); setPaletteOpen(true) }}>
                 Comandos <Kbd aria-hidden="true">⌘K</Kbd>
               </Button>
