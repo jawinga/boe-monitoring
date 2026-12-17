@@ -165,6 +165,27 @@ Auth is handled by Supabase. All dashboard routes are protected by session middl
 
 ---
 
+## Local development with Docker
+
+Runs Postgres 16, the dashboard (hot reload) and the pipeline with no local Python/Node/Postgres install. Only Supabase Auth stays hosted.
+
+```bash
+cp .env.example .env     # set NEXT_PUBLIC_SUPABASE_URL / _ANON_KEY (and ANTHROPIC_API_KEY for live runs)
+docker compose up        # Postgres (migrations applied on first start) + dashboard at http://localhost:3000
+
+# Run the daily pipeline once (default: offline fixtures, MOCK_CLAUDE=1)
+docker compose run --rm pipeline
+# Live run for a date (needs ANTHROPIC_API_KEY, MOCK_CLAUDE=0)
+docker compose run --rm -e MOCK_CLAUDE=0 pipeline python scripts/run_daily_pipeline.py --date 2026-03-19
+# Seed test clients
+docker compose run --rm pipeline python scripts/seed_test_clients.py
+
+# Reset the database (drops the volume; migrations re-run on next up)
+docker compose down -v
+```
+
+Migrations in `db/migrations/` only run on a fresh volume. Postgres is also exposed on `localhost:5432`. The compose `DATABASE_URL` uses `sslmode=disable`; URLs without `sslmode` still default to SSL, so hosted setups are unchanged.
+
 ## Setup
 
 **Prerequisites:** Python 3.12+, `uv`, PostgreSQL 16, Node.js 18+
