@@ -91,20 +91,13 @@
 .lp-problem { padding-top: 96px; }
 .lp-problem .lp-h2 { max-width: 26ch; }
 
-.lp-steps { list-style: none; margin: 36px 0 0; padding: 0; display: grid; gap: 56px; }
-.lp-step-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
-.lp-step-card > * { min-width: 0; }
-.lp-step-n { margin: 0 0 8px; font: 500 var(--ds-text-xs)/1 var(--ds-font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ds-muted); }
-.lp-step-lead { margin: 10px 0 0; font-weight: 600; color: var(--ds-ink); }
-.lp-step-body { margin: 8px 0 0; color: var(--ds-ink-2); max-width: 48ch; }
-.lp-step-fig { margin: 0; }
-.lp-arch-step { border-radius: 80px 80px var(--ds-radius-lg) var(--ds-radius-lg); }
-/* Mobile: a tighter arch so the rounded corners do not clip the leading glyph of the step screenshots (e.g. the "5" in step 1). Desktop unchanged. */
-@media (max-width: 899px) { .lp-arch-step { border-radius: 28px 28px var(--ds-radius-lg) var(--ds-radius-lg); } }
-.lp-caption-step { white-space: normal !important; text-align: left; font-size: 10px; letter-spacing: 0.04em; }
+.lp-steps { list-style: none; margin: 40px 0 0; padding: 0; max-width: 62ch; border-top: 1px solid var(--ds-rule); }
+.lp-step { border-bottom: 1px solid var(--ds-rule); }
+.lp-step-card { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 16px; padding: 28px 0; align-items: baseline; }
+.lp-step-n { margin: 0; font: 400 var(--ds-text-lg)/1 var(--ds-font-mono); color: var(--ds-muted); }
+.lp-step-lead { margin: 8px 0 0; color: var(--ds-ink-2); }
 [data-reveal='hidden'] { opacity: 0; transform: translateY(6px); }
 [data-reveal='shown'] { opacity: 1; transform: none; transition: opacity 600ms ease-out var(--lp-reveal-delay, 0ms), transform 600ms ease-out var(--lp-reveal-delay, 0ms); }
-[data-reveal='shown'] .lp-arch-step { box-shadow: var(--ds-shadow-lg); }
 
 .lp-not { list-style: none; margin: 28px 0 0; padding: 0; max-width: 62ch; }
 .lp-not li { padding: 16px 0; border-top: 1px solid var(--ds-rule); color: var(--ds-ink-2); }
@@ -124,8 +117,5 @@
 @media (min-width: 900px) {
   .lp-section { padding-top: 112px; }
   .lp-problem { padding-top: 128px; }
-  .lp-step-card { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px; align-items: center; }
-  .lp-steps > li:nth-child(even) .lp-step-text { order: 2; }
-  .lp-steps { gap: 80px; }
 }
 @media (prefers-reduced-motion: reduce) { [data-reveal] { opacity: 1 !important; transform: none !important; transition: none !important; } }
