@@ -1,7 +1,7 @@
 """Populate test gestoría + clients.
 
 Usage:
-    DATABASE_URL=postgresql://... python scripts/seed_test_clients.py
+    python scripts/seed_test_clients.py   # uses DATABASE_URL or the POSTGRES_* parts
 
 Creates one test gestoría ("Gestoría Jiménez & Asociados") with 10 diverse
 clients spanning different CNAE sectors, entity types, and Spanish regions.
@@ -14,11 +14,13 @@ import uuid
 import psycopg
 from dotenv import load_dotenv
 
+from db.connection import get_conninfo
+
 load_dotenv()
 
 
 def seed() -> None:
-    database_url = os.environ["DATABASE_URL"]
+    database_url = get_conninfo()
 
     gestoria_id = uuid.uuid4()
 
