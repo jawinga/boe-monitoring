@@ -21,7 +21,9 @@
 .lp-nav-links a { color: var(--ds-ink-2); text-decoration: none; font-size: var(--ds-text-sm); }
 .lp-nav-links a:hover { color: var(--ds-ink); text-decoration: underline; }
 .lp-nav-actions { display: none; gap: 8px; align-items: center; }
-.lp-pill-wrap { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: flex; justify-content: center; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); pointer-events: none; }
+.lp-pill-wrap { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; display: flex; justify-content: center; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); pointer-events: none; transition: opacity 200ms ease; }
+.lp-pill-wrap[data-hidden] { opacity: 0; }
+.lp-pill-wrap[data-hidden] .lp-pill { pointer-events: none; }
 .lp-pill { pointer-events: auto; width: 100%; max-width: 360px; box-shadow: var(--ds-shadow-lg); }
 
 /* Hero */

@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import StickyPill from './StickyPill'
 import { LOGIN_HREF, NAV_ITEMS, PILOT_HREF } from './content'
 
 export default function LandingNav() {
@@ -21,9 +22,7 @@ export default function LandingNav() {
         </div>
       </header>
       {/* Mobile: the primary CTA lives in a sticky bottom pill. */}
-      <div className="lp-pill-wrap">
-        <Link href={PILOT_HREF} className="lp-btn lp-btn-primary lp-pill">Entrar en el piloto</Link>
-      </div>
+      <StickyPill href={PILOT_HREF} label="Entrar en el piloto" />
     </>
   )
 }
