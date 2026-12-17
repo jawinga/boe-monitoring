@@ -18,8 +18,12 @@ function createSqlClient(): postgres.Sql | null {
     return null
   }
 
+  // Hosted Postgres requires SSL. Only an explicit sslmode=disable in the URL
+  // (the local Docker container, which has no TLS) turns it off.
+  const sslDisabled = /[?&]sslmode=disable(&|$)/.test(connectionString)
+
   return postgres(connectionString, {
-    ssl: 'require',
+    ssl: sslDisabled ? false : 'require',
     max: 5,
     idle_timeout: 20,
     connect_timeout: 10,
